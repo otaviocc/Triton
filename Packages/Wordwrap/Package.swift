@@ -11,10 +11,14 @@ let package = Package(
     products: [
         .library(
             name: "Wordwrap",
-            targets: ["WordwrapPersistenceService"]
+            targets: ["WordwrapRepository"]
         )
     ],
     dependencies: [
+        .package(
+            name: "SessionService",
+            path: "../SessionService"
+        ),
         .package(
             name: "OMGAPI",
             path: "../OMGAPI"
@@ -37,6 +41,15 @@ let package = Package(
             name: "WordwrapPersistenceService",
             dependencies: [
                 .product(name: "AuthSessionServiceInterface", package: "AuthSession")
+            ]
+        ),
+        .target(
+            name: "WordwrapRepository",
+            dependencies: [
+                "WordwrapNetworkService",
+                "WordwrapPersistenceService",
+                .product(name: "AuthSessionServiceInterface", package: "AuthSession"),
+                .product(name: "SessionServiceInterface", package: "SessionService")
             ]
         )
     ]
