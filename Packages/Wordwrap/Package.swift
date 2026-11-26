@@ -11,13 +11,17 @@ let package = Package(
     products: [
         .library(
             name: "Wordwrap",
-            targets: ["WordwrapNetworkService"]
+            targets: ["WordwrapPersistenceService"]
         )
     ],
     dependencies: [
         .package(
             name: "OMGAPI",
             path: "../OMGAPI"
+        ),
+        .package(
+            name: "AuthSession",
+            path: "../AuthSession"
         ),
         .package(
             url: "https://github.com/otaviocc/MicroClient.git",
@@ -28,6 +32,12 @@ let package = Package(
         .target(
             name: "WordwrapNetworkService",
             dependencies: ["OMGAPI", "MicroClient"]
+        ),
+        .target(
+            name: "WordwrapPersistenceService",
+            dependencies: [
+                .product(name: "AuthSessionServiceInterface", package: "AuthSession")
+            ]
         )
     ]
 )
