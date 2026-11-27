@@ -87,14 +87,17 @@ public final class WordwrapAppFactory {
         .modelContainer(environment.modelContainer)
     }
 
-    /// Creates the Wordwrap scene.
+    /// Creates the Wordwrap scenes.
     ///
-    /// This method constructs the create entry scene for the Wordwrap feature.
-    /// The scene provides keyboard shortcut support (Shift+Cmd+V) for quick access.
+    /// This method constructs both the create and edit entry scenes for the Wordwrap feature.
+    /// The create scene provides keyboard shortcut support (Shift+Cmd+V) for quick access.
     ///
-    /// - Returns: A configured scene for entry creation.
+    /// - Returns: A configured group of scenes for entry management.
     @MainActor
     public func makeScene() -> some Scene {
-        CreateWordwrapEntryScene(environment: environment)
+        Group {
+            CreateWordwrapEntryScene(environment: environment)
+            EditWordwrapEntryScene(environment: environment)
+        }
     }
 }
