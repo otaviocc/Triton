@@ -42,6 +42,7 @@ import Sidebar
 import Status
 import Weblog
 import Webpage
+import Wordwrap
 
 /// The main dependency injection container protocol for the OMG application.
 ///
@@ -75,6 +76,7 @@ import Webpage
 /// - "Now page" content editing
 /// - Web page creation and editing
 /// - Pastebin functionality
+/// - Wordwrap functionality
 /// - Weblog posting and management
 /// - Application sidebar navigation
 ///
@@ -184,6 +186,11 @@ protocol TritonEnvironmentProtocol {
     /// Provides text paste creation, editing, sharing, and management functionality.
     var pastebinAppFactory: PastebinAppFactory { get }
 
+    /// Factory for creating Wordwrap feature components.
+    ///
+    /// Provides Wordwrap entry creation, editing, sharing, and management functionality.
+    var wordwrapAppFactory: WordwrapAppFactory { get }
+
     /// Factory for creating Weblog feature components.
     ///
     /// Handles blog post creation, editing, and weblog management functionality.
@@ -253,6 +260,10 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
     }
 
     var pastebinAppFactory: PastebinAppFactory {
+        container.resolve()
+    }
+
+    var wordwrapAppFactory: WordwrapAppFactory {
         container.resolve()
     }
 
@@ -415,6 +426,18 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             allocation: .static
         ) { container in
             PastebinAppFactory(
+                networkClient: container.resolve(),
+                authSessionService: container.resolve(),
+                sessionService: container.resolve(),
+                clipboardService: container.resolve()
+            )
+        }
+
+        container.register(
+            type: WordwrapAppFactory.self,
+            allocation: .static
+        ) { container in
+            WordwrapAppFactory(
                 networkClient: container.resolve(),
                 authSessionService: container.resolve(),
                 sessionService: container.resolve(),

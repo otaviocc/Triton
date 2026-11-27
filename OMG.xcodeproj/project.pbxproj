@@ -25,6 +25,7 @@
 		EAB0E9D22ED646BF000B7932 /* AsyncAlgorithms in Frameworks */ = {isa = PBXBuildFile; productRef = EAB0E9D12ED646BF000B7932 /* AsyncAlgorithms */; };
 		EAB0E9D62ED64720000B7932 /* MicroClient in Frameworks */ = {isa = PBXBuildFile; productRef = EAB0E9D52ED64720000B7932 /* MicroClient */; };
 		EAD89BCD2E6B2C0700C9041F /* Weblog in Frameworks */ = {isa = PBXBuildFile; productRef = EAD89BCC2E6B2C0700C9041F /* Weblog */; };
+		EAF057022F17A00100B0C0DE /* Wordwrap in Frameworks */ = {isa = PBXBuildFile; productRef = EAF057012F17A00100B0C0DE /* Wordwrap */; };
 		EADEE5FF2E78744900204760 /* Pics in Frameworks */ = {isa = PBXBuildFile; productRef = EADEE5FE2E78744900204760 /* Pics */; };
 		EAE1723E29F5C0CC00AEC787 /* Pastebin in Frameworks */ = {isa = PBXBuildFile; productRef = EAE1723D29F5C0CC00AEC787 /* Pastebin */; };
 /* End PBXBuildFile section */
@@ -49,6 +50,7 @@
 		EA8DCD462964DC0D00AAF957 /* Status */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Status; sourceTree = "<group>"; };
 		EAC944D4295E56E9004EE34F /* OMG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OMG.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAD89BCB2E6B2BF900C9041F /* Weblog */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Weblog; sourceTree = "<group>"; };
+		EAF057002F17A00100B0C0DE /* Wordwrap */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Wordwrap; sourceTree = "<group>"; };
 		EADEE5FD2E786D3900204760 /* Pics */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Pics; sourceTree = "<group>"; };
 		EAE1723C29F5C08000AEC787 /* Pastebin */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Pastebin; sourceTree = "<group>"; };
 		B1A5C0FFEE0000000000C0DE /* Triton.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Triton.xcconfig"; path = "Config/Triton.xcconfig"; sourceTree = "<group>"; };
@@ -81,6 +83,7 @@
 				E262C8F829C0641200B28EFB /* PURLs in Frameworks */,
 				E215670929BA86FF0062C8C3 /* AuthSessionService in Frameworks */,
 				EAD89BCD2E6B2C0700C9041F /* Weblog in Frameworks */,
+				EAF057022F17A00100B0C0DE /* Wordwrap in Frameworks */,
 				E2BC2B472975840300DE5FB6 /* Auth in Frameworks */,
 				E213884229A5153D00CE1692 /* Account in Frameworks */,
 				E22BDE5B29B69ECC00B98BD9 /* Sidebar in Frameworks */,
@@ -148,6 +151,7 @@
 				E2C1505329A2933800FCB6F1 /* Utilities */,
 				EAD89BCB2E6B2BF900C9041F /* Weblog */,
 				E257927A29D9E62700D985C3 /* Webpage */,
+				EAF057002F17A00100B0C0DE /* Wordwrap */,
 			);
 			path = Packages;
 			sourceTree = "<group>";
@@ -197,6 +201,7 @@
 				E257927B29D9E68700D985C3 /* Webpage */,
 				EAE1723D29F5C0CC00AEC787 /* Pastebin */,
 				EAD89BCC2E6B2C0700C9041F /* Weblog */,
+				EAF057012F17A00100B0C0DE /* Wordwrap */,
 				EADEE5FE2E78744900204760 /* Pics */,
 				EA7632CC2EAEBFDD00E9CD6E /* Shortcuts */,
 				EAB0E9D12ED646BF000B7932 /* AsyncAlgorithms */,
@@ -677,6 +682,10 @@
 		EAD89BCC2E6B2C0700C9041F /* Weblog */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Weblog;
+		};
+		EAF057012F17A00100B0C0DE /* Wordwrap */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Wordwrap;
 		};
 		EADEE5FE2E78744900204760 /* Pics */ = {
 			isa = XCSwiftPackageProductDependency;
