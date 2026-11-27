@@ -74,6 +74,26 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
+    func makeEditorViewModel(
+        address: String,
+        entry: String,
+        text: String,
+        isPublished: Bool,
+        allowsReplies: Bool,
+        isCrossPostedToMastodon: Bool
+    ) -> EditEntryViewModel {
+        .init(
+            address: address,
+            entry: entry,
+            text: text,
+            isPublished: isPublished,
+            allowsReplies: allowsReplies,
+            isCrossPostedToMastodon: isCrossPostedToMastodon,
+            repository: container.resolve()
+        )
+    }
+
+    @MainActor
     func makeCreateEntryViewModel() -> CreateEntryViewModel {
         .init(
             repository: container.resolve(),
