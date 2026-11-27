@@ -39,6 +39,9 @@ extension Notification.Name {
 
     /// Posted when the app should open the create paste window.
     static let openCreatePasteWindow = Notification.Name("com.otaviocc.triton.openCreatePasteWindow")
+
+    /// Posted when the app should open the create Wordwrap entry window.
+    static let openCreateWordwrapEntryWindow = Notification.Name("com.otaviocc.triton.openCreateWordwrapEntryWindow")
 }
 
 /// Notification user info keys for App Intents.

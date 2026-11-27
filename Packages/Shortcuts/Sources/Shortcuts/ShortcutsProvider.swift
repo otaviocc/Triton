@@ -71,6 +71,7 @@ struct ShortcutsProvider: AppShortcutsProvider {
     /// - **Create PURL**: Opens window to create permanent URLs
     /// - **Upload Picture**: Opens picture upload interface
     /// - **Create Paste**: Opens paste creation interface
+    /// - **Create Wordwrap Entry**: Opens Wordwrap entry creation interface
     ///
     /// - Important: Phrases must include `\(.applicationName)` per Apple's requirements.
     static var appShortcuts: [AppShortcut] {
@@ -116,6 +117,17 @@ struct ShortcutsProvider: AppShortcutsProvider {
             ],
             shortTitle: "Create Paste",
             systemImageName: "doc.text"
+        )
+
+        AppShortcut(
+            intent: CreateWordwrapEntryIntent(),
+            phrases: [
+                "Create Wordwrap entry in \(.applicationName)",
+                "New Wordwrap entry in \(.applicationName)",
+                "Add Wordwrap entry in \(.applicationName)"
+            ],
+            shortTitle: "Create Wordwrap Entry",
+            systemImageName: "text.word.spacing"
         )
     }
 }
