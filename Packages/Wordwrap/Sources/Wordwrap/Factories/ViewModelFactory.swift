@@ -72,6 +72,14 @@ final class ViewModelFactory: Sendable {
             clipboardService: container.resolve()
         )
     }
+
+    @MainActor
+    func makeCreateEntryViewModel() -> CreateEntryViewModel {
+        .init(
+            repository: container.resolve(),
+            sessionService: container.resolve()
+        )
+    }
 }
 
 // MARK: - Environment
