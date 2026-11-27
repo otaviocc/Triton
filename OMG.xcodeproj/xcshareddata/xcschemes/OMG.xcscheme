@@ -112,6 +112,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "WordwrapTests"
+               BuildableName = "WordwrapTests"
+               BlueprintName = "WordwrapTests"
+               ReferencedContainer = "container:Packages/Wordwrap">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "PicsTests"
                BuildableName = "PicsTests"
                BlueprintName = "PicsTests"

@@ -49,6 +49,9 @@ public enum RouteFeature: Codable {
     /// Pastebin for sharing code and text snippets.
     case pastebin
 
+    /// Wordwrap for publishing short text entries.
+    case wordwrap
+
     /// User account management and settings.
     case account
 

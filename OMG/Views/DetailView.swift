@@ -32,7 +32,7 @@ import SwiftUI
 /// view through their respective app factories.
 ///
 /// The view handles routing for all major application features including Statuslog,
-/// PURLs, Account, Auth, Now page, Webpage, Pastebin, Weblog, and some.pics.
+/// PURLs, Account, Auth, Now page, Webpage, Pastebin, Wordwrap, Weblog, and some.pics.
 struct DetailView: View {
 
     // MARK: - Properties
@@ -68,6 +68,8 @@ struct DetailView: View {
             makeWebpageView()
         case .pastebin:
             makePastebinView()
+        case .wordwrap:
+            makeWordwrapView()
         case .weblog:
             makeWeblogAppView()
         case .somePics:
@@ -118,6 +120,12 @@ struct DetailView: View {
     private func makePastebinView() -> some View {
         environment
             .pastebinAppFactory
+            .makeAppView()
+    }
+
+    private func makeWordwrapView() -> some View {
+        environment
+            .wordwrapAppFactory
             .makeAppView()
     }
 

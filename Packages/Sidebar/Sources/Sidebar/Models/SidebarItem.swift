@@ -31,6 +31,7 @@ enum SidebarItem: CaseIterable {
     case weblog
     case somePics
     case pastebin
+    case wordwrap
     case account
     case logIn
     case logOut
@@ -45,7 +46,8 @@ enum SidebarItem: CaseIterable {
             nowPage,
             weblog,
             somePics,
-            pastebin
+            pastebin,
+            wordwrap
         ]
     }
 
@@ -68,6 +70,7 @@ enum SidebarItem: CaseIterable {
         case .weblog: "Weblog"
         case .somePics: "Pics"
         case .pastebin: "Pastebin"
+        case .wordwrap: "Wordwrap"
         case .account: "Account"
         case .logIn: "Sign In"
         case .logOut: "Sign Out"
@@ -83,6 +86,7 @@ enum SidebarItem: CaseIterable {
         case .weblog: .weblog
         case .somePics: .somePics
         case .pastebin: .pastebin
+        case .wordwrap: .wordwrap
         case .account: .account
         case .logIn: .auth
         case .logOut: .auth
@@ -98,6 +102,7 @@ enum SidebarItem: CaseIterable {
         case .weblog: "text.below.photo"
         case .somePics: "photo"
         case .pastebin: "clipboard"
+        case .wordwrap: "text.word.spacing"
         case .account: "person.fill"
         case .logIn: "person.fill"
         case .logOut: "rectangle.portrait.and.arrow.right"

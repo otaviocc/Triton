@@ -20,6 +20,7 @@ If you find this project useful, consider [buying me a coffee](https://ko-fi.com
   - [Weblog](#weblog)
   - [Pics](#pics)
   - [Pastebin](#pastebin)
+  - [Wordwrap](#wordwrap)
   - [Multiple Addresses](#multiple-addresses)
 - [Install Triton](#install-triton)
 - [Thanks and Acknowledgments](#thanks-and-acknowledgments)
@@ -91,6 +92,18 @@ Code snippet and paste management:
 - Copy paste URL, as Markdown link, or as Markdown code block
 - Open in browser (public pastes)
 - Share via native Share Sheet or directly to Statuslog (public pastes only)
+
+### Wordwrap
+
+Short text entry management:
+
+- Write new entries, published or saved as drafts
+- Edit existing entries
+- Delete entries
+- Allow replies and cross-post to Mastodon
+- Copy entry text, URL, or Markdown link
+- Open in browser (published entries)
+- Share via native Share Sheet or directly to Statuslog (published entries only)
 
 ### Multiple Addresses
 

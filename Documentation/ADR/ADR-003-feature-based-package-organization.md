@@ -57,7 +57,7 @@ Each feature has its own `Environment` struct that:
 
 **Feature Categories:**
 
-- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Weblog, Pics
+- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics
 - **Infrastructure Packages:** OMGAPI, DesignSystem, SessionService, AuthSession, Route, Sidebar
 - **Utility Packages:** FoundationExtensions, Utilities
 
