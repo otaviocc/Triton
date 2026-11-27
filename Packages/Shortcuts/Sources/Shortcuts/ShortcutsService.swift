@@ -55,6 +55,7 @@ public protocol ShortcutsServiceProtocol: Sendable {
     /// - **Create PURL**: Opens PURL creation window
     /// - **Upload Picture**: Opens picture upload window
     /// - **Create Paste**: Opens paste creation window
+    /// - **Create Wordwrap Entry**: Opens Wordwrap entry creation window
     ///
     /// - Parameter openWindow: SwiftUI's OpenWindowAction for creating new windows
     ///
@@ -80,6 +81,7 @@ final class ShortcutsService: ShortcutsServiceProtocol {
 
     // MARK: - Public
 
+    // swiftlint:disable function_body_length
     @MainActor
     func setUpObservers(openWindow: OpenWindowAction) {
         notificationCenter
@@ -131,5 +133,17 @@ final class ShortcutsService: ShortcutsServiceProtocol {
                     openWindow(id: CreatePasteWindow.id)
                 }
             }
+
+        notificationCenter
+            .addObserver(
+                forName: .openCreateWordwrapEntryWindow,
+                object: nil,
+                queue: .main
+            ) { _ in
+                MainActor.assumeIsolated {
+                    openWindow(id: CreateWordwrapEntryWindow.id)
+                }
+            }
     }
+    // swiftlint:enable function_body_length
 }
