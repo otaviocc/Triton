@@ -42,6 +42,8 @@ public enum ContentUnavailableViewFactory {
         case somePics
         /// Pastebin paste sharing feature.
         case pastebin
+        /// Wordwrap short text entries feature.
+        case wordwrap
     }
 
     // MARK: - Public
@@ -82,6 +84,7 @@ private extension ContentUnavailableViewFactory.Feature {
         case .weblog: "Start writing your first blog post to see it appear here."
         case .somePics: "Upload your first image to see it appear here."
         case .pastebin: "Create your first paste to see it appear here."
+        case .wordwrap: "Write your first entry to see it appear here."
         }
     }
 
@@ -93,6 +96,7 @@ private extension ContentUnavailableViewFactory.Feature {
         case .weblog: "text.below.photo"
         case .somePics: "photo"
         case .pastebin: "clipboard"
+        case .wordwrap: "text.word.spacing"
         }
     }
 }
