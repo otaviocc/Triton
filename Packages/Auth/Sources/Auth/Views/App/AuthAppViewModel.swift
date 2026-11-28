@@ -43,12 +43,16 @@ final class AuthAppViewModel {
     ) {
         self.authSessionService = authSessionService
 
-        observationTask = Task { @MainActor in
+        observationTask = Task { @MainActor [weak self, authSessionService] in
             let currentState = await authSessionService.isLoggedIn
-            isLoggedIn = currentState
+            self?.isLoggedIn = currentState
 
-            for await loginState in authSessionService.observeLoginState() where isLoggedIn != loginState {
-                isLoggedIn = loginState
+            for await loginState in authSessionService.observeLoginState() {
+                guard let self else { return }
+
+                if isLoggedIn != loginState {
+                    isLoggedIn = loginState
+                }
             }
         }
     }

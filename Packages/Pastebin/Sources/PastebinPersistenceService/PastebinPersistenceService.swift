@@ -132,7 +132,7 @@ actor PastebinPersistenceService: PastebinPersistenceServiceProtocol {
     // MARK: - Private
 
     private func setUpObservers() {
-        logoutObservationTask = Task {
+        logoutObservationTask = Task { [weak self, authSessionService] in
             for await _ in authSessionService.observeLogoutEvents() {
                 Task { @MainActor [weak self] in
                     try self?.container.mainContext.delete(model: Paste.self)

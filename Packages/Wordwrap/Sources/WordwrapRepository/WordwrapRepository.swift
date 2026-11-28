@@ -256,11 +256,9 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
     // MARK: - Private
 
     private func setUpObservers() async {
-        streamTask = Task { [weak self] in
-            guard let self else { return }
-
+        streamTask = Task { [weak self, networkService] in
             for await entries in networkService.entriesStream() {
-                guard !Task.isCancelled else { break }
+                guard !Task.isCancelled, let self else { break }
 
                 guard
                     await authSessionService.isLoggedIn,

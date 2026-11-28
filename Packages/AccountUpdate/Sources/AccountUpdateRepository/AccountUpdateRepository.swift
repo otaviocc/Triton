@@ -76,23 +76,23 @@ actor AccountUpdateRepository: AccountUpdateRepositoryProtocol {
 
     private func setUpObservers() {
         timerObservationTask = Task { [weak self] in
-            guard let self else { return }
-
-            await fetchAccountInformation()
+            await self?.fetchAccountInformation()
 
             for await _ in AsyncTimerSequence(interval: .seconds(3600), clock: .continuous) {
+                guard let self else { break }
+
                 await fetchAccountInformation()
             }
         }
 
-        loginObservationTask = Task { [weak self] in
-            guard let self else { return }
-
+        loginObservationTask = Task { [weak self, authSessionService] in
             if await authSessionService.isLoggedIn {
-                await fetchAccountInformation()
+                await self?.fetchAccountInformation()
             }
 
             for await isLoggedIn in authSessionService.observeLoginState() where isLoggedIn {
+                guard let self else { break }
+
                 await fetchAccountInformation()
             }
         }

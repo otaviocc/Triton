@@ -101,10 +101,10 @@ final class AddPURLViewModel {
     // MARK: - Private
 
     private func observeSessionChanges() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
-
+        observationTask = Task { [weak self, sessionService] in
             for await session in sessionService.observeSession() {
+                guard let self else { return }
+
                 await MainActor.run {
                     switch session {
                     case let .session(currentAccount, selectedAddress):

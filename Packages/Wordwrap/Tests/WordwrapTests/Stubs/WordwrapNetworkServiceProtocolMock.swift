@@ -20,7 +20,43 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import Testing
-@testable import Wordwrap
+import WordwrapNetworkService
 
-struct WordwrapTests {}
+/// A network service whose entries stream stays open, like the real
+/// service does.
+final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
+
+    // MARK: - Public
+
+    func entriesStream() -> AsyncStream<[WordwrapEntryResponse]> {
+        AsyncStream { continuation in
+            continuation.yield([])
+        }
+    }
+
+    func fetchEntries(
+        for address: String
+    ) async throws {}
+
+    func createEntry(
+        address: String,
+        text: String,
+        published: Bool,
+        allowReplies: Bool,
+        mastodon: Bool
+    ) async throws {}
+
+    func updateEntry(
+        address: String,
+        entry: String,
+        text: String,
+        published: Bool,
+        allowReplies: Bool,
+        mastodon: Bool?
+    ) async throws {}
+
+    func deleteEntry(
+        address: String,
+        entry: String
+    ) async throws {}
+}

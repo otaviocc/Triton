@@ -53,8 +53,10 @@ final class SidebarViewModel {
     // MARK: - Private
 
     private func observeLoginState() {
-        observationTask = Task { @MainActor in
+        observationTask = Task { @MainActor [weak self, authSessionService] in
             for await isLoggedIn in authSessionService.observeLoginState() {
+                guard let self else { return }
+
                 showLogoutButton = isLoggedIn
             }
         }

@@ -152,11 +152,9 @@ actor WebpageRepository: WebpageRepositoryProtocol {
     // MARK: - Private
 
     private func startWebpageSync() {
-        streamTask = Task { [weak self] in
-            guard let self else { return }
-
+        streamTask = Task { [weak self, networkService] in
             for await webResponse in networkService.webpageStream() {
-                guard !Task.isCancelled else { break }
+                guard !Task.isCancelled, let self else { break }
 
                 guard
                     await authSessionService.isLoggedIn,

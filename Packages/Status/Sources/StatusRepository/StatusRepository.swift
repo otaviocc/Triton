@@ -212,11 +212,11 @@ actor StatusRepository: StatusRepositoryProtocol {
 
     private func startStatusSync() async {
         streamTask = Task { [weak self] in
-            guard let self else { return }
-
-            try? await fetchStatuses()
+            try? await self?.fetchStatuses()
 
             for await _ in AsyncTimerSequence(interval: .seconds(30), clock: .continuous) {
+                guard let self else { break }
+
                 try? await fetchStatuses()
             }
         }
