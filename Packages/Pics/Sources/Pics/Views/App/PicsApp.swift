@@ -65,7 +65,7 @@ struct PicsApp: View {
             makePicturesListView(
                 address: current
             )
-            .toolbar(id: "pics") {
+            .toolbar {
                 makeToolbarContent(address: current)
             }
         }
@@ -108,11 +108,8 @@ struct PicsApp: View {
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
-    ) -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "pics.actions",
-            placement: .automatic
-        ) {
+    ) -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeSomePicsToolbarItem(address: address)
                 RefreshToolbarItem(

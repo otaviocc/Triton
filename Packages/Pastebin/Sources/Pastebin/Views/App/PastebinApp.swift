@@ -51,7 +51,7 @@ public struct PastebinApp: View {
 
     public var body: some View {
         makePastesView()
-            .toolbar(id: "pastebin") {
+            .toolbar {
                 makeToolbarContent()
             }
     }
@@ -82,11 +82,8 @@ public struct PastebinApp: View {
     }
 
     @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "pastebin.sort",
-            placement: .automatic
-        ) {
+    private func makeToolbarContent() -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             SelectionToolbarItem(
                 options: PastesListSort.allCases,
                 selection: $sort,
@@ -96,10 +93,7 @@ public struct PastebinApp: View {
             )
         }
 
-        ToolbarItem(
-            id: "pastebin.actions",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 RefreshToolbarItem(
                     action: { viewModel.fetchPastes() },

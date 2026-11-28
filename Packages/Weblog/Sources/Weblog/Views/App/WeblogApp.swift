@@ -66,7 +66,7 @@ struct WeblogApp: View {
             makeWeblogListView(
                 address: current
             )
-            .toolbar(id: "weblog") {
+            .toolbar {
                 makeToolbarContent(address: current)
             }
         }
@@ -137,20 +137,14 @@ struct WeblogApp: View {
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
-    ) -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "weblog.configuration",
-            placement: .automatic
-        ) {
+    ) -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             makeWeblogConfigurationToolbarItem(
                 address: address
             )
         }
 
-        ToolbarItem(
-            id: "weblog.sort",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             SelectionToolbarItem(
                 options: WeblogEntriesListSort.allCases,
                 selection: $sort,
@@ -160,10 +154,7 @@ struct WeblogApp: View {
             )
         }
 
-        ToolbarItem(
-            id: "weblog.actions",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeWeblogToolbarItem(address: address)
                 RefreshToolbarItem(

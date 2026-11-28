@@ -73,7 +73,7 @@ struct NowApp: View {
                     address: address
                 )
         )
-        .toolbar(id: "now") {
+        .toolbar {
             makeToolbarContent(
                 address: address
             )
@@ -114,11 +114,8 @@ struct NowApp: View {
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
-    ) -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "now.garden",
-            placement: .automatic
-        ) {
+    ) -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             makeGardenToolbarItem()
         }
 
@@ -128,10 +125,7 @@ struct NowApp: View {
             }
         #endif
 
-        ToolbarItem(
-            id: "now.actions",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeOpenNowPageToolbarItem(
                     address: address
