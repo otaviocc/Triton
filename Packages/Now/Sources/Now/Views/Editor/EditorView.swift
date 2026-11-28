@@ -69,12 +69,12 @@ struct EditorView: View {
             .autocorrectionDisabled(false)
             .font(.body.monospaced())
             .textEditorCard()
-            .disabled(viewModel.isSubmitDisabled)
+            .disabled(viewModel.isSubmitting)
     }
 
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitDisabled {
+        if viewModel.isSubmitting {
             ToolbarItem(
                 id: "now.editor.progress",
                 placement: .automatic

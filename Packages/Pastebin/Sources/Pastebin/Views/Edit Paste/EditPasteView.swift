@@ -67,13 +67,13 @@ struct EditPasteView: View {
     private func makeEditorView() -> some View {
         TextEditor(text: $viewModel.content)
             .font(.body.monospaced())
-            .disabled(viewModel.isSubmitDisabled)
+            .disabled(viewModel.isSubmitting)
             .textEditorCard()
     }
 
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitDisabled {
+        if viewModel.isSubmitting {
             ToolbarItem(
                 id: "pastebin.edit.progress",
                 placement: .automatic
