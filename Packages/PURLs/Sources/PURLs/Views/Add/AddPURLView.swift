@@ -62,7 +62,8 @@ struct AddPURLView: View {
     @ViewBuilder
     private func makePURLNameView() -> some View {
         Text("Name")
-        TextField("omg", text: $viewModel.name)
+            .accessibilityHidden(true)
+        TextField("Name", text: $viewModel.name, prompt: Text(verbatim: "omg"))
             .lineLimit(1)
             .font(.body.monospaced())
             .textFieldCard()
@@ -72,7 +73,8 @@ struct AddPURLView: View {
     @ViewBuilder
     private func makePURLView() -> some View {
         Text("URL")
-        TextField("https://omg.lol", text: $viewModel.urlString)
+            .accessibilityHidden(true)
+        TextField("URL", text: $viewModel.urlString, prompt: Text(verbatim: "https://omg.lol"))
             .lineLimit(1)
             .font(.body.monospaced())
             .textFieldCard()

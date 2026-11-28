@@ -64,24 +64,28 @@ struct PostStatusView: View {
     // MARK: - Private
 
     private func makeEmojiView() -> some View {
-        Text(viewModel.emoji)
-            .font(.system(size: 56))
-            .frame(width: 60, height: 60)
-            .help("Select emoji")
-            .onTapGesture {
-                isPopoverPresented = true
-            }
-            .popover(
-                isPresented: $isPopoverPresented,
-                arrowEdge: .bottom
-            ) {
-                makeEmojiPickerView()
-            }
+        Button {
+            isPopoverPresented = true
+        } label: {
+            Text(viewModel.emoji)
+                .font(.system(size: 56))
+                .frame(width: 60, height: 60)
+        }
+        .buttonStyle(.plain)
+        .help("Select emoji")
+        .accessibilityLabel("Select emoji")
+        .accessibilityValue(viewModel.emoji)
+        .popover(
+            isPresented: $isPopoverPresented,
+            arrowEdge: .bottom
+        ) {
+            makeEmojiPickerView()
+        }
     }
 
     private func makeEditorView() -> some View {
         TextEditor(text: $viewModel.content)
-            .autocorrectionDisabled(false)
+            .accessibilityLabel("Status message")
             .frame(minHeight: 60, idealHeight: 60)
             .font(.body.monospaced())
             .textEditorCard()

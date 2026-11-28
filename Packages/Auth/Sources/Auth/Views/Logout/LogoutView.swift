@@ -44,6 +44,7 @@ struct LogoutView: View {
             Image(systemName: "heart.circle")
                 .font(.system(size: 56))
                 .frame(width: 60, height: 60)
+                .accessibilityHidden(true)
 
             Text("I'm sorry to see you go :-(")
                 .font(.body)

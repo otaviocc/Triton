@@ -59,6 +59,7 @@ struct PURLView: View {
             alignment: .leading
         )
         .card(.omgBackground)
+        .accessibilityElement(children: .combine)
         .contextMenu {
             makeContextualMenu()
         }
@@ -79,6 +80,7 @@ struct PURLView: View {
     private func makeOriginalURLView() -> some View {
         Text(viewModel.originalURL.absoluteString)
             .font(.title2)
+            .lineLimit(1)
             .truncationMode(.tail)
             .foregroundStyle(.primary)
     }

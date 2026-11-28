@@ -57,6 +57,7 @@ struct WebpageView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(.omgBackground)
+        .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
             openEditor()
         }

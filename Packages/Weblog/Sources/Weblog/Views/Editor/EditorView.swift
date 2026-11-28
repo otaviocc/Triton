@@ -75,7 +75,7 @@ struct EditorView: View {
     private func makeComposeView() -> some View {
         TextEditor(text: $viewModel.body)
             .disabled(viewModel.isTextEditorDisabled)
-            .autocorrectionDisabled(false)
+            .accessibilityLabel("Entry body")
             .font(.body.monospaced())
             .textEditorCard()
     }
@@ -91,14 +91,12 @@ struct EditorView: View {
             }
 
             Divider()
-                .foregroundStyle(.accentColor)
 
             GridRow(alignment: .firstTextBaseline) {
                 makeStatusPicker()
             }
 
             Divider()
-                .foregroundStyle(.accentColor)
 
             GridRow(alignment: .firstTextBaseline) {
                 Text("Tags")
@@ -121,10 +119,12 @@ struct EditorView: View {
             .gridColumnAlignment(.trailing)
 
         DatePicker(
+            "Date",
             selection: $viewModel.date,
             displayedComponents: [.date]
-        ) {}
-            .help("Select publication date")
+        )
+        .labelsHidden()
+        .help("Select publication date")
     }
 
     @ViewBuilder
@@ -133,10 +133,12 @@ struct EditorView: View {
             .gridColumnAlignment(.trailing)
 
         DatePicker(
+            "Time",
             selection: $viewModel.date,
             displayedComponents: [.hourAndMinute]
-        ) {}
-            .help("Select publication time")
+        )
+        .labelsHidden()
+        .help("Select publication time")
     }
 
     @ViewBuilder
@@ -151,9 +153,13 @@ struct EditorView: View {
                     Text(status.displayName)
                 }
             },
-            label: { EmptyView() }
+            label: { Text("Status") }
         )
+        #if os(macOS)
         .pickerStyle(.radioGroup)
+        #else
+        .pickerStyle(.menu)
+        #endif
         .labelsHidden()
         .help("Select publication visibility")
     }

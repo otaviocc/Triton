@@ -73,6 +73,7 @@ struct CreatePasteView: View {
                 .help("Optional filename")
 
             TextEditor(text: $viewModel.content)
+                .accessibilityLabel("Paste content")
                 .font(.body.monospaced())
                 .textEditorCard()
         }

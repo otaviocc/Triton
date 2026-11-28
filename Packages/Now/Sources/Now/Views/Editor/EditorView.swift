@@ -66,7 +66,7 @@ struct EditorView: View {
 
     private func makeEditorView() -> some View {
         TextEditor(text: $viewModel.content)
-            .autocorrectionDisabled(false)
+            .accessibilityLabel("Now page content")
             .font(.body.monospaced())
             .textEditorCard()
             .disabled(viewModel.isSubmitting)

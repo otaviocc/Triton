@@ -88,6 +88,7 @@ struct StatusView: View {
             Image(systemName: "clock")
                 .foregroundStyle(.black)
                 .font(.subheadline)
+                .accessibilityHidden(true)
 
             Text(viewModel.relativeDate)
                 .font(.subheadline)
@@ -101,6 +102,7 @@ struct StatusView: View {
             Image(systemName: "message")
                 .foregroundStyle(.black)
                 .font(.subheadline)
+                .accessibilityLabel("Has reply")
         }
     }
 

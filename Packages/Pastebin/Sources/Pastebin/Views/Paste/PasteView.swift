@@ -54,6 +54,7 @@ struct PasteView: View {
             alignment: .leading
         )
         .card(.omgBackground)
+        .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
             openEditor()
         }
@@ -72,6 +73,8 @@ struct PasteView: View {
             Text(viewModel.title)
             if !viewModel.isPublic {
                 Image(systemName: "eye.slash")
+                    .help("Unlisted")
+                    .accessibilityLabel("Unlisted")
             }
         }
         .textCase(.uppercase)
