@@ -26,11 +26,11 @@
     import PURLsPersistenceService
     import SwiftData
 
+    @MainActor
     extension PURL {
 
         // MARK: - Public
 
-        @MainActor
         static func makePURL(
             count: Int,
             in container: ModelContainer

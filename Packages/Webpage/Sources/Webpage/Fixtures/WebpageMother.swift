@@ -25,11 +25,11 @@
     import SwiftData
     import WebpagePersistenceService
 
+    @MainActor
     extension Webpage {
 
         // MARK: - Public
 
-        @MainActor
         static func makeWebpage(
             count: Int,
             in container: ModelContainer

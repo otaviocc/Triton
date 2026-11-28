@@ -25,11 +25,11 @@
     import SwiftData
     import WeblogPersistenceService
 
+    @MainActor
     extension WeblogEntry {
 
         // MARK: - Public
 
-        @MainActor
         static func makeWeblogEntry(
             count: Int,
             in container: ModelContainer

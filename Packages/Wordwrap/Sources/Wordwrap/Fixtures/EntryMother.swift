@@ -25,11 +25,11 @@
     import SwiftData
     import WordwrapPersistenceService
 
+    @MainActor
     extension WordwrapEntry {
 
         // MARK: - Public
 
-        @MainActor
         static func makeEntry(
             count: Int,
             in container: ModelContainer

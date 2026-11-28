@@ -25,11 +25,11 @@
     import StatusPersistenceService
     import SwiftData
 
+    @MainActor
     extension Status {
 
         // MARK: - Public
 
-        @MainActor
         static func makeStatus(
             count: Int,
             in container: ModelContainer
