@@ -30,7 +30,6 @@ struct PastesListView: View {
     // MARK: - Properties
 
     @State private var viewModel: PastesListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var pastes: [Paste]
 
     // MARK: - Lifecycle

@@ -30,7 +30,6 @@ struct NowListView: View {
     // MARK: - Properties
 
     @State private var viewModel: NowListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var nowPages: [Now]
 
     // MARK: - Lifecycle
@@ -109,7 +108,7 @@ private struct NowContainer: View {
         NowListView(
             viewModel: .init(
                 address: "otaviocc",
-                repository: NowRepositoryMother.makeNowRepository()
+                repository: repository
             )
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
@@ -123,7 +122,7 @@ private struct NowContainer: View {
         NowListView(
             viewModel: .init(
                 address: "otaviocc",
-                repository: NowRepositoryMother.makeNowRepository()
+                repository: repository
             )
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)

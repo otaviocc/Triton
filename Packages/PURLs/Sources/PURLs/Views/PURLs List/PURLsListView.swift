@@ -30,7 +30,6 @@ struct PURLsListView: View {
     // MARK: - Properties
 
     @State private var viewModel: PURLsListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var purls: [PURL]
 
     // MARK: - Lifecycle
@@ -109,7 +108,7 @@ private struct PURLContainer: View {
         .frame(width: 420)
     }
 
-    #Preview("With Content") {
+    #Preview("Without Content") {
         let repository = PURLsRepositoryMother.makePURLsRepository(count: 0)
         let environment = PURLsEnvironmentMother.makePURLsEnvironment()
 

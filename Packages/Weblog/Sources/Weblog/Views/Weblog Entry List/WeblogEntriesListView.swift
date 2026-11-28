@@ -30,7 +30,6 @@ struct WeblogEntriesListView: View {
     // MARK: - Properties
 
     @State private var viewModel: WeblogEntriesListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var entries: [WeblogEntry]
 
     // MARK: - Lifecycle

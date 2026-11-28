@@ -50,6 +50,7 @@ struct CreatePasteView: View {
                     .help("Make paste publicly visible in directory")
             }
         }
+        .disabled(viewModel.isSubmitting)
         .toolbar(id: "pastebin.create") {
             makeToolbarContent()
         }
@@ -80,6 +81,15 @@ struct CreatePasteView: View {
 
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some CustomizableToolbarContent {
+        if viewModel.isSubmitting {
+            ToolbarItem(
+                id: "pastebin.create.progress",
+                placement: .automatic
+            ) {
+                ProgressToolbarItem()
+            }
+        }
+
         if viewModel.showAddressesPicker {
             ToolbarItem(
                 id: "pastebin.create.address",

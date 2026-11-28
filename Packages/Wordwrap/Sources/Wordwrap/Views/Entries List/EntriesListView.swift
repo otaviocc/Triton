@@ -30,7 +30,6 @@ struct EntriesListView: View {
     // MARK: - Properties
 
     @State private var viewModel: EntriesListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var entries: [WordwrapEntry]
 
     // MARK: - Lifecycle
