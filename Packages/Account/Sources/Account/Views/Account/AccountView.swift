@@ -71,6 +71,7 @@ struct AccountView: View {
         AccountDetailsView(
             viewModel: viewModel
         )
+        .id(currentAccount)
     }
 }
 

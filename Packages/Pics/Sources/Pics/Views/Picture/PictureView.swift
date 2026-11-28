@@ -60,22 +60,39 @@ struct PictureView: View {
     // MARK: - Private
 
     private func makePictureView() -> some View {
-        GeometryReader { geometry in
-            AsyncImage(url: viewModel.photoURL?.imagePreviewURL) { image in
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                makeImageView()
+            }
+            .clipShape(.rect(cornerRadius: 8))
+            .contentShape(.rect(cornerRadius: 8))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityDescription)
+            .accessibilityAddTraits(.isImage)
+    }
+
+    private var accessibilityDescription: String {
+        [viewModel.altText, viewModel.title]
+            .compactMap(\.self)
+            .first { !$0.isEmpty } ?? "Picture"
+    }
+
+    private func makeImageView() -> some View {
+        AsyncImage(url: viewModel.photoURL?.imagePreviewURL) { phase in
+            switch phase {
+            case let .success(image):
                 image
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } placeholder: {
+                    .scaledToFill()
+            case .failure:
+                Image(systemName: "photo")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
+            default:
                 ProgressView()
             }
-            .frame(
-                width: geometry.size.width,
-                height: geometry.size.width
-            )
-            .clipped()
-            .clipShape(.rect(cornerRadius: 8))
         }
-        .aspectRatio(1, contentMode: .fit)
     }
 
     @ViewBuilder

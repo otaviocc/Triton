@@ -34,6 +34,7 @@ final class StatusViewModel: Identifiable {
     let id = UUID()
     let address: String
     let message: String
+    let attributedMessage: AttributedString
     let icon: String
     let statusURL: URL
     let timestamp: Double
@@ -62,6 +63,7 @@ final class StatusViewModel: Identifiable {
     ) {
         address = status.username
         message = status.content
+        attributedMessage = Self.makeAttributedMessage(from: status.content)
         timestamp = status.timestamp
         icon = status.icon
         statusURL = URL(statusID: status.statusID, for: status.username)
@@ -82,6 +84,7 @@ final class StatusViewModel: Identifiable {
     ) {
         self.address = address
         self.message = message
+        attributedMessage = Self.makeAttributedMessage(from: message)
         self.icon = icon
         self.statusURL = statusURL
         self.timestamp = timestamp
@@ -112,5 +115,20 @@ final class StatusViewModel: Identifiable {
         clipboardService.copy(
             replyURL.absoluteString
         )
+    }
+
+    // MARK: - Private
+
+    /// Parses the inline Markdown of a status once, so that links render
+    /// without treating the message as a localization key.
+    private static func makeAttributedMessage(
+        from message: String
+    ) -> AttributedString {
+        let attributedMessage = try? AttributedString(
+            markdown: message,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )
+
+        return attributedMessage ?? AttributedString(message)
     }
 }
