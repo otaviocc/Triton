@@ -80,12 +80,10 @@ public struct RefreshToolbarItem: View {
                 Text("Refresh")
             } icon: {
                 Image(systemName: "arrow.counterclockwise")
-                    .rotationEffect(.degrees(isDisabled ? -360 : 0))
-                    .animation(
-                        isDisabled
-                            ? .linear(duration: 1).repeatForever(autoreverses: false)
-                            : .default,
-                        value: isDisabled
+                    .symbolEffect(
+                        .rotate.counterClockwise,
+                        options: .repeat(.continuous),
+                        isActive: isDisabled
                     )
             }
         }

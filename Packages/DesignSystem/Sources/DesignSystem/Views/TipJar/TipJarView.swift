@@ -44,6 +44,7 @@ public struct TipJarView: View {
             Image(systemName: "cup.and.saucer.fill")
                 .font(.system(size: 48))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
 
             Text("Enjoying the app?")
                 .font(.headline)
@@ -56,6 +57,7 @@ public struct TipJarView: View {
             Link(destination: .tipJarURL) {
                 HStack {
                     Image(systemName: "heart.fill")
+                        .accessibilityHidden(true)
                     Text("Support on Ko-fi")
                 }
                 .frame(maxWidth: 200)

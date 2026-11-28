@@ -32,8 +32,8 @@ struct Emoji: Decodable, Identifiable, CustomStringConvertible {
     let tags: [String]
     let aliases: [String]
 
-    var id: Int {
-        emoji.hashValue
+    var id: String {
+        emoji
     }
 
     var keywords: [String] {
