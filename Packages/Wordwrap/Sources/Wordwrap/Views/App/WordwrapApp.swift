@@ -51,7 +51,7 @@ public struct WordwrapApp: View {
 
     public var body: some View {
         makeEntriesView()
-            .toolbar(id: "wordwrap") {
+            .toolbar {
                 makeToolbarContent()
             }
     }
@@ -82,11 +82,8 @@ public struct WordwrapApp: View {
     }
 
     @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "wordwrap.sort",
-            placement: .automatic
-        ) {
+    private func makeToolbarContent() -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             SelectionToolbarItem(
                 options: EntriesListSort.allCases,
                 selection: $sort,
@@ -96,10 +93,7 @@ public struct WordwrapApp: View {
             )
         }
 
-        ToolbarItem(
-            id: "wordwrap.actions",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 RefreshToolbarItem(
                     action: { viewModel.fetchEntries() },

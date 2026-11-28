@@ -71,7 +71,7 @@ struct WebpageApp: View {
                 address: address
             )
         )
-        .toolbar(id: "webpage") {
+        .toolbar {
             makeToolbarContent(address: address)
         }
     }
@@ -101,11 +101,8 @@ struct WebpageApp: View {
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
-    ) -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "webpage.actions",
-            placement: .automatic
-        ) {
+    ) -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeWebpageToolbarItem(
                     address: address

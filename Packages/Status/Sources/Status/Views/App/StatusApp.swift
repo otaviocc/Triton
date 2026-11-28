@@ -55,7 +55,7 @@ public struct StatusApp: View {
             )
         )
         .id(filter)
-        .toolbar(id: "status") {
+        .toolbar {
             makeToolbarContent()
         }
     }
@@ -63,11 +63,8 @@ public struct StatusApp: View {
     // MARK: - Private
 
     @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "status.filter",
-            placement: .automatic
-        ) {
+    private func makeToolbarContent() -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             SelectionToolbarItem(
                 options: StatusListFilter.allCases,
                 selection: $filter,
@@ -76,10 +73,7 @@ public struct StatusApp: View {
             )
         }
 
-        ToolbarItem(
-            id: "status.compose",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             makeCreateNewStatusToolbarItem()
         }
     }

@@ -51,7 +51,7 @@ public struct PURLsApp: View {
 
     public var body: some View {
         makePURLsView()
-            .toolbar(id: "purls") {
+            .toolbar {
                 makeToolbarContent()
             }
     }
@@ -82,11 +82,8 @@ public struct PURLsApp: View {
     }
 
     @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        ToolbarItem(
-            id: "purls.sort",
-            placement: .automatic
-        ) {
+    private func makeToolbarContent() -> some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
             SelectionToolbarItem(
                 options: PURLsListSort.allCases,
                 selection: $sort,
@@ -96,10 +93,7 @@ public struct PURLsApp: View {
             )
         }
 
-        ToolbarItem(
-            id: "purls.actions",
-            placement: .automatic
-        ) {
+        ToolbarItem(placement: .automatic) {
             ControlGroup {
                 RefreshToolbarItem(
                     action: { viewModel.fetchPURLs() },
