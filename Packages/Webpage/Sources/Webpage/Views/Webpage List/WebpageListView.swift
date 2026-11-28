@@ -30,7 +30,6 @@ struct WebpageListView: View {
     // MARK: - Properties
 
     @State private var viewModel: WebpageListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var webpages: [Webpage]
 
     // MARK: - Lifecycle

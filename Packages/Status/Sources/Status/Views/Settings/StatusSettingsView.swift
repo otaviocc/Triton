@@ -148,11 +148,14 @@ struct StatusSettingsView: View {
 #if DEBUG
 
     #Preview {
+        let repository = StatusRepositoryMother.makeStatusRepository()
+
         StatusSettingsView(
             viewModel: .init(
-                repository: StatusRepositoryMother.makeStatusRepository()
+                repository: repository
             )
         )
+        .modelContainer(repository.statusesContainer)
     }
 
 #endif

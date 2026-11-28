@@ -30,7 +30,6 @@ struct PicturesListView: View {
     // MARK: - Properties
 
     @State private var viewModel: PicturesListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var pictures: [SomePicture]
 
     // MARK: - Lifecycle

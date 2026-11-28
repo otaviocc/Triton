@@ -45,6 +45,7 @@ struct AddPURLView: View {
             makePURLNameView()
             makePURLView()
         }
+        .disabled(viewModel.isSubmitting)
         .toolbar(id: "purls.add") {
             makeToolbarContent()
         }
@@ -83,6 +84,15 @@ struct AddPURLView: View {
 
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some CustomizableToolbarContent {
+        if viewModel.isSubmitting {
+            ToolbarItem(
+                id: "purls.add.progress",
+                placement: .automatic
+            ) {
+                ProgressToolbarItem()
+            }
+        }
+
         if viewModel.showAddressesPicker {
             ToolbarItem(
                 id: "purls.add.address",

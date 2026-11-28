@@ -45,6 +45,7 @@ struct CreateEntryView: View {
             makeEditorView()
             makeOptionsView()
         }
+        .disabled(viewModel.isSubmitting)
         .toolbar(id: "wordwrap.create") {
             makeToolbarContent()
         }
