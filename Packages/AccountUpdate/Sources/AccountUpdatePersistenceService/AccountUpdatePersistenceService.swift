@@ -92,7 +92,7 @@ actor AccountUpdatePersistenceService: AccountUpdatePersistenceServiceProtocol {
     // MARK: - Private
 
     private func setUpObservers() async {
-        logoutObservationTask = Task {
+        logoutObservationTask = Task { [authSessionService, sessionService] in
             for await _ in authSessionService.observeLogoutEvents() {
                 await sessionService.clearSession()
             }

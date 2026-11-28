@@ -37,6 +37,7 @@ final class StatusAppViewModel {
     private let sessionService: any SessionServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var hasAddresses = false
 
     // MARK: - Lifecycle
 
@@ -57,37 +58,42 @@ final class StatusAppViewModel {
     // MARK: - Private
 
     private func observeSessionChanges() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
-
+        observationTask = Task { [weak self, authSessionService, sessionService] in
             let initialLoggedIn = await authSessionService.isLoggedIn
-            var hasAddresses = false
 
             let accountTask = Task { [weak self] in
-                guard let self else { return }
                 for await account in sessionService.observeAccount() {
-                    let hasAddr: Bool = switch account {
+                    let hasAddresses: Bool = switch account {
                     case .notSynchronized:
                         false
                     case let .account(current):
                         !current.addresses.isEmpty
                     }
 
-                    hasAddresses = hasAddr
                     let isLoggedIn = await authSessionService.isLoggedIn
-                    await MainActor.run {
-                        self.disableComposeButton = !isLoggedIn || !hasAddresses
-                    }
+
+                    guard let self else { return }
+
+                    self.hasAddresses = hasAddresses
+                    disableComposeButton = !isLoggedIn || !hasAddresses
                 }
             }
 
-            disableComposeButton = !initialLoggedIn || !hasAddresses
+            self?.updateComposeButton(isLoggedIn: initialLoggedIn)
 
             for await isLoggedIn in authSessionService.observeLoginState() {
-                disableComposeButton = !isLoggedIn || !hasAddresses
+                guard let self else { break }
+
+                updateComposeButton(isLoggedIn: isLoggedIn)
             }
 
             accountTask.cancel()
         }
+    }
+
+    private func updateComposeButton(
+        isLoggedIn: Bool
+    ) {
+        disableComposeButton = !isLoggedIn || !hasAddresses
     }
 }

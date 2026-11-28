@@ -83,10 +83,10 @@ final class NowAppViewModel {
     // MARK: - Private
 
     private func observeAddressChanges() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
-
+        observationTask = Task { [weak self, sessionService] in
             for await address in sessionService.observeAddress() {
+                guard let self else { return }
+
                 await MainActor.run {
                     self.address = address
                 }

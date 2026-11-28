@@ -84,10 +84,10 @@ final class WeblogAppViewModel {
     // MARK: - Private
 
     private func setUpObservers() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
-
+        observationTask = Task { [weak self, sessionService] in
             for await address in sessionService.observeAddress() {
+                guard let self else { return }
+
                 await MainActor.run {
                     self.address = address
                     self.disableAddButton = address == .notSet

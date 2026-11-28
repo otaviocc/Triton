@@ -68,10 +68,10 @@ final class AccountDetailsViewModel {
     // MARK: - Private
 
     private func setUpObservers() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
-
+        observationTask = Task { [weak self, sessionService] in
             for await address in sessionService.observeAddress() {
+                guard let self else { return }
+
                 let selected: String? = switch address {
                 case let .address(current):
                     current

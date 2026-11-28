@@ -52,9 +52,10 @@ final class AccountViewModel {
     // MARK: - Private
 
     private func setUpObservers() {
-        observationTask = Task { [weak self] in
-            guard let self else { return }
+        observationTask = Task { [weak self, sessionService] in
             for await account in sessionService.observeAccount() {
+                guard let self else { return }
+
                 await MainActor.run {
                     self.account = account
                 }
