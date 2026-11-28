@@ -135,7 +135,7 @@ struct UploadView: View {
 
     @ViewBuilder
     private func makePictureView() -> some View {
-        if let cgImage = viewModel.imageData?.cgImage {
+        if let cgImage = viewModel.previewImage {
             Image(cgImage, scale: 1.0, label: Text("Selected Image"))
                 .resizable()
                 .scaledToFit()
@@ -153,10 +153,10 @@ struct UploadView: View {
             Text("Select from Library")
         }
         .help("Choose an image from your photo library")
-        .onChange(of: selectedItem) {
-            Task {
-                viewModel.imageData = try? await selectedItem?.loadTransferable(type: Data.self)
-            }
+        .task(id: selectedItem) {
+            guard let selectedItem else { return }
+
+            viewModel.imageData = try? await selectedItem.loadTransferable(type: Data.self)
         }
         .buttonStyle(.borderedProminent)
     }

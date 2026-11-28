@@ -26,11 +26,11 @@
     import PicsPersistenceService
     import SwiftData
 
+    @MainActor
     extension SomePicture {
 
         // MARK: - Public
 
-        @MainActor
         static func makePictures(
             count: Int = 3,
             in container: ModelContainer
@@ -43,7 +43,6 @@
             }
         }
 
-        @MainActor
         static func makePicture(
             created: Double = 1_700_000_000,
             in container: ModelContainer
@@ -54,7 +53,7 @@
                 created: created,
                 mime: "jpeg",
                 size: 123_456,
-                url: "https://cdn.some.pics/otaviocc/68c94c4c8d334.jpg",
+                url: "file:///preview/picture.jpg",
                 somePicsURL: "https://otaviocc.some.pics/68c94c4c8d334",
                 caption: "Public bus interior with passengers, yellow pole, and wheelchair sign.",
                 alt: "The image shows the interior of a public bus. Several passengers are seated, facing forward. A yellow pole with a green STOP button is visible in the foreground. There is a sign indicating a space reserved for wheelchair users on the right. Through the bus windows, a street scene with a pedestrian and buildings can be seen in the background. The bus is equipped with yellow handrails and black seats.",

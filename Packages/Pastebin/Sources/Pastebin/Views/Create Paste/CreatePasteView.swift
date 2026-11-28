@@ -28,7 +28,6 @@ struct CreatePasteView: View {
     // MARK: - Properties
 
     @State private var viewModel: CreatePasteViewModel
-    @State private var isPopoverPresented = false
     @Environment(\.dismiss) private var dismiss
 
     // MARK: - Lifecycle
@@ -70,7 +69,7 @@ struct CreatePasteView: View {
             TextField("Filename", text: $viewModel.title)
                 .font(.body.monospaced())
                 .textFieldCard()
-                .help("Optional filename")
+                .help("Filename for the paste")
 
             TextEditor(text: $viewModel.content)
                 .accessibilityLabel("Paste content")

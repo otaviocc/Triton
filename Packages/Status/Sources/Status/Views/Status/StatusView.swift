@@ -74,13 +74,9 @@ struct StatusView: View {
     }
 
     private func makeMessageView() -> some View {
-        Text(LocalizedStringKey(viewModel.message))
+        Text(viewModel.attributedMessage)
             .font(.body)
             .foregroundStyle(.black)
-            .environment(\.openURL, OpenURLAction { url in
-                openURL(url)
-                return .handled
-            })
     }
 
     private func makeClockView() -> some View {

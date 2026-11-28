@@ -149,8 +149,14 @@ public final class Status {
             return true
         }
 
+        guard !mutedKeywords.isEmpty else {
+            return false
+        }
+
+        let lowercasedContent = content.lowercased()
+
         return mutedKeywords.contains { keyword in
-            content.lowercased().contains(keyword.lowercased())
+            lowercasedContent.contains(keyword.lowercased())
         }
     }
 }

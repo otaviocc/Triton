@@ -22,6 +22,7 @@
 
 import Foundation
 import FoundationExtensions
+import ImageIO
 import Observation
 import PicsRepository
 import SessionServiceInterface
@@ -43,7 +44,11 @@ final class UploadViewModel {
     var caption = ""
     var altText = ""
     var isHidden = false
-    var imageData: Data?
+    var imageData: Data? {
+        didSet { updatePreviewImage() }
+    }
+
+    private(set) var previewImage: CGImage?
     var selectedAddress = ""
     var tagInput = ""
     var isDragging = false
@@ -57,6 +62,7 @@ final class UploadViewModel {
     private let sessionService: any SessionServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
 
     var isSubmitDisabled: Bool {
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,6 +95,7 @@ final class UploadViewModel {
 
     deinit {
         observationTask?.cancel()
+        previewTask?.cancel()
     }
 
     // MARK: - Public
@@ -183,6 +190,45 @@ final class UploadViewModel {
     }
 
     // MARK: - Private
+
+    /// Decodes a downsampled preview of the selected image once, off the
+    /// main actor, so that the view doesn't decode the full image on every
+    /// update.
+    private func updatePreviewImage() {
+        previewTask?.cancel()
+
+        guard let imageData else {
+            previewImage = nil
+            return
+        }
+
+        previewTask = Task { [weak self] in
+            let image = await Self.makePreviewImage(from: imageData)
+
+            guard !Task.isCancelled else { return }
+
+            self?.previewImage = image
+        }
+    }
+
+    @concurrent
+    private nonisolated static func makePreviewImage(
+        from data: Data
+    ) async -> CGImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else {
+            return nil
+        }
+
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1280
+        ] as CFDictionary
+
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions)
+    }
 
     private func setUpObservers() {
         observationTask = Task { [weak self, sessionService] in

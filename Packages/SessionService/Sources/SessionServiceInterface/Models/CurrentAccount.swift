@@ -66,7 +66,7 @@ import Foundation
 /// This model integrates with the broader session management system, being used
 /// by session services, account update repositories, and UI components throughout
 /// the application.
-public struct CurrentAccount: Codable, Equatable, Sendable {
+public struct CurrentAccount: Codable, Hashable, Sendable {
 
     // MARK: - Properties
 
@@ -158,7 +158,7 @@ public extension CurrentAccount {
     /// The address lifecycle includes registration, active use, and potential
     /// expiration. The application uses the expiration date to manage renewals
     /// and notify users of upcoming expirations.
-    struct Address: Codable, Equatable, Sendable {
+    struct Address: Codable, Hashable, Sendable {
 
         // MARK: - Properties
 

@@ -83,12 +83,10 @@ struct AccountDetailsView: View {
 
     private func makeAddressesView() -> some View {
         Section("Addresses") {
-            List {
-                ForEach(viewModel.currentAccount.addresses, id: \.address) { address in
-                    HStack {
-                        AvatarView(address: address.address)
-                        makeAddressView(address: address)
-                    }
+            ForEach(viewModel.currentAccount.addresses, id: \.address) { address in
+                HStack {
+                    AvatarView(address: address.address)
+                    makeAddressView(address: address)
                 }
             }
         }
@@ -137,9 +135,7 @@ struct AccountDetailsView: View {
                         .font(.subheadline)
                 } else {
                     Button {
-                        withAnimation {
-                            viewModel.selectAddress(address.address)
-                        }
+                        viewModel.selectAddress(address.address)
                     } label: {
                         Text("Use This")
                             .textCase(.uppercase)
