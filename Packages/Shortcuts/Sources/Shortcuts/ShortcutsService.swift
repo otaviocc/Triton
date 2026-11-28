@@ -71,6 +71,8 @@ final class ShortcutsService: ShortcutsServiceProtocol {
 
     private let notificationCenter: NotificationCenterProtocol
 
+    @MainActor private var observers: [any NSObjectProtocol] = []
+
     // MARK: - Lifecycle
 
     init(
@@ -81,69 +83,71 @@ final class ShortcutsService: ShortcutsServiceProtocol {
 
     // MARK: - Public
 
-    // swiftlint:disable function_body_length
     @MainActor
     func setUpObservers(openWindow: OpenWindowAction) {
-        notificationCenter
-            .addObserver(
-                forName: .openComposeWindow,
-                object: nil,
-                queue: .main
-            ) { notification in
-                let message = notification.userInfo?[Notification.IntentKeys.message] as? String ?? ""
-                let emoji = notification.userInfo?[Notification.IntentKeys.emoji] as? String ?? "💬"
+        // The observers are replaced rather than accumulated, so that
+        // calling this again (e.g. when the main window is reopened)
+        // doesn't open a window more than once per intent.
+        removeObservers()
 
-                MainActor.assumeIsolated {
-                    openWindow(
-                        id: ComposeWindow.id,
-                        value: ComposeStatus(message: message, emoji: emoji)
-                    )
-                }
-            }
+        observe(.openComposeWindow) { notification in
+            let message = notification.userInfo?[Notification.IntentKeys.message] as? String ?? ""
+            let emoji = notification.userInfo?[Notification.IntentKeys.emoji] as? String ?? "💬"
 
-        notificationCenter
-            .addObserver(
-                forName: .openAddPURLWindow,
-                object: nil,
-                queue: .main
-            ) { _ in
-                MainActor.assumeIsolated {
-                    openWindow(id: AddPURLWindow.id)
-                }
+            MainActor.assumeIsolated {
+                openWindow(
+                    id: ComposeWindow.id,
+                    value: ComposeStatus(message: message, emoji: emoji)
+                )
             }
+        }
 
-        notificationCenter
-            .addObserver(
-                forName: .openUploadPictureWindow,
-                object: nil,
-                queue: .main
-            ) { _ in
-                MainActor.assumeIsolated {
-                    openWindow(id: UploadPictureWindow.id)
-                }
+        observe(.openAddPURLWindow) { _ in
+            MainActor.assumeIsolated {
+                openWindow(id: AddPURLWindow.id)
             }
+        }
 
-        notificationCenter
-            .addObserver(
-                forName: .openCreatePasteWindow,
-                object: nil,
-                queue: .main
-            ) { _ in
-                MainActor.assumeIsolated {
-                    openWindow(id: CreatePasteWindow.id)
-                }
+        observe(.openUploadPictureWindow) { _ in
+            MainActor.assumeIsolated {
+                openWindow(id: UploadPictureWindow.id)
             }
+        }
 
-        notificationCenter
-            .addObserver(
-                forName: .openCreateWordwrapEntryWindow,
-                object: nil,
-                queue: .main
-            ) { _ in
-                MainActor.assumeIsolated {
-                    openWindow(id: CreateWordwrapEntryWindow.id)
-                }
+        observe(.openCreatePasteWindow) { _ in
+            MainActor.assumeIsolated {
+                openWindow(id: CreatePasteWindow.id)
             }
+        }
+
+        observe(.openCreateWordwrapEntryWindow) { _ in
+            MainActor.assumeIsolated {
+                openWindow(id: CreateWordwrapEntryWindow.id)
+            }
+        }
     }
-    // swiftlint:enable function_body_length
+
+    // MARK: - Private
+
+    @MainActor
+    private func observe(
+        _ name: Notification.Name,
+        using block: @escaping @Sendable (Notification) -> Void
+    ) {
+        let observer = notificationCenter
+            .addObserver(
+                forName: name,
+                object: nil,
+                queue: .main,
+                using: block
+            )
+
+        observers.append(observer)
+    }
+
+    @MainActor
+    private func removeObservers() {
+        observers.forEach(notificationCenter.removeObserver)
+        observers.removeAll()
+    }
 }

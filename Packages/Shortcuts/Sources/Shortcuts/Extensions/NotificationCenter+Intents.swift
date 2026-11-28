@@ -37,6 +37,10 @@ protocol NotificationCenterProtocol: Sendable {
         queue: OperationQueue?,
         using block: @escaping @Sendable (Notification) -> Void
     ) -> NSObjectProtocol
+
+    func removeObserver(
+        _ observer: Any
+    )
 }
 
 extension NotificationCenter: NotificationCenterProtocol {}
