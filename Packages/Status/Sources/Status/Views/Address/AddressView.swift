@@ -45,21 +45,24 @@ struct AddressView: View {
     // MARK: - Public
 
     var body: some View {
-        Text(formattedAddress)
-            .font(.headline)
-            .foregroundStyle(.black)
-            .onTapGesture {
-                isPopoverPresented = true
-            }
-            .popover(
-                isPresented: $isPopoverPresented,
-                arrowEdge: .bottom
-            ) {
-                ProfileView(
-                    viewModel: viewModelFactory.makeProfileViewModel(
-                        address: address
-                    )
+        Button {
+            isPopoverPresented = true
+        } label: {
+            Text(formattedAddress)
+                .font(.headline)
+                .foregroundStyle(.black)
+        }
+        .buttonStyle(.plain)
+        .help("Show profile")
+        .popover(
+            isPresented: $isPopoverPresented,
+            arrowEdge: .bottom
+        ) {
+            ProfileView(
+                viewModel: viewModelFactory.makeProfileViewModel(
+                    address: address
                 )
-            }
+            )
+        }
     }
 }

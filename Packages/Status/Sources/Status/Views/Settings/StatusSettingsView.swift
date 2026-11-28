@@ -136,6 +136,7 @@ struct StatusSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Unmute \(text)")
+                    .accessibilityLabel("Unmute \(text)")
                 }
             }
         }

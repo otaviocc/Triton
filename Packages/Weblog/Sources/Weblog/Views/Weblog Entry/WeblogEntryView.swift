@@ -74,6 +74,7 @@ struct WeblogEntryView: View {
     private func makeHeaderView() -> some View {
         HStack(alignment: .center, spacing: 4) {
             Image(systemName: "clock")
+                .accessibilityHidden(true)
 
             Text(viewModel.formattedDate)
                 .textCase(.uppercase)

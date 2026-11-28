@@ -66,6 +66,7 @@ struct EditPasteView: View {
 
     private func makeEditorView() -> some View {
         TextEditor(text: $viewModel.content)
+            .accessibilityLabel("Paste content")
             .font(.body.monospaced())
             .disabled(viewModel.isSubmitting)
             .textEditorCard()

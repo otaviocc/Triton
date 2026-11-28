@@ -120,6 +120,7 @@ struct UploadView: View {
             Image(systemName: viewModel.dropZoneImageName)
                 .font(.system(size: 48))
                 .foregroundStyle(viewModel.isDragging ? .accentColor : .secondary)
+                .accessibilityHidden(true)
 
             if !viewModel.isDragging {
                 Text("Drag your picture here or click the button to select one from your Photo Library")

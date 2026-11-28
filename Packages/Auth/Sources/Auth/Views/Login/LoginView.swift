@@ -45,6 +45,7 @@ struct LoginView: View {
             Image(systemName: "heart.circle.fill")
                 .font(.system(size: 56))
                 .frame(width: 60, height: 60)
+                .accessibilityHidden(true)
 
             Text("Hi there! Please log in to continue using the app.")
                 .font(.body)
