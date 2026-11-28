@@ -44,7 +44,9 @@ public struct AvatarView: View {
     // MARK: - Public
 
     public var body: some View {
-        let url = URL(avatarFor: address)
+        let url = ProcessInfo.processInfo.isRunningForPreviews
+            ? nil
+            : URL(avatarFor: address)
 
         AsyncImage(
             url: url,
@@ -58,6 +60,7 @@ public struct AvatarView: View {
             }
         )
         .roundedIcon()
+        .accessibilityHidden(true)
     }
 }
 

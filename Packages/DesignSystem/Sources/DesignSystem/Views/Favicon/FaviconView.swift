@@ -41,9 +41,9 @@ public struct FaviconView: View {
     public init(
         url: URL?
     ) {
-        iconURL = url.flatMap {
-            URL(string: "https://www.google.com/s2/favicons?sz=16&domain=\($0.absoluteString)")
-        }
+        iconURL = ProcessInfo.processInfo.isRunningForPreviews
+            ? nil
+            : url.flatMap(Self.makeIconURL)
     }
 
     // MARK: - Public
@@ -53,12 +53,30 @@ public struct FaviconView: View {
             url: iconURL,
             content: { image in
                 image
+                    .resizable()
+                    .scaledToFit()
             },
             placeholder: {
                 Image(systemName: "link")
             }
         )
         .roundedFavicon()
+        .accessibilityHidden(true)
+    }
+
+    // MARK: - Private
+
+    private static func makeIconURL(
+        for url: URL
+    ) -> URL? {
+        var components = URLComponents(string: "https://www.google.com/s2/favicons")
+
+        components?.queryItems = [
+            .init(name: "sz", value: "32"),
+            .init(name: "domain", value: url.host() ?? url.absoluteString)
+        ]
+
+        return components?.url
     }
 }
 

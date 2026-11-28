@@ -39,6 +39,7 @@ final class EmojiPickerViewModel {
 
     var searchTerm = ""
     private(set) var emojis: [Emoji] = []
+    private(set) var emojisByCategory: [Emoji.Category: [Emoji]] = [:]
 
     // MARK: - Computed Properties
 
@@ -67,6 +68,7 @@ final class EmojiPickerViewModel {
         let emojis = try decodeEmoji(from: emojiData)
 
         self.emojis = emojis
+        emojisByCategory = Dictionary(grouping: emojis, by: \.category)
     }
 
     private func emojiURL() async throws(EmojiPickerError) -> URL {

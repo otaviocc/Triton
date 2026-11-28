@@ -87,10 +87,12 @@ public struct TagView: View {
             HStack(spacing: 4) {
                 if style == .regular {
                     Image(systemName: "tag")
+                        .accessibilityHidden(true)
                 }
                 Text(title)
                 if style == .remove {
                     Image(systemName: "xmark.circle.fill")
+                        .accessibilityHidden(true)
                 }
             }
         }

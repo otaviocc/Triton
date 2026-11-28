@@ -29,7 +29,6 @@ public struct EmojiPickerView: View {
     // MARK: - Properties
 
     @State private var viewModel = EmojiPickerViewModel()
-    @Environment(\.presentationMode) private var presentationMode
 
     private var isPresented: Binding<Bool>
     private let binding: Binding<String>
@@ -93,10 +92,11 @@ public struct EmojiPickerView: View {
                     }
                 } label: {
                     Image(systemName: section.iconName)
-                        .help(section.description)
                 }
                 .background()
                 .buttonStyle(.borderless)
+                .help(section.description)
+                .accessibilityLabel(section.description)
             }
         }
     }
@@ -113,9 +113,7 @@ public struct EmojiPickerView: View {
     private func makeEmojiSectionView(
         category: Emoji.Category
     ) -> some View {
-        let emojis = viewModel.emojis.filter {
-            $0.category == category
-        }
+        let emojis = viewModel.emojisByCategory[category] ?? []
 
         Section {
             ForEach(emojis, id: \.id) { emoji in
@@ -151,15 +149,18 @@ public struct EmojiPickerView: View {
     private func makeEmojiIcon(
         emoji: Emoji
     ) -> some View {
-        Text(emoji.emoji)
-            .font(.largeTitle)
-            .help(emoji.description)
-            .onTapGesture {
-                withAnimation {
-                    binding.wrappedValue = emoji.emoji
-                }
-                isPresented.wrappedValue = false
+        Button {
+            withAnimation {
+                binding.wrappedValue = emoji.emoji
             }
+            isPresented.wrappedValue = false
+        } label: {
+            Text(emoji.emoji)
+                .font(.largeTitle)
+        }
+        .buttonStyle(.plain)
+        .help(emoji.description)
+        .accessibilityLabel(emoji.description)
     }
 }
 

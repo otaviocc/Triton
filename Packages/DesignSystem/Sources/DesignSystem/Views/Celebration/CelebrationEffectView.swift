@@ -51,21 +51,25 @@ public struct CelebrationEffectView: View {
     private let symbols = ["heart.fill", "star.fill", "sparkles", "party.popper.fill"]
     private let colors: [Color] = [.red, .pink, .orange, .yellow, .purple]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - Public
 
     public var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                ForEach(0..<20, id: \.self) { index in
-                    ParticleView(
-                        symbol: symbols.randomElement() ?? "heart.fill",
-                        color: colors.randomElement() ?? .red,
-                        geometry: geometry
-                    )
-                    .id(index)
+        if !reduceMotion {
+            GeometryReader { geometry in
+                ZStack {
+                    ForEach(0..<20, id: \.self) { _ in
+                        ParticleView(
+                            symbol: symbols.randomElement() ?? "heart.fill",
+                            color: colors.randomElement() ?? .red,
+                            geometry: geometry
+                        )
+                    }
                 }
             }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .allowsHitTesting(false)
     }
 }

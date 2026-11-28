@@ -81,6 +81,7 @@ private struct SearchTextModifier: ViewModifier {
                 }
                 .padding(.trailing, 20)
                 .help("Clear search")
+                .accessibilityLabel("Clear search")
                 .buttonStyle(.borderless)
                 .frame(width: 20, height: 20)
             }

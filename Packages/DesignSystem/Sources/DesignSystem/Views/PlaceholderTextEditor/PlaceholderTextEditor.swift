@@ -58,18 +58,19 @@ public struct PlaceholderTextEditor: View {
     public var body: some View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: text)
-                .autocorrectionDisabled(false)
                 .font(.body.monospaced())
+                .accessibilityLabel(placeholder)
                 .textEditorCard()
                 .help(help)
 
             if text.wrappedValue.isEmpty {
                 Text(placeholder)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                     .font(.body.monospaced())
                     .padding(.vertical, 8)
                     .padding(.horizontal, 13)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
     }
