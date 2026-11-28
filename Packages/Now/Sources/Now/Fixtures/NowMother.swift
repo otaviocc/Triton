@@ -25,11 +25,11 @@
     import NowPersistenceService
     import SwiftData
 
+    @MainActor
     extension Now {
 
         // MARK: - Public
 
-        @MainActor
         static func makeNow(
             count: Int,
             in container: ModelContainer

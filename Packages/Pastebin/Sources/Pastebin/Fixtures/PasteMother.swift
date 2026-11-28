@@ -25,11 +25,11 @@
     import PastebinPersistenceService
     import SwiftData
 
+    @MainActor
     extension Paste {
 
         // MARK: - Public
 
-        @MainActor
         static func makePaste(
             count: Int,
             in container: ModelContainer
