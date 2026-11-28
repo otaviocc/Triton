@@ -27,15 +27,7 @@ import SwiftUI
 
 extension FocusedValues {
 
-    var sidebarSelection: Binding<RouteFeature?>? {
-        get { self[SidebarSelectionKey.self] }
-        set { self[SidebarSelectionKey.self] = newValue }
-    }
-}
-
-private struct SidebarSelectionKey: FocusedValueKey {
-
-    typealias Value = Binding<RouteFeature?>
+    @Entry var sidebarSelection: Binding<RouteFeature?>?
 }
 
 // MARK: - SidebarNavigationCommands

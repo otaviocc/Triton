@@ -51,15 +51,13 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            makeStatusSettingsView()
-                .tabItem {
-                    Label("Statuslog", systemImage: "message")
-                }
+            Tab("Statuslog", systemImage: "message") {
+                makeStatusSettingsView()
+            }
 
-            TipJarView()
-                .tabItem {
-                    Label("Tip Jar", systemImage: "cup.and.saucer.fill")
-                }
+            Tab("Tip Jar", systemImage: "cup.and.saucer.fill") {
+                TipJarView()
+            }
         }
         .frame(width: 480)
     }

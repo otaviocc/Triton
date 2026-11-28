@@ -32,6 +32,14 @@ final class NotificationCenterProtocolMock: NotificationCenterProtocol, @uncheck
         userInfo: [AnyHashable: Any]?
     )] = []
 
+    private var _activeObservers: [NSObject] = []
+
+    var activeObserversCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return _activeObservers.count
+    }
+
     var postedNotifications: [(
         name: NSNotification.Name,
         object: Any?,
@@ -58,6 +66,20 @@ final class NotificationCenterProtocolMock: NotificationCenterProtocol, @uncheck
         queue: OperationQueue?,
         using block: @escaping @Sendable (Notification) -> Void
     ) -> NSObjectProtocol {
-        NSObject()
+        lock.lock()
+        defer { lock.unlock() }
+
+        let observer = NSObject()
+        _activeObservers.append(observer)
+
+        return observer
+    }
+
+    func removeObserver(
+        _ observer: Any
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+        _activeObservers.removeAll { $0 === observer as AnyObject }
     }
 }

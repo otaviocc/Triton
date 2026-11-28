@@ -38,6 +38,7 @@ struct TritonScene: Scene {
     @Environment(\.openWindow) private var openWindow
 
     private let environment: any TritonEnvironmentProtocol
+    private let accountUpdateService: AccountUpdateService
 
     // MARK: - Lifecycle
 
@@ -45,6 +46,9 @@ struct TritonScene: Scene {
         environment: any TritonEnvironmentProtocol
     ) {
         self.environment = environment
+
+        accountUpdateService = environment.accountUpdateAppFactory
+            .makeAccountUpdateService()
     }
 
     // MARK: - Public
@@ -62,7 +66,7 @@ struct TritonScene: Scene {
             .navigationTitle("Triton")
             #endif
             .focusedValue(\.sidebarSelection, $selection)
-            .environment(makeAccountUpdateService())
+            .environment(accountUpdateService)
             .handlesExternalEvents(
                 preferring: ["viewer"],
                 allowing: ["*"]
@@ -78,7 +82,6 @@ struct TritonScene: Scene {
 
     // MARK: - Private
 
-    @ViewBuilder
     private func makeSidebarView() -> some View {
         environment.sidebarAppFactory
             .makeAppView(selection: $selection)
@@ -91,7 +94,6 @@ struct TritonScene: Scene {
         #endif
     }
 
-    @ViewBuilder
     private func makeDetailView() -> some View {
         DetailView(
             environment: environment,
@@ -100,10 +102,5 @@ struct TritonScene: Scene {
         #if os(macOS)
         .frame(minWidth: 320, idealWidth: 480)
         #endif
-    }
-
-    private func makeAccountUpdateService() -> AccountUpdateService {
-        environment.accountUpdateAppFactory
-            .makeAccountUpdateService()
     }
 }
