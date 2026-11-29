@@ -78,6 +78,7 @@ struct NowApp: View {
                 address: address
             )
         }
+        .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     private func makeShareToolbarItem(
@@ -111,6 +112,12 @@ struct NowApp: View {
         .help("Open now page")
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchNow() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
@@ -130,12 +137,6 @@ struct NowApp: View {
                 makeOpenNowPageToolbarItem(
                     address: address
                 )
-                RefreshToolbarItem(
-                    action: { viewModel.fetchNow() },
-                    helpText: "Refresh now page",
-                    isDisabled: viewModel.disableRefreshButton
-                )
-                .keyboardShortcut("r", modifiers: .command)
                 makeShareToolbarItem(
                     address: address
                 )

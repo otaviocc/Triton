@@ -74,6 +74,7 @@ struct WebpageApp: View {
         .toolbar {
             makeToolbarContent(address: address)
         }
+        .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     private func makeShareToolbarItem(
@@ -98,6 +99,12 @@ struct WebpageApp: View {
         .help("Open webpage")
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchWebpage() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
@@ -107,12 +114,6 @@ struct WebpageApp: View {
                 makeWebpageToolbarItem(
                     address: address
                 )
-                RefreshToolbarItem(
-                    action: { viewModel.fetchWebpage() },
-                    helpText: "Refresh webpage",
-                    isDisabled: viewModel.disableRefreshButton
-                )
-                .keyboardShortcut("r", modifiers: .command)
                 makeShareToolbarItem(
                     address: address
                 )

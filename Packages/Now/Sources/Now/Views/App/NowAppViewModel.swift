@@ -33,7 +33,6 @@ final class NowAppViewModel {
     // MARK: - Properties
 
     private(set) var address: Address = .notSet
-    private(set) var disableRefreshButton = false
     private(set) var isLoading = false
 
     private let authSessionService: any AuthSessionServiceProtocol
@@ -69,12 +68,10 @@ final class NowAppViewModel {
             guard let self else { return }
 
             isLoading = true
-            disableRefreshButton = true
 
             defer {
                 Task { [weak self] in
                     self?.isLoading = false
-                    self?.disableRefreshButton = false
                 }
             }
 

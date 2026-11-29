@@ -69,6 +69,7 @@ struct WeblogApp: View {
             .toolbar {
                 makeToolbarContent(address: current)
             }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
@@ -134,6 +135,12 @@ struct WeblogApp: View {
         .keyboardShortcut("n", modifiers: .command)
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchEntries() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
@@ -157,12 +164,6 @@ struct WeblogApp: View {
         ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeWeblogToolbarItem(address: address)
-                RefreshToolbarItem(
-                    action: { viewModel.fetchEntries() },
-                    helpText: "Refresh weblog entries",
-                    isDisabled: viewModel.isLoading
-                )
-                .keyboardShortcut("r", modifiers: .command)
                 makeAddEntryToolbarItem(address: address)
             } label: {
                 Label("Weblog Actions", systemImage: "square.and.pencil")

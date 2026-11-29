@@ -33,7 +33,6 @@ final class WebpageAppViewModel {
     // MARK: - Properties
 
     private(set) var address: Address = .notSet
-    private(set) var disableRefreshButton = false
     private(set) var isLoading = false
 
     private let authSessionService: any AuthSessionServiceProtocol
@@ -70,13 +69,11 @@ final class WebpageAppViewModel {
 
             await MainActor.run {
                 isLoading = true
-                disableRefreshButton = true
             }
 
             defer {
                 Task { [weak self] in
                     self?.isLoading = false
-                    self?.disableRefreshButton = false
                 }
             }
 

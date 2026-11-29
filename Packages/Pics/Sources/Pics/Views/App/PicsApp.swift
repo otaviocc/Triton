@@ -68,6 +68,7 @@ struct PicsApp: View {
             .toolbar {
                 makeToolbarContent(address: current)
             }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
@@ -105,6 +106,12 @@ struct PicsApp: View {
         .keyboardShortcut("n", modifiers: .command)
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchPictures() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent(
         address: SelectedAddress
@@ -112,12 +119,6 @@ struct PicsApp: View {
         ToolbarItem(placement: .automatic) {
             ControlGroup {
                 makeSomePicsToolbarItem(address: address)
-                RefreshToolbarItem(
-                    action: { viewModel.fetchPictures() },
-                    helpText: "Refresh pictures",
-                    isDisabled: viewModel.isLoading
-                )
-                .keyboardShortcut("r", modifiers: .command)
                 makeUploadPictureToolbarItem()
             } label: {
                 Label("Pics Actions", systemImage: "photo")

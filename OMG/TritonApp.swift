@@ -47,6 +47,7 @@ struct TritonApp: App {
         )
         .commands {
             ToolbarCommands()
+            RefreshCommands()
             SidebarNavigationCommands()
         }
 
