@@ -43,6 +43,8 @@ final class SidebarViewModel {
     ) {
         self.authSessionService = authSessionService
 
+        showLogoutButton = authSessionService.isLoggedInSnapshot
+
         observeLoginState()
     }
 

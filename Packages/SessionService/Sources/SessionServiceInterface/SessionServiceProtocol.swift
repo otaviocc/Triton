@@ -176,3 +176,16 @@ public protocol SessionServiceProtocol: Sendable {
     /// of the session clear.
     func clearSession() async
 }
+
+public extension SessionServiceProtocol {
+
+    /// The session as last stored, readable without suspending.
+    var sessionSnapshot: Session {
+        switch (accountSnapshot, addressSnapshot) {
+        case let (.account(currentAccount), .address(selectedAddress)):
+            .session(account: currentAccount, selectedAddress: selectedAddress)
+        default:
+            .notAvailable
+        }
+    }
+}

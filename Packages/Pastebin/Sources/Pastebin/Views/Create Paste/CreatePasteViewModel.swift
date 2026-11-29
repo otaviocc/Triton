@@ -65,6 +65,10 @@ final class CreatePasteViewModel {
         self.repository = repository
         self.sessionService = sessionService
 
+        if case let .session(currentAccount, selectedAddress) = sessionService.sessionSnapshot {
+            handleAddresses(from: currentAccount, with: selectedAddress)
+        }
+
         setUpObservers()
     }
 

@@ -64,8 +64,6 @@ final class StatusAppViewModel {
 
     private func observeSessionChanges() {
         observationTask = Task { [weak self, authSessionService, sessionService] in
-            let initialLoggedIn = await authSessionService.isLoggedIn
-
             let accountTask = Task { [weak self] in
                 for await account in sessionService.observeAccount() {
                     let hasAddresses: Bool = switch account {
@@ -83,8 +81,6 @@ final class StatusAppViewModel {
                     disableComposeButton = !isLoggedIn || !hasAddresses
                 }
             }
-
-            self?.updateComposeButton(isLoggedIn: initialLoggedIn)
 
             for await isLoggedIn in authSessionService.observeLoginState() {
                 guard let self else { break }

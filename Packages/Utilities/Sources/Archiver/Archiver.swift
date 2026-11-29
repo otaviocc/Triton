@@ -141,6 +141,11 @@ public actor Archiver<ArchivableType: Codable & Sendable>: Archiving {
     }
 
     public func unarchiveItem() async throws -> Item {
+        try storedItem()
+    }
+
+    /// Reads the archived item without suspending, for callers that cannot await.
+    public nonisolated func storedItem() throws -> Item {
         guard
             fileManager.fileExists(atPath: eventsFileURL.path),
             let data = fileManager.contents(atPath: eventsFileURL.path)
