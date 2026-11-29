@@ -54,6 +54,9 @@ final class PicsAppViewModel {
         self.sessionService = sessionService
         self.repository = repository
 
+        address = sessionService.addressSnapshot
+        disableUploadButton = address == .notSet
+
         setUpObservers()
     }
 
@@ -89,6 +92,8 @@ final class PicsAppViewModel {
                 guard let self else { return }
 
                 await MainActor.run {
+                    guard self.address != address else { return }
+
                     self.address = address
                     self.disableUploadButton = address == .notSet
                 }

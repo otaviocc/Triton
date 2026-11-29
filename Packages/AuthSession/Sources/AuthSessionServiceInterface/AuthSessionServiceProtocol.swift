@@ -56,6 +56,9 @@ public protocol AuthSessionServiceProtocol: Sendable {
     /// via the `observeLoginState()` stream.
     var isLoggedIn: Bool { get async }
 
+    /// The authentication state as last stored, readable without suspending.
+    var isLoggedInSnapshot: Bool { get }
+
     /// Updates the access token and authentication state.
     ///
     /// This method securely stores the provided token in the Keychain and updates

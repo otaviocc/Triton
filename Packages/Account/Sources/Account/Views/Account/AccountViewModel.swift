@@ -42,6 +42,8 @@ final class AccountViewModel {
     ) {
         self.sessionService = sessionService
 
+        account = sessionService.accountSnapshot
+
         setUpObservers()
     }
 
@@ -57,6 +59,8 @@ final class AccountViewModel {
                 guard let self else { return }
 
                 await MainActor.run {
+                    guard self.account != account else { return }
+
                     self.account = account
                 }
             }

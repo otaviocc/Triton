@@ -23,6 +23,7 @@
 #if DEBUG
 
     import Foundation
+    import Synchronization
 
     public enum AuthSessionServiceMother {
 
@@ -33,7 +34,11 @@
             // MARK: - Properties
 
             private var _accessToken: String?
-            private var _isLoggedIn: Bool
+            private var _isLoggedIn: Bool {
+                didSet { loginStorage.withLock { $0 = _isLoggedIn } }
+            }
+
+            private let loginStorage: Mutex<Bool>
 
             var accessToken: String? {
                 _accessToken
@@ -41,6 +46,10 @@
 
             var isLoggedIn: Bool {
                 _isLoggedIn
+            }
+
+            nonisolated var isLoggedInSnapshot: Bool {
+                loginStorage.withLock { $0 }
             }
 
             // MARK: - Lifecycle
@@ -51,6 +60,7 @@
             ) {
                 _accessToken = accessToken
                 _isLoggedIn = isLoggedIn
+                loginStorage = Mutex(isLoggedIn)
             }
 
             // MARK: - Public

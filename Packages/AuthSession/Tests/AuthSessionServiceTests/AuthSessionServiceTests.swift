@@ -98,6 +98,33 @@ struct AuthSessionServiceTests {
     }
 
     @Test
+    func `It should keep the login snapshot in step with the access token`() async {
+        // Given
+        #expect(
+            !service.isLoggedInSnapshot,
+            "It should start logged out"
+        )
+
+        // When
+        await service.setAccessToken("1b302f5c-157a-4caf-b450-8e1f7cde01ab")
+
+        // Then
+        #expect(
+            service.isLoggedInSnapshot,
+            "It should be logged in after setting token"
+        )
+
+        // When
+        await service.setAccessToken(nil)
+
+        // Then
+        #expect(
+            !service.isLoggedInSnapshot,
+            "It should be logged out after clearing token"
+        )
+    }
+
+    @Test
     func `It should yield the current login state when observing`() async throws {
         // Given
         let initialState = await service.isLoggedIn

@@ -46,6 +46,10 @@ final class AccountDetailsViewModel {
         self.currentAccount = currentAccount
         self.sessionService = sessionService
 
+        if case let .address(current) = sessionService.addressSnapshot {
+            selectedAddress = current
+        }
+
         setUpObservers()
     }
 

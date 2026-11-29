@@ -23,6 +23,7 @@
 import Archiver
 import Foundation
 import SessionServiceInterface
+import Synchronization
 
 actor SessionService: SessionServiceProtocol {
 
@@ -36,8 +37,24 @@ actor SessionService: SessionServiceProtocol {
         get async { _address }
     }
 
-    private var _account: Account = .notSynchronized
-    private var _address: Address = .notSet
+    nonisolated var accountSnapshot: Account {
+        accountStorage.withLock { $0 }
+    }
+
+    nonisolated var addressSnapshot: Address {
+        addressStorage.withLock { $0 }
+    }
+
+    private var _account: Account = .notSynchronized {
+        didSet { accountStorage.withLock { $0 = _account } }
+    }
+
+    private var _address: Address = .notSet {
+        didSet { addressStorage.withLock { $0 = _address } }
+    }
+
+    private let accountStorage = Mutex<Account>(.notSynchronized)
+    private let addressStorage = Mutex<Address>(.notSet)
     private var accountContinuations: [UUID: AsyncStream<Account>.Continuation] = [:]
     private var addressContinuations: [UUID: AsyncStream<Address>.Continuation] = [:]
     private var sessionContinuations: [UUID: AsyncStream<Session>.Continuation] = [:]

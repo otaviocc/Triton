@@ -53,6 +53,8 @@ final class WebpageAppViewModel {
         self.sessionService = sessionService
         self.repository = repository
 
+        address = sessionService.addressSnapshot
+
         observeAddressChanges()
     }
 
@@ -90,6 +92,8 @@ final class WebpageAppViewModel {
                 guard let self else { return }
 
                 await MainActor.run {
+                    guard self.address != address else { return }
+
                     self.address = address
                 }
             }

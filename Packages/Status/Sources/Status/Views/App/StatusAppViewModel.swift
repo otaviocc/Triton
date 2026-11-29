@@ -48,6 +48,11 @@ final class StatusAppViewModel {
         self.authSessionService = authSessionService
         self.sessionService = sessionService
 
+        if case let .account(current) = sessionService.accountSnapshot {
+            hasAddresses = !current.addresses.isEmpty
+        }
+        updateComposeButton(isLoggedIn: authSessionService.isLoggedInSnapshot)
+
         observeSessionChanges()
     }
 

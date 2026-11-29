@@ -54,6 +54,9 @@ final class PURLsAppViewModel {
         self.sessionService = sessionService
         self.repository = repository
 
+        address = sessionService.addressSnapshot
+        disableAddButton = address == .notSet
+
         observeAddressChanges()
     }
 
@@ -89,6 +92,8 @@ final class PURLsAppViewModel {
                 guard let self else { return }
 
                 await MainActor.run {
+                    guard self.address != address else { return }
+
                     self.address = address
                     self.disableAddButton = address == .notSet
                 }
