@@ -22,7 +22,7 @@
 
 import Foundation
 
-public protocol FileManaging {
+public protocol FileManaging: Sendable {
 
     @discardableResult
     func createFile(

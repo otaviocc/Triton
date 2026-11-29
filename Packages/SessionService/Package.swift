@@ -34,7 +34,11 @@ let package = Package(
         ),
         .testTarget(
             name: "SessionServiceTests",
-            dependencies: ["SessionService"]
+            dependencies: [
+                .product(name: "Archiver", package: "Utilities"),
+                "SessionService",
+                "SessionServiceInterface"
+            ]
         ),
         .target(
             name: "SessionServiceInterface",

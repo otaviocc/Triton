@@ -38,8 +38,8 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
 
     private let loginStateContinuation: AsyncStream<Bool>.Continuation
     private let logoutEventContinuation: AsyncStream<Void>.Continuation
-    private var loginStateObservers: [AsyncStream<Bool>.Continuation] = []
-    private var logoutEventObservers: [AsyncStream<Void>.Continuation] = []
+    private var loginStateObservers: [UUID: AsyncStream<Bool>.Continuation] = [:]
+    private var logoutEventObservers: [UUID: AsyncStream<Void>.Continuation] = [:]
     public nonisolated let logoutEventStream: AsyncStream<Void>
 
     public var isLoggedIn: Bool {
@@ -92,64 +92,70 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
 
         if _isLoggedIn != newLoginState {
             _isLoggedIn = newLoginState
-            for observer in loginStateObservers {
+            for observer in loginStateObservers.values {
                 observer.yield(newLoginState)
             }
         }
 
         if previousToken != nil, token == nil {
-            for observer in logoutEventObservers {
+            for observer in logoutEventObservers.values {
                 observer.yield()
             }
         }
     }
 
     public nonisolated func observeLoginState() -> AsyncStream<Bool> {
-        AsyncStream { continuation in
-            Task {
-                let currentState = await self.isLoggedIn
-                continuation.yield(currentState)
+        let id = UUID()
 
-                await self.addLoginStateObserver(continuation)
+        return AsyncStream { continuation in
+            Task { [weak self] in
+                await self?.addLoginStateObserver(id: id, continuation: continuation)
+            }
 
-                continuation.onTermination = { _ in
-                    Task {
-                        await self.removeLoginStateObserver(continuation)
-                    }
-                }
+            continuation.onTermination = { @Sendable [weak self] _ in
+                Task { await self?.removeLoginStateObserver(id) }
             }
         }
     }
 
     public nonisolated func observeLogoutEvents() -> AsyncStream<Void> {
-        AsyncStream { continuation in
-            Task {
-                await self.addLogoutEventObserver(continuation)
+        let id = UUID()
 
-                continuation.onTermination = { _ in
-                    Task {
-                        await self.removeLogoutEventObserver(continuation)
-                    }
-                }
+        return AsyncStream { continuation in
+            Task { [weak self] in
+                await self?.addLogoutEventObserver(id: id, continuation: continuation)
+            }
+
+            continuation.onTermination = { @Sendable [weak self] _ in
+                Task { await self?.removeLogoutEventObserver(id) }
             }
         }
     }
 
-    private func addLoginStateObserver(_ continuation: AsyncStream<Bool>.Continuation) {
-        loginStateObservers.append(continuation)
+    private func addLoginStateObserver(
+        id: UUID,
+        continuation: AsyncStream<Bool>.Continuation
+    ) {
+        loginStateObservers[id] = continuation
+        continuation.yield(_isLoggedIn)
     }
 
-    private func removeLoginStateObserver(_ continuation: AsyncStream<Bool>.Continuation) {
-        // Note: AsyncStream.Continuation cleanup is handled by the onTermination callback
-        // A more robust solution might involve wrapping continuations in identifiable wrappers
+    private func removeLoginStateObserver(
+        _ id: UUID
+    ) {
+        loginStateObservers.removeValue(forKey: id)
     }
 
-    private func addLogoutEventObserver(_ continuation: AsyncStream<Void>.Continuation) {
-        logoutEventObservers.append(continuation)
+    private func addLogoutEventObserver(
+        id: UUID,
+        continuation: AsyncStream<Void>.Continuation
+    ) {
+        logoutEventObservers[id] = continuation
     }
 
-    private func removeLogoutEventObserver(_ continuation: AsyncStream<Void>.Continuation) {
-        // Note: AsyncStream.Continuation cleanup is handled by the onTermination callback
-        // A more robust solution might involve wrapping continuations in identifiable wrappers
+    private func removeLogoutEventObserver(
+        _ id: UUID
+    ) {
+        logoutEventObservers.removeValue(forKey: id)
     }
 }

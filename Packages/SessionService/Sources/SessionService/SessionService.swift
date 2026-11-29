@@ -45,16 +45,16 @@ actor SessionService: SessionServiceProtocol {
         addressStorage.withLock { $0 }
     }
 
-    private var _account: Account = .notSynchronized {
+    private var _account: Account {
         didSet { accountStorage.withLock { $0 = _account } }
     }
 
-    private var _address: Address = .notSet {
+    private var _address: Address {
         didSet { addressStorage.withLock { $0 = _address } }
     }
 
-    private let accountStorage = Mutex<Account>(.notSynchronized)
-    private let addressStorage = Mutex<Address>(.notSet)
+    private let accountStorage: Mutex<Account>
+    private let addressStorage: Mutex<Address>
     private var accountContinuations: [UUID: AsyncStream<Account>.Continuation] = [:]
     private var addressContinuations: [UUID: AsyncStream<Address>.Continuation] = [:]
     private var sessionContinuations: [UUID: AsyncStream<Session>.Continuation] = [:]
@@ -70,10 +70,13 @@ actor SessionService: SessionServiceProtocol {
         self.accountArchiver = accountArchiver
         self.addressArchiver = addressArchiver
 
-        Task {
-            await fetchAccountFromArchiver()
-            await fetchAddressFromArchiver()
-        }
+        let account: Account = (try? accountArchiver.storedItem()).map { .account(current: $0) } ?? .notSynchronized
+        let address: Address = (try? addressArchiver.storedItem()).map { .address(current: $0) } ?? .notSet
+
+        _account = account
+        _address = address
+        accountStorage = Mutex(account)
+        addressStorage = Mutex(address)
     }
 
     // MARK: - Public
@@ -246,36 +249,8 @@ actor SessionService: SessionServiceProtocol {
 
         broadcastAddress(_address)
         broadcastSession()
-    }
 
-    private func fetchAccountFromArchiver() async {
-        do {
-            let currentAccount = try await accountArchiver.unarchiveItem()
-            _account = .account(current: currentAccount)
-
-            broadcastAccount(_account)
-            broadcastSession()
-        } catch {
-            _account = .notSynchronized
-
-            broadcastAccount(_account)
-            broadcastSession()
-        }
-    }
-
-    private func fetchAddressFromArchiver() async {
-        do {
-            let currentAddress = try await addressArchiver.unarchiveItem()
-            _address = .address(current: currentAddress)
-
-            broadcastAddress(_address)
-            broadcastSession()
-        } catch {
-            _address = .notSet
-
-            broadcastAddress(_address)
-            broadcastSession()
-        }
+        try? await addressArchiver.archiveItem(firstAddress.address)
     }
 
     private func removeCurrentAccount() async {
