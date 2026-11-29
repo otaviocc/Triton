@@ -54,6 +54,7 @@ public struct PURLsApp: View {
             .toolbar {
                 makeToolbarContent()
             }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
@@ -81,6 +82,12 @@ public struct PURLsApp: View {
         .id(sort)
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchPURLs() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some ToolbarContent {
         ToolbarItem(placement: .automatic) {
@@ -94,17 +101,7 @@ public struct PURLsApp: View {
         }
 
         ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                RefreshToolbarItem(
-                    action: { viewModel.fetchPURLs() },
-                    helpText: "Refresh PURLs",
-                    isDisabled: viewModel.disableRefreshButton
-                )
-                .keyboardShortcut("r", modifiers: .command)
-                makeCreateNewPURLToolbarItem()
-            } label: {
-                Label("PURLs Actions", systemImage: "link")
-            }
+            makeCreateNewPURLToolbarItem()
         }
     }
 

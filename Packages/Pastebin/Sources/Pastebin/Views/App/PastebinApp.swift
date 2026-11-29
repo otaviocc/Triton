@@ -54,6 +54,7 @@ public struct PastebinApp: View {
             .toolbar {
                 makeToolbarContent()
             }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
@@ -81,6 +82,12 @@ public struct PastebinApp: View {
         .id(sort)
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchPastes() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some ToolbarContent {
         ToolbarItem(placement: .automatic) {
@@ -94,17 +101,7 @@ public struct PastebinApp: View {
         }
 
         ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                RefreshToolbarItem(
-                    action: { viewModel.fetchPastes() },
-                    helpText: "Refresh pastes",
-                    isDisabled: viewModel.disableRefreshButton
-                )
-                .keyboardShortcut("r", modifiers: .command)
-                makeCreateNewPasteToolbarItem()
-            } label: {
-                Label("Pastebin Actions", systemImage: "doc.text")
-            }
+            makeCreateNewPasteToolbarItem()
         }
     }
 

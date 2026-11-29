@@ -54,6 +54,7 @@ public struct WordwrapApp: View {
             .toolbar {
                 makeToolbarContent()
             }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
@@ -81,6 +82,12 @@ public struct WordwrapApp: View {
         .id(sort)
     }
 
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction { viewModel.fetchEntries() }
+    }
+
     @ToolbarContentBuilder
     private func makeToolbarContent() -> some ToolbarContent {
         ToolbarItem(placement: .automatic) {
@@ -94,17 +101,7 @@ public struct WordwrapApp: View {
         }
 
         ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                RefreshToolbarItem(
-                    action: { viewModel.fetchEntries() },
-                    helpText: "Refresh entries",
-                    isDisabled: viewModel.disableRefreshButton
-                )
-                .keyboardShortcut("r", modifiers: .command)
-                makeCreateNewEntryToolbarItem()
-            } label: {
-                Label("Wordwrap Actions", systemImage: "text.word.spacing")
-            }
+            makeCreateNewEntryToolbarItem()
         }
     }
 

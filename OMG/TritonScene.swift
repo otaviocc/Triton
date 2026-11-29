@@ -85,6 +85,13 @@ struct TritonScene: Scene {
     private func makeSidebarView() -> some View {
         environment.sidebarAppFactory
             .makeAppView(selection: $selection)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                NetworkActivityBar(
+                    monitor: environment.networkActivityMonitor
+                )
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
+            }
         #if os(macOS)
             .navigationSplitViewColumnWidth(
                 min: 150,

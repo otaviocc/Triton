@@ -123,6 +123,9 @@ protocol TritonEnvironmentProtocol {
     /// HTTP communication with the OMG API services.
     var networkClient: any NetworkClientProtocol { get }
 
+    /// Reports whether any API request is in flight.
+    var networkActivityMonitor: NetworkActivityMonitor { get }
+
     /// Provides App Intent integration for Spotlight, Siri, and Shortcuts.
     ///
     /// Observes notifications posted by App Intents and coordinates window
@@ -219,6 +222,10 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
         container.resolve()
     }
 
+    var networkActivityMonitor: NetworkActivityMonitor {
+        container.resolve()
+    }
+
     var shortcutsService: any ShortcutsServiceProtocol {
         container.resolve()
     }
@@ -312,13 +319,25 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
         }
 
         container.register(
+            type: NetworkActivityMonitor.self,
+            allocation: .static
+        ) { _ in
+            NetworkActivityMonitor()
+        }
+
+        container.register(
             type: (any NetworkClientProtocol).self,
             allocation: .static
         ) { container in
             let authSessionService = container.resolve() as any AuthSessionServiceProtocol
-            return networkClient.makeOMGAPIClient {
+            let client = networkClient.makeOMGAPIClient {
                 await authSessionService.accessToken
             }
+
+            return ActivityTrackingNetworkClient(
+                client: client,
+                monitor: container.resolve()
+            )
         }
 
         container.register(
