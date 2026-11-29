@@ -101,7 +101,7 @@ final class PasteViewModel: Identifiable {
     func delete() {
         Task { [weak self] in
             guard let self else { return }
-            try await repository.deletePaste(
+            try? await repository.deletePaste(
                 address: address,
                 title: title
             )

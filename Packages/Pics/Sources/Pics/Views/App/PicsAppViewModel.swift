@@ -77,7 +77,7 @@ final class PicsAppViewModel {
                 }
             }
 
-            try await repository.fetchPictures()
+            try? await repository.fetchPictures()
         }
     }
 

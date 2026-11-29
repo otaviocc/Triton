@@ -135,8 +135,12 @@ actor WordwrapPersistenceService: WordwrapPersistenceServiceProtocol {
         logoutObservationTask = Task { [weak self, authSessionService] in
             for await _ in authSessionService.observeLogoutEvents() {
                 Task { @MainActor [weak self] in
-                    try self?.container.mainContext.delete(model: WordwrapEntry.self)
-                    try self?.container.mainContext.save()
+                    do {
+                        try self?.container.mainContext.delete(model: WordwrapEntry.self)
+                        try self?.container.mainContext.save()
+                    } catch {
+                        print("Failed to clear storage on logout: \(error)")
+                    }
                 }
             }
         }

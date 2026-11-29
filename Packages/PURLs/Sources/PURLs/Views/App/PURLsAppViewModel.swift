@@ -77,7 +77,7 @@ final class PURLsAppViewModel {
                 }
             }
 
-            try await repository.fetchPURLs()
+            try? await repository.fetchPURLs()
         }
     }
 

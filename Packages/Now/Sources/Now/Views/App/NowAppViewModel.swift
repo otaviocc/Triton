@@ -76,7 +76,7 @@ final class NowAppViewModel {
                 }
             }
 
-            try await repository.fetchNowPage()
+            try? await repository.fetchNowPage()
         }
     }
 

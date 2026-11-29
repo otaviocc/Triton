@@ -77,7 +77,7 @@ final class WordwrapAppViewModel {
                 }
             }
 
-            try await repository.fetchEntries()
+            try? await repository.fetchEntries()
         }
     }
 

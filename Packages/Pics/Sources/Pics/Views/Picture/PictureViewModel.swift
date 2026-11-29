@@ -109,7 +109,7 @@ final class PictureViewModel: Identifiable {
     func delete() {
         Task { [weak self] in
             guard let self else { return }
-            try await repository.deletePicture(
+            try? await repository.deletePicture(
                 address: address,
                 pictureID: id
             )
