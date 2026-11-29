@@ -56,7 +56,7 @@ final class EmojiPickerViewModel {
 
     init() {
         Task {
-            try await loadEmojis()
+            try? await loadEmojis()
         }
     }
 

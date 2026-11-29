@@ -57,7 +57,7 @@ final class LoginViewModel {
     ) {
         Task { [weak self] in
             guard let self else { return }
-            try await repository.handleDeepLinkURL(url)
+            try? await repository.handleDeepLinkURL(url)
         }
     }
 }

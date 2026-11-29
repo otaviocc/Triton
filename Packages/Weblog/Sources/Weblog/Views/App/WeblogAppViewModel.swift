@@ -77,7 +77,7 @@ final class WeblogAppViewModel {
                 }
             }
 
-            try await repository.fetchEntries()
+            try? await repository.fetchEntries()
         }
     }
 

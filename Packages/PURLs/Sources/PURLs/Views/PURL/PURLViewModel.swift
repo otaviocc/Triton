@@ -91,7 +91,7 @@ final class PURLViewModel: Identifiable {
     func delete() {
         Task { [weak self] in
             guard let self else { return }
-            try await repository.deletePURL(
+            try? await repository.deletePURL(
                 address: address,
                 name: title
             )

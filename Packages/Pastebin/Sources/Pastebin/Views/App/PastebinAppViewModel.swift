@@ -77,7 +77,7 @@ final class PastebinAppViewModel {
                 }
             }
 
-            try await repository.fetchPastes()
+            try? await repository.fetchPastes()
         }
     }
 

@@ -113,7 +113,7 @@ final class WeblogEntryViewModel: Identifiable {
     func delete() {
         Task { [weak self] in
             guard let self else { return }
-            try await repository.deleteEntry(
+            try? await repository.deleteEntry(
                 address: address,
                 entryID: id
             )

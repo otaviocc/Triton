@@ -78,7 +78,7 @@ final class WebpageAppViewModel {
                 }
             }
 
-            try await repository.fetchWebpage()
+            try? await repository.fetchWebpage()
         }
     }
 
