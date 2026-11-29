@@ -53,6 +53,14 @@
                 get async { addressValue }
             }
 
+            var accountSnapshot: Account {
+                accountValue
+            }
+
+            var addressSnapshot: Address {
+                addressValue
+            }
+
             func observeAccount() -> AsyncStream<Account> {
                 AsyncStream { continuation in
                     continuation.yield(accountValue)

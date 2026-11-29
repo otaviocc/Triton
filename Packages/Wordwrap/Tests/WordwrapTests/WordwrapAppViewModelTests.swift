@@ -31,6 +31,27 @@ struct WordwrapAppViewModelTests {
 
     @Test
     @MainActor
+    func `It should have the session address as soon as it is created`() {
+        // When
+        let viewModel = WordwrapAppViewModel(
+            authSessionService: AuthSessionServiceMother.makeAuthSessionService(),
+            sessionService: SessionServiceProtocolMock(address: .address(current: "alice")),
+            repository: WordwrapRepositoryMother.makeWordwrapRepository(count: 0)
+        )
+
+        // Then
+        #expect(
+            viewModel.address == .address(current: "alice"),
+            "It should not wait for the observation stream"
+        )
+        #expect(
+            !viewModel.disableAddButton,
+            "It should enable adding entries when an address is set"
+        )
+    }
+
+    @Test
+    @MainActor
     func `It should be deallocated while it is still observing the session`() async {
         // Given
         weak var weakViewModel: WordwrapAppViewModel?

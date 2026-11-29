@@ -54,6 +54,9 @@ final class WeblogAppViewModel {
         self.sessionService = sessionService
         self.repository = repository
 
+        address = sessionService.addressSnapshot
+        disableAddButton = address == .notSet
+
         setUpObservers()
     }
 
@@ -89,6 +92,8 @@ final class WeblogAppViewModel {
                 guard let self else { return }
 
                 await MainActor.run {
+                    guard self.address != address else { return }
+
                     self.address = address
                     self.disableAddButton = address == .notSet
                 }

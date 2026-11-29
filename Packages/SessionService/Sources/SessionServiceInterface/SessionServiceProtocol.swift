@@ -87,6 +87,12 @@ public protocol SessionServiceProtocol: Sendable {
     /// using for operations like posting status updates or managing content.
     var address: Address { get async }
 
+    /// The account as last stored, readable without suspending.
+    var accountSnapshot: Account { get }
+
+    /// The selected address as last stored, readable without suspending.
+    var addressSnapshot: Address { get }
+
     /// Observes account state changes whenever the account information is updated.
     ///
     /// This method returns an `AsyncStream` that emits the current `Account` value

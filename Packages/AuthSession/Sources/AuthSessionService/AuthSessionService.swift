@@ -22,13 +22,18 @@
 
 import AuthSessionServiceInterface
 import Foundation
+import Synchronization
 
 public actor AuthSessionService: AuthSessionServiceProtocol {
 
     // MARK: - Properties
 
     private var _accessToken: String?
-    private var _isLoggedIn: Bool
+    private var _isLoggedIn: Bool {
+        didSet { loginStorage.withLock { $0 = _isLoggedIn } }
+    }
+
+    private let loginStorage: Mutex<Bool>
     private let keychainStore: KeychainStoreProtocol
 
     private let loginStateContinuation: AsyncStream<Bool>.Continuation
@@ -39,6 +44,10 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
 
     public var isLoggedIn: Bool {
         _isLoggedIn
+    }
+
+    public nonisolated var isLoggedInSnapshot: Bool {
+        loginStorage.withLock { $0 }
     }
 
     public var accessToken: String? {
@@ -55,6 +64,7 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
         let token = keychainStore.wrappedValue
         _accessToken = token
         _isLoggedIn = token != nil
+        loginStorage = Mutex(token != nil)
 
         var loginContinuation: AsyncStream<Bool>.Continuation!
         _ = AsyncStream<Bool> { continuation in
