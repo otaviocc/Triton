@@ -83,10 +83,12 @@ struct AccountDetailsView: View {
 
     private func makeAddressesView() -> some View {
         Section("Addresses") {
-            ForEach(viewModel.currentAccount.addresses, id: \.address) { address in
-                HStack {
-                    AvatarView(address: address.address)
-                    makeAddressView(address: address)
+            List {
+                ForEach(viewModel.currentAccount.addresses, id: \.address) { address in
+                    HStack {
+                        AvatarView(address: address.address)
+                        makeAddressView(address: address)
+                    }
                 }
             }
         }
