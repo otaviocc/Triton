@@ -86,9 +86,16 @@ struct StatusView: View {
                 .font(.subheadline)
                 .accessibilityHidden(true)
 
-            Text(viewModel.relativeDate)
-                .font(.subheadline)
-                .foregroundStyle(.black)
+            Text(
+                .currentDate,
+                format: .reference(
+                    to: viewModel.date,
+                    maxFieldCount: 1,
+                    thresholdField: .year
+                )
+            )
+            .font(.subheadline)
+            .foregroundStyle(.black)
         }
     }
 
