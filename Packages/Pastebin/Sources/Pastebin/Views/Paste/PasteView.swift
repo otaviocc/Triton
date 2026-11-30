@@ -71,13 +71,13 @@ struct PasteView: View {
     private func makeHeaderView() -> some View {
         HStack(alignment: .center) {
             Text(viewModel.title)
+                .textCase(.uppercase)
             if !viewModel.isPublic {
                 Image(systemName: "eye.slash")
                     .help("Unlisted")
                     .accessibilityLabel("Unlisted")
             }
         }
-        .textCase(.uppercase)
         .font(.caption)
         .foregroundStyle(.secondary)
     }
