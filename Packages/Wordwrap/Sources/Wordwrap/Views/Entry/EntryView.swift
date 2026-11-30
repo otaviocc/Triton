@@ -76,11 +76,13 @@ struct EntryView: View {
                 Image(systemName: "eye.slash")
                     .accessibilityHidden(true)
             }
+
             if viewModel.isCrossPostedToMastodon {
                 Image(systemName: "arrow.triangle.branch")
                     .help("Cross-posted to Mastodon")
                     .accessibilityLabel("Cross-posted to Mastodon")
             }
+
             if viewModel.allowReplies {
                 Image(systemName: "bubble.left")
                     .help("Replies allowed")

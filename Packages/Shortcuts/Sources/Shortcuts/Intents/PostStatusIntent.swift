@@ -99,6 +99,7 @@ struct PostStatusIntent: AppIntent {
         if let message, !message.isEmpty {
             userInfo[Notification.IntentKeys.message] = message
         }
+
         if let emoji, !emoji.isEmpty {
             userInfo[Notification.IntentKeys.emoji] = emoji
         }
