@@ -44,11 +44,8 @@ final class StatusViewModel: Identifiable {
         Int(timestamp)
     }
 
-    var relativeDate: String {
+    var date: Date {
         Date(timeIntervalSince1970: timestamp)
-            .formatted(
-                .relative(presentation: .numeric)
-            )
     }
 
     private let repository: StatusRepositoryProtocol
