@@ -71,8 +71,10 @@ struct EntryView: View {
     private func makeHeaderView() -> some View {
         HStack(alignment: .center) {
             Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
+                .textCase(.uppercase)
             if !viewModel.published {
                 Text("Draft")
+                    .textCase(.uppercase)
                 Image(systemName: "eye.slash")
                     .accessibilityHidden(true)
             }
@@ -89,7 +91,6 @@ struct EntryView: View {
                     .accessibilityLabel("Replies allowed")
             }
         }
-        .textCase(.uppercase)
         .font(.caption)
         .foregroundStyle(.secondary)
     }
