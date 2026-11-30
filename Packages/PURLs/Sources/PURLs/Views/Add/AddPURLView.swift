@@ -41,8 +41,9 @@ struct AddPURLView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(spacing: 0) {
             makePURLNameView()
+            Divider()
             makePURLView()
         }
         .disabled(viewModel.isSubmitting)
@@ -55,31 +56,28 @@ struct AddPURLView: View {
                 dismiss()
             }
         }
-        .padding()
     }
 
     // MARK: - Private
 
-    @ViewBuilder
     private func makePURLNameView() -> some View {
-        Text("Name")
-            .accessibilityHidden(true)
-        TextField("Name", text: $viewModel.name, prompt: Text(verbatim: "omg"))
-            .lineLimit(1)
-            .font(.body.monospaced())
-            .textFieldCard()
-            .help("Short name for permanent URL")
+        ComposerRow("Name") {
+            TextField("Name", text: $viewModel.name, prompt: Text(verbatim: "omg"))
+                .textFieldStyle(.plain)
+                .lineLimit(1)
+                .font(.body.monospaced())
+                .help("Short name for permanent URL")
+        }
     }
 
-    @ViewBuilder
     private func makePURLView() -> some View {
-        Text("URL")
-            .accessibilityHidden(true)
-        TextField("URL", text: $viewModel.urlString, prompt: Text(verbatim: "https://omg.lol"))
-            .lineLimit(1)
-            .font(.body.monospaced())
-            .textFieldCard()
-            .help("Destination URL for redirection")
+        ComposerRow("URL") {
+            TextField("URL", text: $viewModel.urlString, prompt: Text(verbatim: "https://omg.lol"))
+                .textFieldStyle(.plain)
+                .lineLimit(1)
+                .font(.body.monospaced())
+                .help("Destination URL for redirection")
+        }
     }
 
     @ToolbarContentBuilder

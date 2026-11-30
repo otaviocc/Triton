@@ -51,12 +51,12 @@ struct EditorView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                makeComposeView()
-                makeSidebarView()
-            }
-            makeSelectedTagsView()
+        VStack(spacing: 0) {
+            makeScheduleView()
+            Divider()
+            makeTagsView()
+            Divider()
+            makeComposeView()
         }
         .toolbar(id: "weblog.editor") {
             makeToolbarContent()
@@ -67,57 +67,33 @@ struct EditorView: View {
                 dismiss()
             }
         }
-        .padding()
     }
 
     // MARK: - Private
 
     private func makeComposeView() -> some View {
-        TextEditor(text: $viewModel.body)
+        ComposerTextEditor("Entry body", text: $viewModel.body)
             .disabled(viewModel.isTextEditorDisabled)
-            .accessibilityLabel("Entry body")
             .font(.body.monospaced())
-            .textEditorCard()
+            .frame(minHeight: 240)
     }
 
-    private func makeSidebarView() -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 16) {
-            GridRow(alignment: .firstTextBaseline) {
-                makeDatePicker()
-            }
+    private func makeScheduleView() -> some View {
+        ComposerRow("Date") {
+            makeDatePicker()
+            makeTimePicker()
 
-            GridRow(alignment: .firstTextBaseline) {
-                makeTimePicker()
-            }
+            Spacer()
 
-            Divider()
+            Text("Status")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
 
-            GridRow(alignment: .firstTextBaseline) {
-                makeStatusPicker()
-            }
-
-            Divider()
-
-            GridRow(alignment: .firstTextBaseline) {
-                Text("Tags")
-                    .gridColumnAlignment(.trailing)
-
-                VStack {
-                    makeTagInputView()
-                    makeTagSuggestionsView()
-                    makeTagInputDescription()
-                }
-            }
+            makeStatusPicker()
         }
-        .frame(width: 200)
-        .padding()
     }
 
-    @ViewBuilder
     private func makeDatePicker() -> some View {
-        Text("Date")
-            .gridColumnAlignment(.trailing)
-
         DatePicker(
             "Date",
             selection: $viewModel.date,
@@ -127,11 +103,7 @@ struct EditorView: View {
         .help("Select publication date")
     }
 
-    @ViewBuilder
     private func makeTimePicker() -> some View {
-        Text("Time")
-            .gridColumnAlignment(.trailing)
-
         DatePicker(
             "Time",
             selection: $viewModel.date,
@@ -141,11 +113,7 @@ struct EditorView: View {
         .help("Select publication time")
     }
 
-    @ViewBuilder
     private func makeStatusPicker() -> some View {
-        Text("Status")
-            .gridColumnAlignment(.trailing)
-
         Picker(
             selection: $viewModel.status,
             content: {
@@ -155,20 +123,27 @@ struct EditorView: View {
             },
             label: { Text("Status") }
         )
-        #if os(macOS)
-        .pickerStyle(.radioGroup)
-        #else
         .pickerStyle(.menu)
-        #endif
         .labelsHidden()
+        .fixedSize()
         .help("Select publication visibility")
     }
 
+    private func makeTagsView() -> some View {
+        ComposerRow("Tags") {
+            VStack(alignment: .leading, spacing: 8) {
+                makeTagInputView()
+                makeTagSuggestionsView()
+                makeSelectedTagsView()
+            }
+        }
+    }
+
     private func makeTagInputView() -> some View {
-        TextField("Add tag", text: $viewModel.tagInput)
+        TextField("Add tag", text: $viewModel.tagInput, prompt: Text("Type a tag and press Return"))
+            .textFieldStyle(.plain)
             .autocorrectionDisabled(true)
             .font(.body.monospaced())
-            .textFieldCard()
             .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
             .onSubmit {
                 withAnimation {
@@ -200,15 +175,6 @@ struct EditorView: View {
                     }
                 }
             )
-        }
-    }
-
-    @ViewBuilder
-    private func makeTagInputDescription() -> some View {
-        if viewModel.suggestedTags.isEmpty {
-            Text("Type a tag and press Return")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 

@@ -41,35 +41,31 @@ struct EditPasteView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-
-            HStack {
-                Spacer()
-                Toggle("Listed?", isOn: $viewModel.isListed)
-                    .help("Make paste publicly visible")
+        makeEditorView()
+            .composerOptionsBar {
+                Toggle(isOn: $viewModel.isListed) {
+                    Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
+                }
+                .tint(.green)
+                .help("Make paste publicly visible")
             }
-        }
-        .toolbar(id: "pastebin.edit") {
-            makeToolbarContent()
-        }
-        .navigationTitle(viewModel.title)
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+            .toolbar(id: "pastebin.edit") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle(viewModel.title)
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
     private func makeEditorView() -> some View {
-        TextEditor(text: $viewModel.content)
-            .accessibilityLabel("Paste content")
+        ComposerTextEditor("Paste content", text: $viewModel.content)
             .font(.body.monospaced())
             .disabled(viewModel.isSubmitting)
-            .textEditorCard()
     }
 
     @ToolbarContentBuilder

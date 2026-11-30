@@ -42,12 +42,12 @@ struct PostStatusView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            HStack(alignment: .top) {
-                makeEmojiView()
-                makeEditorView()
-            }
-            makeStatusView()
+        HStack(alignment: .top, spacing: 0) {
+            makeEmojiView()
+            makeEditorView()
+        }
+        .composerAccessoryBar {
+            Text(viewModel.status)
         }
         .toolbar(id: "status.post") {
             makeToolbarContent()
@@ -58,7 +58,6 @@ struct PostStatusView: View {
                 dismiss()
             }
         }
-        .padding()
     }
 
     // MARK: - Private
@@ -72,6 +71,7 @@ struct PostStatusView: View {
                 .frame(width: 60, height: 60)
         }
         .buttonStyle(.plain)
+        .padding([.top, .leading], 12)
         .help("Select emoji")
         .accessibilityLabel("Select emoji")
         .accessibilityValue(viewModel.emoji)
@@ -84,20 +84,9 @@ struct PostStatusView: View {
     }
 
     private func makeEditorView() -> some View {
-        TextEditor(text: $viewModel.content)
-            .accessibilityLabel("Status message")
-            .frame(minHeight: 60, idealHeight: 60)
+        ComposerTextEditor("Status message", text: $viewModel.content)
+            .frame(minHeight: 84, idealHeight: 84)
             .font(.body.monospaced())
-            .textEditorCard()
-    }
-
-    private func makeStatusView() -> some View {
-        HStack {
-            Spacer()
-
-            Text(viewModel.status)
-                .monospacedDigit()
-        }
     }
 
     @ToolbarContentBuilder

@@ -41,43 +41,28 @@ struct EditEntryView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-            makeOptionsView()
-        }
-        .toolbar(id: "wordwrap.edit") {
-            makeToolbarContent()
-        }
-        .navigationTitle(viewModel.entry)
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+        makeComposerView()
+            .toolbar(id: "wordwrap.edit") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle(viewModel.entry)
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
-    private func makeEditorView() -> some View {
-        TextEditor(text: $viewModel.text)
-            .font(.body)
-            .frame(minHeight: 160)
-            .accessibilityLabel("Entry text")
-            .disabled(viewModel.isSubmitting)
-            .textEditorCard()
-    }
-
-    private func makeOptionsView() -> some View {
-        HStack {
-            Spacer()
-            Toggle("Mastodon?", isOn: $viewModel.crossPostsToMastodon)
-                .help("Cross-post entry to Mastodon")
-            Toggle("Replies?", isOn: $viewModel.allowsReplies)
-                .help("Allow replies to entry")
-            Toggle("Published?", isOn: $viewModel.isPublished)
-                .help("Publish entry instead of keeping it as a draft")
-        }
+    private func makeComposerView() -> some View {
+        EntryComposerView(
+            text: $viewModel.text,
+            crossPostsToMastodon: $viewModel.crossPostsToMastodon,
+            allowsReplies: $viewModel.allowsReplies,
+            isPublished: $viewModel.isPublished
+        )
+        .disabled(viewModel.isSubmitting)
     }
 
     @ToolbarContentBuilder
