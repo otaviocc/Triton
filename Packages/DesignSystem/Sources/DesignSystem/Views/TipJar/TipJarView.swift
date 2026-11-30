@@ -73,6 +73,10 @@ public struct TipJarView: View {
 
 // MARK: - Preview
 
-#Preview {
-    TipJarView()
-}
+#if DEBUG
+
+    #Preview {
+        TipJarView()
+    }
+
+#endif

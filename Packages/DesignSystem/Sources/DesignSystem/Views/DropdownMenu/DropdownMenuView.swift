@@ -130,19 +130,23 @@ public struct DropdownMenuView<Item: Hashable>: View {
 
 // MARK: - Preview
 
-#Preview("Text label") {
-    DropdownMenuView(
-        "Pick something",
-        options: ["otaviocc", "adam", "prami"],
-        selection: .constant("otaviocc")
-    )
-}
+#if DEBUG
 
-#Preview("Custom icon label") {
-    DropdownMenuView(
-        options: ["otaviocc", "adam", "prami"],
-        selection: .constant("adam")
-    ) {
-        Image(systemName: "person.circle")
+    #Preview("Text label") {
+        DropdownMenuView(
+            "Pick something",
+            options: ["otaviocc", "adam", "prami"],
+            selection: .constant("otaviocc")
+        )
     }
-}
+
+    #Preview("Custom icon label") {
+        DropdownMenuView(
+            options: ["otaviocc", "adam", "prami"],
+            selection: .constant("adam")
+        ) {
+            Image(systemName: "person.circle")
+        }
+    }
+
+#endif

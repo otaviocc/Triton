@@ -166,10 +166,14 @@ public struct EmojiPickerView: View {
 
 // MARK: - Preview
 
-#Preview {
-    EmojiPickerView(
-        binding: .constant(""),
-        isPresented: .constant(true)
-    )
-    .frame(width: 300)
-}
+#if DEBUG
+
+    #Preview {
+        EmojiPickerView(
+            binding: .constant(""),
+            isPresented: .constant(true)
+        )
+        .frame(width: 300)
+    }
+
+#endif

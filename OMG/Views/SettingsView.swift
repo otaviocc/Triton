@@ -73,8 +73,12 @@ struct SettingsView: View {
 
 // MARK: - Preview
 
-#Preview {
-    SettingsView(
-        environment: TritonEnvironment()
-    )
-}
+#if DEBUG
+
+    #Preview {
+        SettingsView(
+            environment: TritonEnvironment()
+        )
+    }
+
+#endif

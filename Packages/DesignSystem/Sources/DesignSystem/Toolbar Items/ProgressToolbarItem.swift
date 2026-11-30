@@ -58,6 +58,10 @@ public struct ProgressToolbarItem: View {
 
 // MARK: - Preview
 
-#Preview {
-    ProgressToolbarItem()
-}
+#if DEBUG
+
+    #Preview {
+        ProgressToolbarItem()
+    }
+
+#endif

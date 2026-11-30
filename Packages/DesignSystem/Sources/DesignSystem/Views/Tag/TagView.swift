@@ -102,15 +102,19 @@ public struct TagView: View {
 
 // MARK: - Preview
 
-#Preview("Regular Tag") {
-    TagView(
-        title: "some-tag"
-    ) {}
-}
+#if DEBUG
 
-#Preview("Remove Tag") {
-    TagView(
-        title: "some-tag",
-        style: .remove
-    ) {}
-}
+    #Preview("Regular Tag") {
+        TagView(
+            title: "some-tag"
+        ) {}
+    }
+
+    #Preview("Remove Tag") {
+        TagView(
+            title: "some-tag",
+            style: .remove
+        ) {}
+    }
+
+#endif

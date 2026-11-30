@@ -82,10 +82,14 @@ public struct FaviconView: View {
 
 // MARK: - Preview
 
-#Preview("Valid URL") {
-    FaviconView(url: URL(string: "otavio.cc"))
-}
+#if DEBUG
 
-#Preview("Invalid URL") {
-    FaviconView(url: nil)
-}
+    #Preview("Valid URL") {
+        FaviconView(url: URL(string: "otavio.cc"))
+    }
+
+    #Preview("Invalid URL") {
+        FaviconView(url: nil)
+    }
+
+#endif

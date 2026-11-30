@@ -72,17 +72,21 @@ public extension LabelStyle where Self == DistancedLabelStyle {
 
 // MARK: - Preview
 
-#Preview("Default value of 2") {
-    Label("Safari", systemImage: "safari")
-        .labelStyle(.distanced)
-}
+#if DEBUG
 
-#Preview("Value set to 2") {
-    Label("Safari", systemImage: "safari")
-        .labelStyle(.distanced(2))
-}
+    #Preview("Default value of 2") {
+        Label("Safari", systemImage: "safari")
+            .labelStyle(.distanced)
+    }
 
-#Preview("Value set to 12") {
-    Label("Safari", systemImage: "safari")
-        .labelStyle(.distanced(12))
-}
+    #Preview("Value set to 2") {
+        Label("Safari", systemImage: "safari")
+            .labelStyle(.distanced(2))
+    }
+
+    #Preview("Value set to 12") {
+        Label("Safari", systemImage: "safari")
+            .labelStyle(.distanced(12))
+    }
+
+#endif

@@ -100,14 +100,18 @@ private struct BouncingSegment: View {
 
 // MARK: - Preview
 
-#Preview("Active") {
-    ActivityBar(isActive: true)
-        .frame(width: 320)
-        .padding()
-}
+#if DEBUG
 
-#Preview("Idle") {
-    ActivityBar(isActive: false)
-        .frame(width: 320)
-        .padding()
-}
+    #Preview("Active") {
+        ActivityBar(isActive: true)
+            .frame(width: 320)
+            .padding()
+    }
+
+    #Preview("Idle") {
+        ActivityBar(isActive: false)
+            .frame(width: 320)
+            .padding()
+    }
+
+#endif

@@ -97,19 +97,23 @@ public struct TagListView: View {
 
 // MARK: - Preview
 
-#Preview("Regular Tags") {
-    TagListView(
-        tags: ["swift", "ios", "macos"],
-        helpText: { "Select \($0)" },
-        action: { _ in }
-    )
-}
+#if DEBUG
 
-#Preview("Remove Tags") {
-    TagListView(
-        tags: ["swift", "ios", "macos"],
-        style: .remove,
-        helpText: { "Remove \($0)" },
-        action: { _ in }
-    )
-}
+    #Preview("Regular Tags") {
+        TagListView(
+            tags: ["swift", "ios", "macos"],
+            helpText: { "Select \($0)" },
+            action: { _ in }
+        )
+    }
+
+    #Preview("Remove Tags") {
+        TagListView(
+            tags: ["swift", "ios", "macos"],
+            style: .remove,
+            helpText: { "Remove \($0)" },
+            action: { _ in }
+        )
+    }
+
+#endif
