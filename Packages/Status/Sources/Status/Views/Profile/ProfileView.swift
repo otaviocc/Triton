@@ -106,11 +106,15 @@ struct ProfileView: View {
 
 // MARK: - Preview
 
-#Preview {
-    ProfileView(
-        viewModel: .init(
-            address: "otaviocc"
+#if DEBUG
+
+    #Preview {
+        ProfileView(
+            viewModel: .init(
+                address: "otaviocc"
+            )
         )
-    )
-    .frame(width: 400)
-}
+        .frame(width: 400)
+    }
+
+#endif

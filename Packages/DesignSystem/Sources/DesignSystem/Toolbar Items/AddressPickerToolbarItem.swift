@@ -85,10 +85,14 @@ public struct AddressPickerToolbarItem<Address: Hashable>: View {
 
 // MARK: - Preview
 
-#Preview {
-    AddressPickerToolbarItem(
-        addresses: ["alice", "bob", "charlie"],
-        selection: .constant("alice"),
-        helpText: "Select posting address"
-    )
-}
+#if DEBUG
+
+    #Preview {
+        AddressPickerToolbarItem(
+            addresses: ["alice", "bob", "charlie"],
+            selection: .constant("alice"),
+            helpText: "Select posting address"
+        )
+    }
+
+#endif

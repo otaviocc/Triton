@@ -66,8 +66,12 @@ public struct AvatarView: View {
 
 // MARK: - Preview
 
-#Preview {
-    AvatarView(
-        address: "otaviocc"
-    )
-}
+#if DEBUG
+
+    #Preview {
+        AvatarView(
+            address: "otaviocc"
+        )
+    }
+
+#endif
