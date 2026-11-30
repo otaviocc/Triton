@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import FoundationExtensions
 import Route
 import SessionServiceInterface
 import SwiftUI
@@ -38,6 +39,7 @@ public struct WordwrapApp: View {
     @State private var viewModel: WordwrapAppViewModel
     @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
 
     // MARK: - Lifecycle
 
@@ -101,7 +103,26 @@ public struct WordwrapApp: View {
         }
 
         ToolbarItem(placement: .automatic) {
-            makeCreateNewEntryToolbarItem()
+            ControlGroup {
+                makeWordwrapToolbarItem()
+                makeCreateNewEntryToolbarItem()
+            } label: {
+                Label("Wordwrap Actions", systemImage: "square.and.pencil")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func makeWordwrapToolbarItem() -> some View {
+        if case let .address(current) = viewModel.address {
+            let wordwrapURL = URL(wordwrapFor: current)
+
+            Button {
+                openURL(wordwrapURL)
+            } label: {
+                Label("Open Wordwrap", systemImage: "safari")
+            }
+            .help("Open Wordwrap")
         }
     }
 

@@ -194,4 +194,19 @@ public extension URL {
             string: "https://\(address).some.pics"
         )!
     }
+
+    /// Creates a URL for an OMG.LOL user's Wordwrap page.
+    ///
+    /// This initializer constructs the URL for a user's Wordwrap page on
+    /// wordwrap.lol, where their word-wrapped writing is published.
+    ///
+    /// - Parameter address: The OMG.LOL username
+    /// - Example: `URL(wordwrapFor: "alice")` → `https://wordwrap.lol/alice`
+    init(
+        wordwrapFor address: String
+    ) {
+        self.init(
+            string: "https://wordwrap.lol/\(address)"
+        )!
+    }
 }
