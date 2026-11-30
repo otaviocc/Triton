@@ -41,29 +41,24 @@ struct EditorView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-        }
-        .toolbar(id: "webpage.editor") {
-            makeToolbarContent()
-        }
-        .navigationTitle(viewModel.viewTitle)
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+        makeEditorView()
+            .toolbar(id: "webpage.editor") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle(viewModel.viewTitle)
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
     private func makeEditorView() -> some View {
-        TextEditor(text: $viewModel.content)
-            .accessibilityLabel("Web page content")
+        ComposerTextEditor("Web page content", text: $viewModel.content)
             .font(.body.monospaced())
             .disabled(viewModel.isSubmitting)
-            .textEditorCard()
     }
 
     @ToolbarContentBuilder

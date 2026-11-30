@@ -28,6 +28,7 @@ struct CreatePasteView: View {
     // MARK: - Properties
 
     @State private var viewModel: CreatePasteViewModel
+    @FocusState private var isEditorFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     // MARK: - Lifecycle
@@ -41,41 +42,45 @@ struct CreatePasteView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-
-            HStack {
-                Spacer()
-                Toggle("Listed?", isOn: $viewModel.isListed)
-                    .help("Make paste publicly visible in directory")
+        makeEditorView()
+            .composerOptionsBar {
+                Toggle(isOn: $viewModel.isListed) {
+                    Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
+                }
+                .tint(.green)
+                .help("Make paste publicly visible in directory")
             }
-        }
-        .disabled(viewModel.isSubmitting)
-        .toolbar(id: "pastebin.create") {
-            makeToolbarContent()
-        }
-        .navigationTitle("")
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+            .disabled(viewModel.isSubmitting)
+            .toolbar(id: "pastebin.create") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle("")
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
     private func makeEditorView() -> some View {
-        VStack {
-            TextField("Filename", text: $viewModel.title)
-                .font(.body.monospaced())
-                .textFieldCard()
-                .help("Filename for the paste")
+        VStack(spacing: 0) {
+            ComposerRow("Filename") {
+                TextField("Filename", text: $viewModel.title, prompt: Text(verbatim: "paste.txt"))
+                    .textFieldStyle(.plain)
+                    .font(.body.monospaced())
+                    .help("Filename for the paste")
+                    .onSubmit {
+                        isEditorFocused = true
+                    }
+            }
 
-            TextEditor(text: $viewModel.content)
-                .accessibilityLabel("Paste content")
+            Divider()
+
+            ComposerTextEditor("Paste content", text: $viewModel.content)
                 .font(.body.monospaced())
-                .textEditorCard()
+                .focused($isEditorFocused)
         }
     }
 

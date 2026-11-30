@@ -51,54 +51,55 @@ struct EditPictureView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-        }
-        .toolbar(id: "pics.edit") {
-            makeToolbarContent()
-        }
-        .navigationTitle("Pics")
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+        makeEditorView()
+            .toolbar(id: "pics.edit") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle("Pics")
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
     private func makeEditorView() -> some View {
-        VStack {
-            PlaceholderTextEditor(
-                placeholder: "Caption",
-                text: $viewModel.caption,
-                help: "Add a caption for your image"
-            )
+        VStack(spacing: 0) {
+            ComposerTextEditor("Caption", text: $viewModel.caption, prompt: "Caption")
+                .font(.body.monospaced())
+                .frame(minHeight: 80)
+                .help("Add a caption for your image")
 
-            PlaceholderTextEditor(
-                placeholder: "Alt text",
-                text: $viewModel.altText,
-                help: "Add descriptive alt text for accessibility"
-            )
+            Divider()
+
+            ComposerTextEditor("Alt text", text: $viewModel.altText, prompt: "Alt text")
+                .font(.body.monospaced())
+                .frame(minHeight: 80)
+                .help("Add descriptive alt text for accessibility")
+
+            Divider()
 
             makeTagsView()
         }
     }
 
     private func makeTagsView() -> some View {
-        VStack(alignment: .leading) {
-            makeTagInputView()
-            makeTagSuggestionsView()
-            makeSelectedTagsView()
+        ComposerRow("Tags") {
+            VStack(alignment: .leading, spacing: 8) {
+                makeTagInputView()
+                makeTagSuggestionsView()
+                makeSelectedTagsView()
+            }
         }
     }
 
     private func makeTagInputView() -> some View {
         TextField("Add tag", text: $viewModel.tagInput)
             .autocorrectionDisabled(true)
+            .textFieldStyle(.plain)
             .font(.body.monospaced())
-            .textFieldCard()
             .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
             .onSubmit {
                 withAnimation {

@@ -41,34 +41,30 @@ struct EditorView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack {
-            makeEditorView()
-
-            HStack {
-                Spacer()
-                Toggle("Add to Garden", isOn: $viewModel.isListed)
-                    .help("Include in public garden listing")
+        makeEditorView()
+            .composerOptionsBar {
+                Toggle(isOn: $viewModel.isListed) {
+                    Label("Garden", systemImage: "leaf")
+                }
+                .tint(.green)
+                .help("Include in public garden listing")
             }
-        }
-        .toolbar(id: "now.editor") {
-            makeToolbarContent()
-        }
-        .navigationTitle(viewModel.viewTitle)
-        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-            if shouldDismiss {
-                dismiss()
+            .toolbar(id: "now.editor") {
+                makeToolbarContent()
             }
-        }
-        .padding()
+            .navigationTitle(viewModel.viewTitle)
+            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+                if shouldDismiss {
+                    dismiss()
+                }
+            }
     }
 
     // MARK: - Private
 
     private func makeEditorView() -> some View {
-        TextEditor(text: $viewModel.content)
-            .accessibilityLabel("Now page content")
+        ComposerTextEditor("Now page content", text: $viewModel.content)
             .font(.body.monospaced())
-            .textEditorCard()
             .disabled(viewModel.isSubmitting)
     }
 

@@ -63,7 +63,6 @@ struct UploadView: View {
                     dismiss()
                 }
             }
-            .padding()
     }
 
     // MARK: - Private
@@ -76,12 +75,16 @@ struct UploadView: View {
     }
 
     private func makeContentView() -> some View {
-        VStack {
-            HStack(alignment: .top) {
-                makeSidebarView()
-                    .frame(width: 200)
-                makeEditorView()
-            }
+        HStack(alignment: .top, spacing: 0) {
+            makeSidebarView()
+                .frame(width: 200)
+                .padding()
+
+            Divider()
+
+            makeEditorView()
+        }
+        .composerOptionsBar {
             makeVisibilityView()
         }
     }
@@ -110,7 +113,7 @@ struct UploadView: View {
                     viewModel.isDragging ? .accentColor.opacity(0.3) : .secondary.opacity(0.05)
                 )
             )
-            .stroke(.accentColor, lineWidth: 1.0)
+            .stroke(.secondary, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
             .opacity(0.3)
             .frame(minHeight: 200)
     }
@@ -175,36 +178,40 @@ struct UploadView: View {
     }
 
     private func makeEditorView() -> some View {
-        VStack {
-            PlaceholderTextEditor(
-                placeholder: "Caption",
-                text: $viewModel.caption,
-                help: "Add a caption for your image"
-            )
+        VStack(spacing: 0) {
+            ComposerTextEditor("Caption", text: $viewModel.caption, prompt: "Caption")
+                .font(.body.monospaced())
+                .frame(minHeight: 80)
+                .help("Add a caption for your image")
 
-            PlaceholderTextEditor(
-                placeholder: "Alt text",
-                text: $viewModel.altText,
-                help: "Add descriptive alt text for accessibility"
-            )
+            Divider()
+
+            ComposerTextEditor("Alt text", text: $viewModel.altText, prompt: "Alt text")
+                .font(.body.monospaced())
+                .frame(minHeight: 80)
+                .help("Add descriptive alt text for accessibility")
+
+            Divider()
 
             makeTagsView()
         }
     }
 
     private func makeTagsView() -> some View {
-        VStack(alignment: .leading) {
-            makeTagInputView()
-            makeTagSuggestionsView()
-            makeSelectedTagsView()
+        ComposerRow("Tags") {
+            VStack(alignment: .leading, spacing: 8) {
+                makeTagInputView()
+                makeTagSuggestionsView()
+                makeSelectedTagsView()
+            }
         }
     }
 
     private func makeTagInputView() -> some View {
         TextField("Add tag", text: $viewModel.tagInput)
             .autocorrectionDisabled(true)
+            .textFieldStyle(.plain)
             .font(.body.monospaced())
-            .textFieldCard()
             .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
             .onSubmit {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -256,11 +263,11 @@ struct UploadView: View {
     }
 
     private func makeVisibilityView() -> some View {
-        HStack {
-            Spacer()
-            Toggle("Hidden from Public?", isOn: $viewModel.isHidden)
-                .help("Hide image from public gallery")
+        Toggle(isOn: $viewModel.isHidden) {
+            Label("Hidden", systemImage: viewModel.isHidden ? "eye.slash" : "eye")
         }
+        .tint(.orange)
+        .help("Hide image from public gallery")
     }
 
     @ToolbarContentBuilder
