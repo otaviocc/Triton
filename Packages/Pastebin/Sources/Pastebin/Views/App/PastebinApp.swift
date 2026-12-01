@@ -63,7 +63,7 @@ public struct PastebinApp: View {
     private func makePastesView() -> some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.pastebin)
         case let .address(current):
             makePastesListView(address: current)
         }

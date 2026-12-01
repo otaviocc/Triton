@@ -60,7 +60,7 @@ struct PicsApp: View {
     private func makePicturesView() -> some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.somePics)
         case let .address(current):
             makePicturesListView(
                 address: current

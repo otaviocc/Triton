@@ -54,7 +54,7 @@ struct NowApp: View {
     var body: some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.nowPage)
         case let .address(current):
             makePageListView(
                 address: current

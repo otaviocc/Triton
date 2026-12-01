@@ -63,7 +63,7 @@ public struct PURLsApp: View {
     private func makePURLsView() -> some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.purls)
         case let .address(current):
             makePURLsListView(address: current)
         }

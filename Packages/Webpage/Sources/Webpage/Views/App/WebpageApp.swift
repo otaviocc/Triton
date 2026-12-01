@@ -53,7 +53,7 @@ struct WebpageApp: View {
     var body: some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.webpage)
         case let .address(current):
             makeWebpageListView(
                 address: current
