@@ -48,10 +48,6 @@ struct WeblogEntryView: View {
         VStack(alignment: .leading, spacing: 4) {
             makeHeaderView()
             makeContentView()
-
-            if viewModel.showStatus {
-                makeStatusView()
-            }
         }
         .frame(
             maxWidth: .infinity,
@@ -78,6 +74,14 @@ struct WeblogEntryView: View {
 
             Text(viewModel.formattedDate)
                 .textCase(.uppercase)
+
+            if viewModel.showStatus {
+                Spacer()
+
+                Text(viewModel.status)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.accentColor)
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -88,16 +92,6 @@ struct WeblogEntryView: View {
             .truncationMode(.tail)
             .lineLimit(2)
             .foregroundStyle(.primary)
-    }
-
-    private func makeStatusView() -> some View {
-        HStack {
-            Spacer()
-            Text(viewModel.status)
-                .textCase(.uppercase)
-                .font(.caption)
-                .foregroundStyle(.accentColor)
-        }
     }
 
     @ViewBuilder

@@ -108,12 +108,6 @@ struct EntryView: View {
                 .accessibilityLabel(
                     Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
                 )
-            if !viewModel.published {
-                Text("Draft")
-                    .textCase(.uppercase)
-                Image(systemName: "eye.slash")
-                    .accessibilityHidden(true)
-            }
 
             if viewModel.isCrossPostedToMastodon {
                 Image(systemName: "arrow.triangle.branch")
@@ -125,6 +119,14 @@ struct EntryView: View {
                 Image(systemName: "bubble.left")
                     .help("Replies allowed")
                     .accessibilityLabel("Replies allowed")
+            }
+
+            if !viewModel.published {
+                Spacer()
+
+                Text("Draft")
+                    .textCase(.uppercase)
+                    .foregroundStyle(.accentColor)
             }
         }
         .font(.caption)
