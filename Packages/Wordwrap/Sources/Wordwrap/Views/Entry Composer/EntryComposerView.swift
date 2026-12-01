@@ -117,11 +117,7 @@ private struct WordCountView: View {
     // MARK: - Public
 
     var body: some View {
-        let wordCount = wordCount
-
-        Text(wordCount == 1 ? "1 word" : "\(wordCount) words")
-            .contentTransition(.numericText())
-            .animation(.snappy, value: wordCount)
+        ComposerCountView(wordCount, singular: "word", plural: "words")
     }
 }
 

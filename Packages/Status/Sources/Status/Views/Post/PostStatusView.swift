@@ -47,7 +47,7 @@ struct PostStatusView: View {
             makeEditorView()
         }
         .composerAccessoryBar {
-            Text(viewModel.status)
+            ComposerCountView(viewModel.content.count, singular: "character", plural: "characters")
         }
         .toolbar(id: "status.post") {
             makeToolbarContent()

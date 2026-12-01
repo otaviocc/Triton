@@ -45,10 +45,6 @@ final class PostStatusViewModel {
 
     // MARK: - Computed Properties
 
-    var status: String {
-        "\(content.count) characters"
-    }
-
     var isSubmitDisabled: Bool {
         content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
     }
