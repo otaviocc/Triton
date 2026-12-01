@@ -60,6 +60,17 @@ final class EntriesListViewModel {
         return .make(for: address, sortedBy: sortOption)
     }
 
+    func startsNewDay(
+        for timestamps: [Double],
+        calendar: Calendar = .current
+    ) -> [Bool] {
+        let dates = timestamps.map(Date.init(timeIntervalSince1970:))
+
+        return dates.indices.map { index in
+            index == 0 || !calendar.isDate(dates[index], inSameDayAs: dates[index - 1])
+        }
+    }
+
     // MARK: - Private
 
     private func convertToSortOption(

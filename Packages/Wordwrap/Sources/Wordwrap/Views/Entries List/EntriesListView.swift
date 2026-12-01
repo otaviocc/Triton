@@ -61,10 +61,17 @@ struct EntriesListView: View {
     // MARK: - Private
 
     private func makeListView() -> some View {
-        ScrollView {
+        let dayStarts = viewModel.startsNewDay(
+            for: entries.map(\.created)
+        )
+
+        return ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(entries, id: \.id) { entry in
-                    EntryContainer(entry: entry)
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    EntryContainer(
+                        entry: entry,
+                        showsDate: dayStarts[index]
+                    )
                 }
             }
             .padding(8)
@@ -79,6 +86,7 @@ private struct EntryContainer: View {
     // MARK: - Properties
 
     let entry: WordwrapEntry
+    let showsDate: Bool
     @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Public
@@ -88,7 +96,10 @@ private struct EntryContainer: View {
             entry: entry
         )
 
-        EntryView(viewModel: viewModel)
+        EntryView(
+            viewModel: viewModel,
+            showsDate: showsDate
+        )
     }
 }
 
