@@ -65,7 +65,7 @@ public struct WordwrapApp: View {
     private func makeEntriesView() -> some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.wordwrap)
         case let .address(current):
             makeEntriesListView(address: current)
         }

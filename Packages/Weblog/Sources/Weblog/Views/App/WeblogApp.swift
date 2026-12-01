@@ -61,7 +61,7 @@ struct WeblogApp: View {
     private func makeWeblogView() -> some View {
         switch viewModel.address {
         case .notSet:
-            EmptyView()
+            ContentUnavailableViewFactory.makeSignedOutFeature(.weblog)
         case let .address(current):
             makeWeblogListView(
                 address: current

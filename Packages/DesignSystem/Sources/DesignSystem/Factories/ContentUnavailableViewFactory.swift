@@ -70,6 +70,18 @@ public enum ContentUnavailableViewFactory {
             description: Text(feature.description)
         )
     }
+
+    /// Creates a signed-out state view for a specific feature.
+    ///
+    /// - Parameter feature: The feature type to create a signed-out state view for.
+    /// - Returns: A ContentUnavailableView asking the user to sign in to use the feature.
+    public static func makeSignedOutFeature(_ feature: Feature) -> some View {
+        ContentUnavailableView(
+            "Not signed in",
+            systemImage: feature.systemImage,
+            description: Text(feature.signedOutDescription)
+        )
+    }
 }
 
 // MARK: - Private
@@ -85,6 +97,18 @@ private extension ContentUnavailableViewFactory.Feature {
         case .somePics: "Upload your first image to see it appear here."
         case .pastebin: "Create your first paste to see it appear here."
         case .wordwrap: "Write your first entry to see it appear here."
+        }
+    }
+
+    var signedOutDescription: String {
+        switch self {
+        case .purls: "Sign in to your omg.lol account to see your PURLs."
+        case .webpage: "Sign in to your omg.lol account to see your webpage."
+        case .nowPage: "Sign in to your omg.lol account to see your now page."
+        case .weblog: "Sign in to your omg.lol account to see your weblog entries."
+        case .somePics: "Sign in to your omg.lol account to see your pictures."
+        case .pastebin: "Sign in to your omg.lol account to see your pastes."
+        case .wordwrap: "Sign in to your omg.lol account to see your Wordwrap entries."
         }
     }
 
