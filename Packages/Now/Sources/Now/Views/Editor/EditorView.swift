@@ -46,7 +46,7 @@ struct EditorView: View {
                 Toggle(isOn: $viewModel.isListed) {
                     Label("Garden", systemImage: "leaf")
                 }
-                .tint(.green)
+                .tint(.omg3)
                 .help("Include in public garden listing")
             }
             .toolbar(id: "now.editor") {
