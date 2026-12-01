@@ -77,6 +77,7 @@ final class ViewModelFactory: Sendable {
     func makeEditorViewModel(
         address: String,
         entry: String,
+        created: Date,
         text: String,
         isPublished: Bool,
         allowsReplies: Bool,
@@ -85,6 +86,7 @@ final class ViewModelFactory: Sendable {
         .init(
             address: address,
             entry: entry,
+            created: created,
             text: text,
             isPublished: isPublished,
             allowsReplies: allowsReplies,

@@ -46,6 +46,9 @@ public struct EditWordwrapEntry: Codable, Hashable {
     /// The identifier of the entry.
     public let entry: String
 
+    /// The date the entry was created.
+    public let created: Date
+
     /// The text of the entry.
     public let text: String
 
@@ -63,6 +66,7 @@ public struct EditWordwrapEntry: Codable, Hashable {
     public init(
         address: String,
         entry: String,
+        created: Date,
         text: String,
         isPublished: Bool,
         allowsReplies: Bool,
@@ -70,6 +74,7 @@ public struct EditWordwrapEntry: Codable, Hashable {
     ) {
         self.address = address
         self.entry = entry
+        self.created = created
         self.text = text
         self.isPublished = isPublished
         self.allowsReplies = allowsReplies

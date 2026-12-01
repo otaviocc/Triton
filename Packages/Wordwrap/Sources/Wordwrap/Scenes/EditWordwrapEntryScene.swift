@@ -48,6 +48,7 @@ struct EditWordwrapEntryScene: Scene {
             makeEditorView(
                 address: entry?.address ?? "",
                 entry: entry?.entry ?? "",
+                created: entry?.created ?? .now,
                 text: entry?.text ?? "",
                 isPublished: entry?.isPublished ?? false,
                 allowsReplies: entry?.allowsReplies ?? false,
@@ -67,6 +68,7 @@ struct EditWordwrapEntryScene: Scene {
     private func makeEditorView(
         address: String,
         entry: String,
+        created: Date,
         text: String,
         isPublished: Bool,
         allowsReplies: Bool,
@@ -76,6 +78,7 @@ struct EditWordwrapEntryScene: Scene {
             .makeEditorViewModel(
                 address: address,
                 entry: entry,
+                created: created,
                 text: text,
                 isPublished: isPublished,
                 allowsReplies: allowsReplies,

@@ -45,7 +45,9 @@ struct EditEntryView: View {
             .toolbar(id: "wordwrap.edit") {
                 makeToolbarContent()
             }
-            .navigationTitle(viewModel.entry)
+            .navigationTitle(
+                Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
+            )
             .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
                 if shouldDismiss {
                     dismiss()
