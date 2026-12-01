@@ -38,6 +38,7 @@ final class EditEntryViewModel {
     private(set) var isSubmitting = false
 
     let entry: String
+    let created: Date
 
     private let address: String
     private let isCrossPostedToMastodon: Bool
@@ -54,6 +55,7 @@ final class EditEntryViewModel {
     init(
         address: String,
         entry: String,
+        created: Date,
         text: String,
         isPublished: Bool,
         allowsReplies: Bool,
@@ -62,6 +64,7 @@ final class EditEntryViewModel {
     ) {
         self.address = address
         self.entry = entry
+        self.created = created
         self.text = text
         self.isPublished = isPublished
         self.allowsReplies = allowsReplies

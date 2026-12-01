@@ -203,6 +203,7 @@ struct EntryView: View {
             value: EditWordwrapEntry(
                 address: viewModel.address,
                 entry: viewModel.entry,
+                created: viewModel.created,
                 text: viewModel.text,
                 isPublished: viewModel.published,
                 allowsReplies: viewModel.allowReplies,

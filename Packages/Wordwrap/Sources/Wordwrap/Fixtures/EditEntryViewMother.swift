@@ -22,6 +22,7 @@
 
 #if DEBUG
 
+    import Foundation
     import SessionServiceInterface
     import WordwrapRepository
 
@@ -34,6 +35,7 @@
             .init(
                 address: "alice",
                 entry: "2026-11-26_093015",
+                created: Date(timeIntervalSince1970: 123_123_123),
                 text: "Content",
                 isPublished: false,
                 allowsReplies: false,
