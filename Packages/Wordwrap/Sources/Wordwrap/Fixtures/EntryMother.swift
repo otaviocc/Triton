@@ -34,13 +34,27 @@
             count: Int,
             in container: ModelContainer
         ) {
+            let texts = [
+                "hello, world!",
+                "Slow morning. Coffee, rain on the window, and nowhere to be until noon.",
+                """
+                Spent the afternoon rewriting the same paragraph. It is shorter now, \
+                and I think it finally says what I meant the first time around. \
+                Tomorrow I will probably disagree.
+                """
+            ]
+
             for index in 0..<count {
+                let timestamp = 123_123_123
+                    + Double(index / 3) * 86400
+                    + Double(index % 3) * 3600
+
                 let entry = WordwrapEntry(
                     entry: "2026-11-26_09301\(index)",
                     url: "https://wordwrap.lol/otaviocc/2026-11-26_09301\(index)",
-                    text: "hello, world!",
-                    created: 123_123_123 + Double(index),
-                    updated: 123_123_123 + Double(index),
+                    text: texts[index % texts.count],
+                    created: timestamp,
+                    updated: timestamp,
                     address: "otaviocc",
                     published: index % 2 == 0,
                     allowReplies: index % 3 == 0,

@@ -33,18 +33,54 @@ struct EntryView: View {
     @Environment(\.openURL) private var openURL
 
     private let viewModel: EntryViewModel
+    private let showsDate: Bool
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: EntryViewModel
+        viewModel: EntryViewModel,
+        showsDate: Bool
     ) {
         self.viewModel = viewModel
+        self.showsDate = showsDate
     }
 
     // MARK: - Public
 
     var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            makeDateView()
+            makeCardView()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Private
+
+    private func makeDateView() -> some View {
+        VStack(spacing: 0) {
+            if showsDate {
+                Text(viewModel.created, format: .dateTime.day())
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+
+                Text(viewModel.created, format: .dateTime.month(.abbreviated))
+                    .font(.caption)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.secondary)
+
+                Text(viewModel.created, format: .dateTime.year())
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(width: 52, alignment: .top)
+        .accessibilityHidden(true)
+    }
+
+    private func makeCardView() -> some View {
         VStack(alignment: .leading, spacing: 4) {
             makeHeaderView()
             makeContentView()
@@ -54,7 +90,6 @@ struct EntryView: View {
             alignment: .leading
         )
         .card(.omgBackground)
-        .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
             openEditor()
         }
@@ -66,12 +101,13 @@ struct EntryView: View {
         }
     }
 
-    // MARK: - Private
-
     private func makeHeaderView() -> some View {
         HStack(alignment: .center) {
-            Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
+            Text(viewModel.created, format: .dateTime.hour().minute())
                 .textCase(.uppercase)
+                .accessibilityLabel(
+                    Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
+                )
             if !viewModel.published {
                 Text("Draft")
                     .textCase(.uppercase)
@@ -219,7 +255,8 @@ struct EntryView: View {
 
     #Preview("Published") {
         EntryView(
-            viewModel: EntryViewModelMother.makeEntryViewModel()
+            viewModel: EntryViewModelMother.makeEntryViewModel(),
+            showsDate: true
         )
         .frame(width: 420)
     }
@@ -228,7 +265,16 @@ struct EntryView: View {
         EntryView(
             viewModel: EntryViewModelMother.makeEntryViewModel(
                 published: false
-            )
+            ),
+            showsDate: true
+        )
+        .frame(width: 420)
+    }
+
+    #Preview("Same Day") {
+        EntryView(
+            viewModel: EntryViewModelMother.makeEntryViewModel(),
+            showsDate: false
         )
         .frame(width: 420)
     }
