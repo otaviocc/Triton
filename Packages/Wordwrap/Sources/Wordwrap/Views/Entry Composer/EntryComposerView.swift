@@ -74,19 +74,19 @@ struct EntryComposerView: View {
         Toggle(isOn: $crossPostsToMastodon) {
             Label("Mastodon", systemImage: "arrow.triangle.branch")
         }
-        .tint(.purple)
+        .tint(.omg0)
         .help("Cross-post entry to Mastodon")
 
         Toggle(isOn: $allowsReplies) {
             Label("Replies", systemImage: "bubble.left")
         }
-        .tint(.blue)
+        .tint(.omg2)
         .help("Allow replies to entry")
 
         Toggle(isOn: $isPublished) {
             Label("Published", systemImage: isPublished ? "eye" : "eye.slash")
         }
-        .tint(.green)
+        .tint(.omg3)
         .help("Publish entry instead of keeping it as a draft")
     }
 }

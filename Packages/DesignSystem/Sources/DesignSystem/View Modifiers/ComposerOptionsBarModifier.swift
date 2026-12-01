@@ -125,7 +125,7 @@ private struct ComposerOptionsBarModifier<Options: View, Accessory: View>: ViewM
                 Toggle(isOn: $isListed) {
                     Label("Listed", systemImage: isListed ? "eye" : "eye.slash")
                 }
-                .tint(.green)
+                .tint(.omg3)
             } accessory: {
                 Text("24 words")
             }

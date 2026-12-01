@@ -266,7 +266,7 @@ struct UploadView: View {
         Toggle(isOn: $viewModel.isHidden) {
             Label("Hidden", systemImage: viewModel.isHidden ? "eye.slash" : "eye")
         }
-        .tint(.orange)
+        .tint(.omg15)
         .help("Hide image from public gallery")
     }
 

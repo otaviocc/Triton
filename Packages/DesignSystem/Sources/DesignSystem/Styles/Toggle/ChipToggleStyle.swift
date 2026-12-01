@@ -67,13 +67,13 @@ private struct ChipView: View {
 
     private var foregroundStyle: AnyShapeStyle {
         configuration.isOn
-            ? AnyShapeStyle(.tint)
+            ? AnyShapeStyle(.black)
             : AnyShapeStyle(.secondary)
     }
 
     private var backgroundStyle: AnyShapeStyle {
         if configuration.isOn {
-            AnyShapeStyle(.tint.opacity(isHighlighted ? 0.26 : 0.18))
+            AnyShapeStyle(.tint.opacity(isHighlighted ? 0.85 : 1))
         } else {
             AnyShapeStyle(.primary.opacity(isHighlighted ? 0.1 : 0.06))
         }
@@ -131,7 +131,7 @@ private struct ChipView: View {
             Toggle(isOn: $isMastodonOn) {
                 Label("Mastodon", systemImage: "arrow.triangle.branch")
             }
-            .tint(.purple)
+            .tint(.omg0)
 
             Toggle(isOn: $isRepliesOn) {
                 Label("Replies", systemImage: "bubble.left")

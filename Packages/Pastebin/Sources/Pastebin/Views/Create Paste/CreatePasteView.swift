@@ -47,7 +47,7 @@ struct CreatePasteView: View {
                 Toggle(isOn: $viewModel.isListed) {
                     Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
                 }
-                .tint(.green)
+                .tint(.omg3)
                 .help("Make paste publicly visible in directory")
             }
             .disabled(viewModel.isSubmitting)
