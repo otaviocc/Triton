@@ -2,9 +2,7 @@
 
 A native macOS client for [omg.lol](https://omg.lol), built with SwiftUI. Triton is a highly modular, multilayered application that brings all your omg.lol services to your desktop with a clean, native macOS experience.
 
-<p align="center">
-  <img width="722" height="902" alt="Screenshot of Triton, a native macOS client for omg.lol." src="https://github.com/user-attachments/assets/693c0517-cfbd-470e-bbf5-c417c6b8ea63" />
-</p>
+<img width="1200" height="550" src="https://github.com/user-attachments/assets/cde42aa3-8747-4c63-b8c2-38f92f89d0b1" />
 
 ## Support This Project
 
