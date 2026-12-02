@@ -125,7 +125,7 @@
             "enum OAuthSecrets {",
             "    static let clientID = \"${OMGLOL_CLIENT_ID}\"",
             "    static let clientSecret = \"${OMGLOL_CLIENT_SECRET}\"",
-            "    static let redirectURI = \"${OMGLOL_REDIRECT_URI}\"",
+            "    static let redirectURI = \"${OMGLOL_REDIRECT_URI}://authenticate\"",
             "}",
             "SWIFT",
             "",
