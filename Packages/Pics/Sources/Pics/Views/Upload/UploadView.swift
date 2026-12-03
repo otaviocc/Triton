@@ -99,9 +99,7 @@ struct UploadView: View {
                     makeDropZoneBorder()
                     makeDropZoneContentView()
                 }
-                .onDrop(of: [.image], isTargeted: $viewModel.isDragging) { providers -> Bool in
-                    handleDrop(providers: providers)
-                }
+                .onDrop(of: [.image], isTargeted: $viewModel.isDragging, perform: handleDrop)
             }
         }
     }
@@ -190,6 +188,14 @@ struct UploadView: View {
                 .font(.body.monospaced())
                 .frame(minHeight: 80)
                 .help("Add descriptive alt text for accessibility")
+                .safeAreaInset(edge: .trailing, alignment: .bottom, spacing: 0) {
+                    if viewModel.canGenerateAltText {
+                        GenerateAltTextButton(isGenerating: viewModel.isGeneratingAltText) {
+                            viewModel.generateAltText()
+                        }
+                        .disabled(viewModel.isGenerateAltTextDisabled)
+                    }
+                }
 
             Divider()
 
