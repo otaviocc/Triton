@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import Pics
 import Status
 import SwiftUI
 
@@ -28,7 +29,7 @@ import SwiftUI
 ///
 /// This view provides a tabbed interface for managing various application settings
 /// across different feature modules. It currently includes settings for the Statuslog
-/// feature, with the capability to expand to additional feature settings tabs in the future.
+/// and Pics features, with the capability to expand to additional feature settings tabs in the future.
 ///
 /// The view uses the dependency injection container (`TritonEnvironment`) to access
 /// feature-specific settings views through their respective app factories, maintaining
@@ -55,6 +56,10 @@ struct SettingsView: View {
                 makeStatusSettingsView()
             }
 
+            Tab("Pics", systemImage: "photo") {
+                makePicsSettingsView()
+            }
+
             Tab("Tip Jar", systemImage: "cup.and.saucer.fill") {
                 TipJarView()
             }
@@ -67,6 +72,12 @@ struct SettingsView: View {
     private func makeStatusSettingsView() -> some View {
         environment
             .statusAppFactory
+            .makeSettingsView()
+    }
+
+    private func makePicsSettingsView() -> some View {
+        environment
+            .picsAppFactory
             .makeSettingsView()
     }
 }
