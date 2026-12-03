@@ -88,6 +88,12 @@ public final class PicsAppFactory {
         .modelContainer(environment.modelContainer)
     }
 
+    /// Creates the Pics settings view, shown as a tab in the app's settings.
+    @MainActor
+    public func makeSettingsView() -> some View {
+        PicsSettingsView()
+    }
+
     /// Creates the pics scenes.
     ///
     /// This method constructs both the upload and edit picture scenes for the pics feature.
