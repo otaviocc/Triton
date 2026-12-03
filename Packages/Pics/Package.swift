@@ -62,10 +62,14 @@ let package = Package(
                 "DesignSystem",
                 "FoundationExtensions",
                 "MicroContainer",
+                "PicsAltTextService",
                 "PicsRepository",
                 "PicsPersistenceService",
                 "Route"
             ]
+        ),
+        .target(
+            name: "PicsAltTextService"
         ),
         .target(
             name: "PicsNetworkService",
@@ -91,7 +95,10 @@ let package = Package(
         ),
         .testTarget(
             name: "PicsTests",
-            dependencies: ["Pics"]
+            dependencies: [
+                "Pics",
+                "PicsAltTextService"
+            ]
         )
     ]
 )
