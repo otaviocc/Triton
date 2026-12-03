@@ -40,7 +40,8 @@
         ) -> UploadViewModel {
             let viewModel = UploadViewModel(
                 repository: PicsRepositoryMother.makePicsRepository(),
-                sessionService: SessionServiceMother.makeSessionService()
+                sessionService: SessionServiceMother.makeSessionService(),
+                altTextService: PicsAltTextServiceMother.makePicsAltTextService()
             )
 
             viewModel.imageData = imageData

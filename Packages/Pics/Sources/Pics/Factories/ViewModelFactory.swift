@@ -83,7 +83,8 @@ final class ViewModelFactory: Sendable {
     func makeUploadViewModel() -> UploadViewModel {
         .init(
             repository: container.resolve(),
-            sessionService: container.resolve()
+            sessionService: container.resolve(),
+            altTextService: container.resolve()
         )
     }
 

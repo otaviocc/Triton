@@ -20,9 +20,28 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import Testing
-@testable import Pics
+#if DEBUG
 
-@Test func example() {
-    // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-}
+    import PicsAltTextService
+
+    enum PicsAltTextServiceFactoryMother {
+
+        // MARK: - Nested types
+
+        private struct FakePicsAltTextServiceFactory: PicsAltTextServiceFactoryProtocol {
+
+            // MARK: - Public
+
+            func makePicsAltTextService() -> any PicsAltTextServiceProtocol {
+                PicsAltTextServiceMother.makePicsAltTextService()
+            }
+        }
+
+        // MARK: - Public
+
+        static func makePicsAltTextServiceFactory() -> PicsAltTextServiceFactoryProtocol {
+            FakePicsAltTextServiceFactory()
+        }
+    }
+
+#endif

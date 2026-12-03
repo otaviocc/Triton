@@ -24,6 +24,7 @@ import AuthSessionServiceInterface
 import ClipboardService
 import MicroClient
 import MicroContainer
+import PicsAltTextService
 import PicsNetworkService
 import PicsPersistenceService
 import PicsRepository
@@ -57,6 +58,7 @@ struct PicsEnvironment {
             networkServiceFactory: PicsNetworkServiceFactory(),
             persistenceServiceFactory: PicsPersistenceServiceFactory(),
             repositoryFactory: PicsRepositoryFactory(),
+            altTextServiceFactory: PicsAltTextServiceFactory(),
             networkClient: networkClient,
             authSessionService: authSessionService,
             sessionService: sessionService,
@@ -69,6 +71,7 @@ struct PicsEnvironment {
         networkServiceFactory: PicsNetworkServiceFactoryProtocol,
         persistenceServiceFactory: PicsPersistenceServiceFactoryProtocol,
         repositoryFactory: PicsRepositoryFactoryProtocol,
+        altTextServiceFactory: PicsAltTextServiceFactoryProtocol,
         networkClient: NetworkClientProtocol,
         authSessionService: any AuthSessionServiceProtocol,
         sessionService: any SessionServiceProtocol,
@@ -100,6 +103,13 @@ struct PicsEnvironment {
             allocation: .static
         ) { _ in
             clipboardService
+        }
+
+        container.register(
+            type: (any PicsAltTextServiceProtocol).self,
+            allocation: .static
+        ) { _ in
+            altTextServiceFactory.makePicsAltTextService()
         }
 
         container.register(

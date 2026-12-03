@@ -20,10 +20,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Accessibility
 import Foundation
 import FoundationExtensions
 import ImageIO
 import Observation
+import PicsAltTextService
 import PicsRepository
 import SessionServiceInterface
 import UniformTypeIdentifiers
@@ -45,7 +47,10 @@ final class UploadViewModel {
     var altText = ""
     var isHidden = false
     var imageData: Data? {
-        didSet { updatePreviewImage() }
+        didSet {
+            cancelAltTextGeneration()
+            updatePreviewImage()
+        }
     }
 
     private(set) var previewImage: CGImage?
@@ -57,12 +62,23 @@ final class UploadViewModel {
     private(set) var suggestedTags: [String] = []
     private(set) var addresses: [String] = []
     private(set) var isSubmitting = false
+    private(set) var isGeneratingAltText = false
 
     private let repository: any PicsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
+    private let altTextService: any PicsAltTextServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
+    @ObservationIgnored private var altTextTask: Task<Void, Never>?
+
+    var canGenerateAltText: Bool {
+        altTextService.isAvailable
+    }
+
+    var isGenerateAltTextDisabled: Bool {
+        previewImage == nil
+    }
 
     var isSubmitDisabled: Bool {
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,10 +101,12 @@ final class UploadViewModel {
 
     init(
         repository: any PicsRepositoryProtocol,
-        sessionService: any SessionServiceProtocol
+        sessionService: any SessionServiceProtocol,
+        altTextService: any PicsAltTextServiceProtocol
     ) {
         self.repository = repository
         self.sessionService = sessionService
+        self.altTextService = altTextService
 
         if case let .session(currentAccount, selectedAddress) = sessionService.sessionSnapshot {
             handleAddresses(from: currentAccount, with: selectedAddress)
@@ -100,9 +118,31 @@ final class UploadViewModel {
     deinit {
         observationTask?.cancel()
         previewTask?.cancel()
+        altTextTask?.cancel()
     }
 
     // MARK: - Public
+
+    func generateAltText() {
+        guard let previewImage, !isGeneratingAltText else { return }
+
+        isGeneratingAltText = true
+
+        altTextTask = Task { [weak self, altTextService] in
+            let generatedAltText = try? await altTextService.makeAltText(for: previewImage)
+
+            guard let self, !Task.isCancelled else { return }
+
+            isGeneratingAltText = false
+
+            if let generatedAltText, !generatedAltText.isEmpty {
+                altText = generatedAltText
+                AccessibilityNotification.Announcement("Alt text generated").post()
+            } else {
+                AccessibilityNotification.Announcement("Couldn't generate alt text").post()
+            }
+        }
+    }
 
     func uploadPicture() {
         guard let data = imageData else { return }
@@ -194,6 +234,11 @@ final class UploadViewModel {
     }
 
     // MARK: - Private
+
+    private func cancelAltTextGeneration() {
+        altTextTask?.cancel()
+        isGeneratingAltText = false
+    }
 
     /// Decodes a downsampled preview of the selected image once, off the
     /// main actor, so that the view doesn't decode the full image on every

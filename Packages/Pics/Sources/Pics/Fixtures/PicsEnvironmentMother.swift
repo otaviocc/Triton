@@ -37,6 +37,7 @@
                 networkServiceFactory: PicsNetworkServiceFactoryMother.makePicsNetworkServiceFactory(),
                 persistenceServiceFactory: PicsPersistenceServiceFactoryMother.makePicsPersistenceServiceFactory(),
                 repositoryFactory: PicsRepositoryFactoryMother.makePicsRepositoryFactory(),
+                altTextServiceFactory: PicsAltTextServiceFactoryMother.makePicsAltTextServiceFactory(),
                 networkClient: MicroClientMother.makeNetworkClient(),
                 authSessionService: AuthSessionServiceMother.makeAuthSessionService(),
                 sessionService: SessionServiceMother.makeSessionService(),
