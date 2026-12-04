@@ -65,6 +65,11 @@ public struct TipJarView: View {
                 .padding(.vertical, 8)
             }
             .buttonStyle(.borderedProminent)
+    
+            Text("Human-made with ❤️ in Germany")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Made with love in Germany.")
         }
         .frame(.full)
         .padding()
