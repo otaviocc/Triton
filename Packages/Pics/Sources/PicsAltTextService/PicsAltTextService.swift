@@ -60,7 +60,7 @@ struct PicsAltTextService: PicsAltTextServiceProtocol {
     // MARK: - Properties
 
     private static let instructions = """
-    You write alt text for images on a blog of photoblog, for readers who use screen readers.
+    You write alt text for images on a blog or photoblog, for readers who use screen readers.
     Write one or two short, plain sentences. Put the most important thing first.
     Describe only what is visible. If unsure what something is, describe it in general terms.
     Don't name people, brands or places unless the name is written in the image.
