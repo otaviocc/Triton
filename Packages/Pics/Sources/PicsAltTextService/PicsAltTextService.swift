@@ -42,20 +42,33 @@ public protocol PicsAltTextServiceProtocol: Sendable {
 public enum PicsAltTextServiceError: Error {
 
     case unavailable
+    case emptyResponse
 }
 
 @available(macOS 27.0, iOS 27.0, *)
 struct PicsAltTextService: PicsAltTextServiceProtocol {
 
+    // MARK: - Nested types
+
+    @Generable
+    struct AltText {
+
+        @Guide(description: "One or two plain sentences of alt text, most important detail first.")
+        var text: String
+    }
+
     // MARK: - Properties
 
     private static let instructions = """
-    You write alt text for pictures shared on the web, for people who can't see them. \
-    Describe what is in the picture in one or two plain sentences. \
-    Don't start with "Image of" or "Picture of". Don't use quotes, lists or markdown.
+    You write alt text for images on a blog of photoblog, for readers who use screen readers.
+    Write one or two short, plain sentences. Put the most important thing first.
+    Describe only what is visible. If unsure what something is, describe it in general terms.
+    Don't name people, brands or places unless the name is written in the image.
+    If the image has readable text that matters, include it exactly, in quotes.
+    For screenshots, charts or code, say what it shows and its main point.
+    Mention the kind of image (photo, screenshot, drawing) only when it matters.
+    Start directly with the subject, for example: A tabby cat asleep on a stack of books by a window.
     """
-
-    private static let prompt = "Write the alt text for this picture."
 
     var isAvailable: Bool {
         let model = SystemLanguageModel.default
@@ -68,18 +81,28 @@ struct PicsAltTextService: PicsAltTextServiceProtocol {
     func makeAltText(
         for image: CGImage
     ) async throws -> String {
+        guard isAvailable else {
+            throw PicsAltTextServiceError.unavailable
+        }
+
         let session = LanguageModelSession(
             instructions: Self.instructions
         )
 
-        let response = try await session.respond {
-            Self.prompt
+        let response = try await session.respond(
+            generating: AltText.self
+        ) {
             Attachment(image)
         }
 
-        return response.content.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+        let text = response.content.text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !text.isEmpty else {
+            throw PicsAltTextServiceError.emptyResponse
+        }
+
+        return text
     }
 }
 
