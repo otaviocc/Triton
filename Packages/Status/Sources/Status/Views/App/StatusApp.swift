@@ -37,6 +37,7 @@ public struct StatusApp: View {
     @State private var viewModel: StatusAppViewModel
     @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
+    @State private var showComposer = false
 
     // MARK: - Lifecycle
 
@@ -58,6 +59,26 @@ public struct StatusApp: View {
         .toolbar {
             makeToolbarContent()
         }
+        #if os(iOS)
+        .sheet(isPresented: $showComposer) {
+            NavigationStack {
+                PostStatusView(
+                    viewModel: viewModelFactory.makePostStatusViewModel(
+                        content: "",
+                        emoji: "💬"
+                    )
+                )
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            showComposer = false
+                        }
+                    }
+                }
+            }
+        }
+        #endif
     }
 
     // MARK: - Private
@@ -80,12 +101,16 @@ public struct StatusApp: View {
 
     private func makeCreateNewStatusToolbarItem() -> some View {
         Button {
-            openWindow(
-                id: ComposeWindow.id,
-                value: ComposeStatus(
-                    message: ""
+            #if os(iOS)
+                showComposer = true
+            #else
+                openWindow(
+                    id: ComposeWindow.id,
+                    value: ComposeStatus(
+                        message: ""
+                    )
                 )
-            )
+            #endif
         } label: {
             Label("Compose", systemImage: "square.and.pencil")
         }

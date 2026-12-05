@@ -106,10 +106,18 @@ struct PostStatusView: View {
 
         ToolbarItem(
             id: "status.post.submit",
-            placement: .automatic
+            placement: submitPlacement
         ) {
             makePostStatusUpdateToolbarItem()
         }
+    }
+
+    private var submitPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+            .confirmationAction
+        #else
+            .automatic
+        #endif
     }
 
     private func makePostStatusUpdateToolbarItem() -> some View {

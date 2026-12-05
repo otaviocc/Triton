@@ -40,6 +40,7 @@ public struct WordwrapApp: View {
     @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
+    @State private var showComposer = false
 
     // MARK: - Lifecycle
 
@@ -57,6 +58,23 @@ public struct WordwrapApp: View {
                 makeToolbarContent()
             }
             .focusedSceneValue(\.refreshAction, makeRefreshAction())
+        #if os(iOS)
+            .sheet(isPresented: $showComposer) {
+                NavigationStack {
+                    CreateEntryView(
+                        viewModel: viewModelFactory.makeCreateEntryViewModel()
+                    )
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") {
+                                showComposer = false
+                            }
+                        }
+                    }
+                }
+            }
+        #endif
     }
 
     // MARK: - Private
@@ -128,7 +146,11 @@ public struct WordwrapApp: View {
 
     private func makeCreateNewEntryToolbarItem() -> some View {
         Button {
-            openWindow(id: CreateWordwrapEntryWindow.id)
+            #if os(iOS)
+                showComposer = true
+            #else
+                openWindow(id: CreateWordwrapEntryWindow.id)
+            #endif
         } label: {
             Label("New Entry", systemImage: "plus")
         }

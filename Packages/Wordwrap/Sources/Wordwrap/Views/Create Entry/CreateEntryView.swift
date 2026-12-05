@@ -91,10 +91,18 @@ struct CreateEntryView: View {
 
         ToolbarItem(
             id: "wordwrap.create.submit",
-            placement: .automatic
+            placement: submitPlacement
         ) {
             makeCreateEntryToolbarItem()
         }
+    }
+
+    private var submitPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+            .confirmationAction
+        #else
+            .automatic
+        #endif
     }
 
     private func makeCreateEntryToolbarItem() -> some View {
