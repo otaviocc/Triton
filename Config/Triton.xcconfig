@@ -7,8 +7,9 @@
 //
 // `TRITON_BUNDLE_PREFIX` is the reverse-DNS organisation prefix (everything before `.OMG`); it drives
 // the app's bundle identifier. `OMGLOL_CLIENT_ID`, `OMGLOL_CLIENT_SECRET`, and `OMGLOL_REDIRECT_URI`
-// are the OMG.LOL OAuth application credentials read at runtime from Info.plist. All three OAuth
-// settings must be filled in `Triton.local.xcconfig` for authentication to work.
+// are the OMG.LOL OAuth application credentials, compiled into the app by the `GenerateOAuthSecrets`
+// build phase. All three OAuth settings must be filled in `Triton.local.xcconfig` for authentication
+// to work.
 //
 // `Triton.local.xcconfig` is included optionally at the end, so it overrides any setting when present
 // and is simply absent on the maintainer's primary machine.
