@@ -83,8 +83,8 @@ Decision to distribute the application directly through downloadable installers 
 
 ## Build Configuration
 
-### [ADR-018: Per-Machine Signing via xcconfig](ADR-018-per-machine-signing-via-xcconfig.md)
-Decision to drive `DEVELOPMENT_TEAM` and the bundle-identifier prefix from `Config/Triton.xcconfig` with an optional gitignored local override, so the app can be built under different developer accounts without editing tracked files.
+### [ADR-018: Per-Machine Signing and OAuth Credentials via xcconfig](ADR-018-per-machine-signing-via-xcconfig.md)
+Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.lol OAuth credentials from `Config/Triton.xcconfig` with an optional gitignored local override, so the app can be built under different developer accounts without editing tracked files.
 
 ## Contributing
 
