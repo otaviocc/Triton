@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 import WordwrapPersistenceService
@@ -29,27 +30,28 @@ struct EntriesListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: EntriesListViewModel
     @Query private var entries: [WordwrapEntry]
+    @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: EntriesListViewModel
+        address: SelectedAddress,
+        sort: EntriesListSort
     ) {
-        self.viewModel = viewModel
-
-        _entries = .init(viewModel.fetchDescriptor())
+        _entries = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
+        let viewModel = viewModelFactory.makeEntriesListViewModel()
+
         Group {
             if entries.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.wordwrap)
             } else {
-                makeListView()
+                makeListView(viewModel: viewModel)
             }
         }
         .scrollContentBackground(.hidden)
@@ -60,7 +62,9 @@ struct EntriesListView: View {
 
     // MARK: - Private
 
-    private func makeListView() -> some View {
+    private func makeListView(
+        viewModel: EntriesListViewModel
+    ) -> some View {
         let dayStarts = viewModel.startsNewDay(
             for: entries.map(\.created)
         )
@@ -112,7 +116,8 @@ private struct EntryContainer: View {
         let environment = WordwrapEnvironmentMother.makeWordwrapEnvironment()
 
         EntriesListView(
-            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
+            address: "otaviocc",
+            sort: .createdNewest
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.wordwrapContainer)
@@ -124,7 +129,8 @@ private struct EntryContainer: View {
         let environment = WordwrapEnvironmentMother.makeWordwrapEnvironment()
 
         EntriesListView(
-            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
+            address: "otaviocc",
+            sort: .createdNewest
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.wordwrapContainer)

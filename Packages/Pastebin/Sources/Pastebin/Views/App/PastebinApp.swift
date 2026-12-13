@@ -36,7 +36,6 @@ public struct PastebinApp: View {
 
     @AppStorage(PastesListSort.key) private var sort: PastesListSort = .titleAscending
     @State private var viewModel: PastebinAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
 
     // MARK: - Lifecycle
@@ -73,13 +72,9 @@ public struct PastebinApp: View {
         address: SelectedAddress
     ) -> some View {
         PastesListView(
-            viewModel: viewModelFactory
-                .makePastesListViewModel(
-                    address: address,
-                    sort: sort
-                )
+            address: address,
+            sort: sort
         )
-        .id(sort)
     }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {

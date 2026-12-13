@@ -22,7 +22,6 @@
 
 import MicroContainer
 import PastebinPersistenceService
-import SessionServiceInterface
 import SwiftUI
 
 final class ViewModelFactory: Sendable {
@@ -51,13 +50,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makePastesListViewModel(
-        address: SelectedAddress,
-        sort: PastesListSort
-    ) -> PastesListViewModel {
+    func makePastesListViewModel() -> PastesListViewModel {
         .init(
-            address: address,
-            sort: sort,
             repository: container.resolve()
         )
     }

@@ -20,6 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import SwiftData
+import WeblogPersistenceService
+
 enum WeblogEntriesListSort: Int, CaseIterable, Hashable, Identifiable {
 
     case titleAscending
@@ -43,6 +46,15 @@ enum WeblogEntriesListSort: Int, CaseIterable, Hashable, Identifiable {
         case .titleDescending: "Title Z–A"
         case .publishedDateDescending: "Newest First"
         case .publishedDateAscending: "Oldest First"
+        }
+    }
+
+    var sortOption: FetchDescriptor<WeblogEntry>.SortOption {
+        switch self {
+        case .titleAscending: .titleAscending
+        case .titleDescending: .titleDescending
+        case .publishedDateAscending: .publishedDateAscending
+        case .publishedDateDescending: .publishedDateDescending
         }
     }
 }

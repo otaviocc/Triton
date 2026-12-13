@@ -29,8 +29,6 @@
         @MainActor
         static func makeEntriesListViewModel() -> EntriesListViewModel {
             .init(
-                address: "otaviocc",
-                sort: .createdNewest,
                 repository: WordwrapRepositoryMother.makeWordwrapRepository()
             )
         }

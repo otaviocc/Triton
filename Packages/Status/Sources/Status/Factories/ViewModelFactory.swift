@@ -42,15 +42,6 @@ final class ViewModelFactory: Sendable {
     // MARK: - Public
 
     @MainActor
-    func makeStatusListViewModel(
-        filter: StatusListFilter
-    ) -> StatusListViewModel {
-        .init(
-            filter: filter
-        )
-    }
-
-    @MainActor
     func makeStatusViewModel(
         status: Status
     ) -> StatusViewModel {

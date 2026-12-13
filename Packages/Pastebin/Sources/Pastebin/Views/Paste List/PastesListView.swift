@@ -22,6 +22,7 @@
 
 import DesignSystem
 import PastebinPersistenceService
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 
@@ -29,22 +30,23 @@ struct PastesListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: PastesListViewModel
     @Query private var pastes: [Paste]
+    @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: PastesListViewModel
+        address: SelectedAddress,
+        sort: PastesListSort
     ) {
-        self.viewModel = viewModel
-
-        _pastes = .init(viewModel.fetchDescriptor())
+        _pastes = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
+        let viewModel = viewModelFactory.makePastesListViewModel()
+
         Group {
             if pastes.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.pastebin)
@@ -101,7 +103,8 @@ private struct PasteContainer: View {
         let environment = PastebinEnvironmentMother.makePastebinEnvironment()
 
         PastesListView(
-            viewModel: PastesListViewModelMother.makePastesListViewModel()
+            address: "otaviocc",
+            sort: .titleAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.pastebinContainer)
@@ -113,7 +116,8 @@ private struct PasteContainer: View {
         let environment = PastebinEnvironmentMother.makePastebinEnvironment()
 
         PastesListView(
-            viewModel: PastesListViewModelMother.makePastesListViewModel()
+            address: "otaviocc",
+            sort: .titleAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.pastebinContainer)

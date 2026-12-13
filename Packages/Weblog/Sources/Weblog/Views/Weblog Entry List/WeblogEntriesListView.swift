@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 import WeblogPersistenceService
@@ -29,22 +30,23 @@ struct WeblogEntriesListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: WeblogEntriesListViewModel
     @Query private var entries: [WeblogEntry]
+    @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: WeblogEntriesListViewModel
+        address: SelectedAddress,
+        sort: WeblogEntriesListSort
     ) {
-        self.viewModel = viewModel
-
-        _entries = .init(viewModel.fetchDescriptor())
+        _entries = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
+        let viewModel = viewModelFactory.makeWeblogEntriesListViewModel()
+
         Group {
             if entries.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.weblog)
@@ -101,11 +103,8 @@ private struct WeblogEntryContainer: View {
         let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
-            viewModel: .init(
-                address: "otaviocc",
-                sort: .publishedDateDescending,
-                repository: repository
-            )
+            address: "otaviocc",
+            sort: .publishedDateDescending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)
@@ -116,11 +115,8 @@ private struct WeblogEntryContainer: View {
         let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
-            viewModel: .init(
-                address: "otaviocc",
-                sort: .publishedDateAscending,
-                repository: repository
-            )
+            address: "otaviocc",
+            sort: .publishedDateAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)
@@ -131,11 +127,8 @@ private struct WeblogEntryContainer: View {
         let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
-            viewModel: .init(
-                address: "otaviocc",
-                sort: .publishedDateAscending,
-                repository: repository
-            )
+            address: "otaviocc",
+            sort: .publishedDateAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)

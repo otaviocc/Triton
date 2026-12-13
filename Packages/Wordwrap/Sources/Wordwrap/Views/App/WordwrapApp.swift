@@ -37,7 +37,6 @@ public struct WordwrapApp: View {
 
     @AppStorage(EntriesListSort.key) private var sort: EntriesListSort = .createdNewest
     @State private var viewModel: WordwrapAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
 
@@ -75,13 +74,9 @@ public struct WordwrapApp: View {
         address: SelectedAddress
     ) -> some View {
         EntriesListView(
-            viewModel: viewModelFactory
-                .makeEntriesListViewModel(
-                    address: address,
-                    sort: sort
-                )
+            address: address,
+            sort: sort
         )
-        .id(sort)
     }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {

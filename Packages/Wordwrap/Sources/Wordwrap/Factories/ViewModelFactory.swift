@@ -21,7 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import SessionServiceInterface
 import SwiftUI
 import WordwrapPersistenceService
 
@@ -51,13 +50,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeEntriesListViewModel(
-        address: SelectedAddress,
-        sort: EntriesListSort
-    ) -> EntriesListViewModel {
+    func makeEntriesListViewModel() -> EntriesListViewModel {
         .init(
-            address: address,
-            sort: sort,
             repository: container.resolve()
         )
     }

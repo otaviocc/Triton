@@ -22,7 +22,6 @@
 
 import MicroContainer
 import PURLsPersistenceService
-import SessionServiceInterface
 import SwiftUI
 
 final class ViewModelFactory: Sendable {
@@ -51,13 +50,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makePURLsListViewModel(
-        address: SelectedAddress,
-        sort: PURLsListSort
-    ) -> PURLsListViewModel {
+    func makePURLsListViewModel() -> PURLsListViewModel {
         .init(
-            address: address,
-            sort: sort,
             repository: container.resolve()
         )
     }

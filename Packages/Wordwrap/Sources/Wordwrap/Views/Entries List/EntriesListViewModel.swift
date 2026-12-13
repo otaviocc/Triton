@@ -21,31 +21,20 @@
 // SOFTWARE.
 
 import Foundation
-import Observation
-import SessionServiceInterface
-import SwiftData
-import WordwrapPersistenceService
 import WordwrapRepository
 
 @MainActor
-@Observable
 final class EntriesListViewModel {
 
     // MARK: - Properties
 
-    private let address: SelectedAddress
     private let repository: any WordwrapRepositoryProtocol
-    private var sort: EntriesListSort
 
     // MARK: - Lifecycle
 
     init(
-        address: SelectedAddress,
-        sort: EntriesListSort,
         repository: any WordwrapRepositoryProtocol
     ) {
-        self.address = address
-        self.sort = sort
         self.repository = repository
     }
 
@@ -53,11 +42,6 @@ final class EntriesListViewModel {
 
     func fetchEntries() async throws {
         try await repository.fetchEntries()
-    }
-
-    func fetchDescriptor() -> FetchDescriptor<WordwrapEntry> {
-        let sortOption = convertToSortOption(sort)
-        return .make(for: address, sortedBy: sortOption)
     }
 
     func startsNewDay(
@@ -68,17 +52,6 @@ final class EntriesListViewModel {
 
         return dates.indices.map { index in
             index == 0 || !calendar.isDate(dates[index], inSameDayAs: dates[index - 1])
-        }
-    }
-
-    // MARK: - Private
-
-    private func convertToSortOption(
-        _ sort: EntriesListSort
-    ) -> FetchDescriptor<WordwrapEntry>.SortOption {
-        switch sort {
-        case .createdNewest: .createdNewest
-        case .createdOldest: .createdOldest
         }
     }
 }

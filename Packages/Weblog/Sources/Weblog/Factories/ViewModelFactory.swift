@@ -22,7 +22,6 @@
 
 import Foundation
 import MicroContainer
-import SessionServiceInterface
 import SwiftUI
 import WeblogPersistenceService
 
@@ -70,13 +69,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeWeblogEntriesListViewModel(
-        address: SelectedAddress,
-        sort: WeblogEntriesListSort
-    ) -> WeblogEntriesListViewModel {
+    func makeWeblogEntriesListViewModel() -> WeblogEntriesListViewModel {
         .init(
-            address: address,
-            sort: sort,
             repository: container.resolve()
         )
     }
