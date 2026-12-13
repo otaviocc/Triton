@@ -35,7 +35,6 @@ public struct StatusApp: View {
 
     @AppStorage(StatusListFilter.key) private var filter: StatusListFilter = .all
     @State private var viewModel: StatusAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
 
     // MARK: - Lifecycle
@@ -50,11 +49,8 @@ public struct StatusApp: View {
 
     public var body: some View {
         StatusListView(
-            viewModel: viewModelFactory.makeStatusListViewModel(
-                filter: filter
-            )
+            filter: filter
         )
-        .id(filter)
         .toolbar {
             makeToolbarContent()
         }

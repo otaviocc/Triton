@@ -37,7 +37,6 @@ struct WeblogApp: View {
 
     @AppStorage(WeblogEntriesListSort.key) private var sort: WeblogEntriesListSort = .publishedDateDescending
     @State private var viewModel: WeblogAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
 
@@ -77,12 +76,9 @@ struct WeblogApp: View {
         address: SelectedAddress
     ) -> some View {
         WeblogEntriesListView(
-            viewModel: viewModelFactory.makeWeblogEntriesListViewModel(
-                address: address,
-                sort: sort
-            )
+            address: address,
+            sort: sort
         )
-        .id(sort)
     }
 
     @ViewBuilder

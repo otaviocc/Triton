@@ -22,6 +22,7 @@
 
 import DesignSystem
 import PURLsPersistenceService
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 
@@ -29,22 +30,23 @@ struct PURLsListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: PURLsListViewModel
     @Query private var purls: [PURL]
+    @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: PURLsListViewModel
+        address: SelectedAddress,
+        sort: PURLsListSort
     ) {
-        self.viewModel = viewModel
-
-        _purls = .init(viewModel.fetchDescriptor())
+        _purls = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
+        let viewModel = viewModelFactory.makePURLsListViewModel()
+
         Group {
             if purls.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.purls)
@@ -101,7 +103,8 @@ private struct PURLContainer: View {
         let environment = PURLsEnvironmentMother.makePURLsEnvironment()
 
         PURLsListView(
-            viewModel: PURLsListViewModelMother.makePURLsListViewModel()
+            address: "otaviocc",
+            sort: .nameAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.purlsContainer.mainContext)
@@ -113,7 +116,8 @@ private struct PURLContainer: View {
         let environment = PURLsEnvironmentMother.makePURLsEnvironment()
 
         PURLsListView(
-            viewModel: PURLsListViewModelMother.makePURLsListViewModel()
+            address: "otaviocc",
+            sort: .nameAscending
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.purlsContainer.mainContext)

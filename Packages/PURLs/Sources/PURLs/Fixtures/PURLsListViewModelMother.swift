@@ -32,8 +32,6 @@
         @MainActor
         static func makePURLsListViewModel() -> PURLsListViewModel {
             .init(
-                address: "otaviocc",
-                sort: .nameAscending,
                 repository: PURLsRepositoryMother.makePURLsRepository()
             )
         }

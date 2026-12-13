@@ -20,6 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import PastebinPersistenceService
+import SwiftData
+
 enum PastesListSort: Int, CaseIterable, Hashable, Identifiable {
 
     case titleAscending
@@ -43,6 +46,15 @@ enum PastesListSort: Int, CaseIterable, Hashable, Identifiable {
         case .titleDescending: "Title Z–A"
         case .modifiedNewest: "Recently Updated"
         case .modifiedOldest: "Oldest Updated"
+        }
+    }
+
+    var sortOption: FetchDescriptor<Paste>.SortOption {
+        switch self {
+        case .titleAscending: .titleAscending
+        case .titleDescending: .titleDescending
+        case .modifiedNewest: .modifiedNewest
+        case .modifiedOldest: .modifiedOldest
         }
     }
 }

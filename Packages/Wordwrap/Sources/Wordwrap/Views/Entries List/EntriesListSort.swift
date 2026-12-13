@@ -20,6 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import SwiftData
+import WordwrapPersistenceService
+
 enum EntriesListSort: Int, CaseIterable, Hashable, Identifiable {
 
     case createdNewest
@@ -39,6 +42,13 @@ enum EntriesListSort: Int, CaseIterable, Hashable, Identifiable {
         switch self {
         case .createdNewest: "Newest First"
         case .createdOldest: "Oldest First"
+        }
+    }
+
+    var sortOption: FetchDescriptor<WordwrapEntry>.SortOption {
+        switch self {
+        case .createdNewest: .createdNewest
+        case .createdOldest: .createdOldest
         }
     }
 }

@@ -20,6 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import PURLsPersistenceService
+import SwiftData
+
 enum PURLsListSort: Int, CaseIterable, Hashable, Identifiable {
 
     case nameAscending
@@ -43,6 +46,15 @@ enum PURLsListSort: Int, CaseIterable, Hashable, Identifiable {
         case .nameDescending: "Name Z–A"
         case .domainAscending: "Domain A–Z"
         case .domainDescending: "Domain Z–A"
+        }
+    }
+
+    var sortOption: FetchDescriptor<PURL>.SortOption {
+        switch self {
+        case .nameAscending: .nameAscending
+        case .nameDescending: .nameDescending
+        case .domainAscending: .domainAscending
+        case .domainDescending: .domainDescending
         }
     }
 }

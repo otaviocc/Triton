@@ -29,8 +29,6 @@ struct StatusListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: StatusListViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Query private var statuses: [Status]
     @Query private var mutedAddresses: [MutedAddress]
     @Query private var mutedKeywords: [MutedKeyword]
@@ -38,11 +36,9 @@ struct StatusListView: View {
     // MARK: - Lifecycle
 
     init(
-        viewModel: StatusListViewModel
+        filter: StatusListFilter
     ) {
-        self.viewModel = viewModel
-
-        _statuses = .init(viewModel.fetchDescriptor())
+        _statuses = .init(.makeFiltered(by: filter.dateFilter))
     }
 
     // MARK: - Computed Properties
@@ -102,7 +98,7 @@ private struct StatusContainer: View {
         let environment = StatusEnvironmentMother.makeStatusEnvironment()
 
         StatusListView(
-            viewModel: .init(filter: .all)
+            filter: .all
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.statusesContainer)

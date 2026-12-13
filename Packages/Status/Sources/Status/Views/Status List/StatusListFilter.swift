@@ -20,6 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import StatusPersistenceService
+import SwiftData
+
 enum StatusListFilter: Int, CaseIterable, Hashable, Identifiable {
 
     case all
@@ -43,6 +46,15 @@ enum StatusListFilter: Int, CaseIterable, Hashable, Identifiable {
         case .thisMonth: "This Month"
         case .thisWeek: "This Week"
         case .today: "Today"
+        }
+    }
+
+    var dateFilter: FetchDescriptor<Status>.DateFilter {
+        switch self {
+        case .all: .all
+        case .today: .today
+        case .thisWeek: .thisWeek
+        case .thisMonth: .thisMonth
         }
     }
 }

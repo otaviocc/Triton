@@ -93,11 +93,22 @@ struct CreateEntryView: View {
             id: "wordwrap.create.submit",
             placement: .automatic
         ) {
-            makeCreateEntryToolbarItem()
+            CreateEntryButton(viewModel: viewModel)
         }
     }
+}
 
-    private func makeCreateEntryToolbarItem() -> some View {
+// MARK: - Private
+
+private struct CreateEntryButton: View {
+
+    // MARK: - Properties
+
+    let viewModel: CreateEntryViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.postEntry()
         } label: {

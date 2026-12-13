@@ -36,7 +36,6 @@ public struct PURLsApp: View {
 
     @AppStorage(PURLsListSort.key) private var sort: PURLsListSort = .nameAscending
     @State private var viewModel: PURLsAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
     @Environment(\.openWindow) private var openWindow
 
     // MARK: - Lifecycle
@@ -73,13 +72,9 @@ public struct PURLsApp: View {
         address: SelectedAddress
     ) -> some View {
         PURLsListView(
-            viewModel: viewModelFactory
-                .makePURLsListViewModel(
-                    address: address,
-                    sort: sort
-                )
+            address: address,
+            sort: sort
         )
-        .id(sort)
     }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {
