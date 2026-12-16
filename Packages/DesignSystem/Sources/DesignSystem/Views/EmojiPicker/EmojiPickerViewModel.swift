@@ -32,46 +32,41 @@ final class EmojiPickerViewModel {
     private enum EmojiPickerError: Error {
 
         case missingFile
-        case missingData
     }
 
     // MARK: - Properties
 
-    var searchTerm = ""
-    private(set) var emojis: [Emoji] = []
+    var searchTerm = "" {
+        didSet { updateSearchResults() }
+    }
+
+    private(set) var isSearching = false
+    private(set) var filteredEmojis: [Emoji] = []
     private(set) var emojisByCategory: [Emoji.Category: [Emoji]] = [:]
 
-    // MARK: - Computed Properties
+    @ObservationIgnored private var emojis: [Emoji] = []
 
-    var isSearching: Bool {
-        !searchTerm.isEmpty
-    }
+    // MARK: - Public
 
-    var filteredEmojis: [Emoji] {
-        guard !searchTerm.isEmpty else { return [] }
-        return emojis.filter { $0.keywords.containsPartial(searchTerm) }
-    }
+    func loadEmojis() async {
+        guard emojis.isEmpty, let emojis = try? await Self.readEmojis() else { return }
 
-    // MARK: - Lifecycle
-
-    init() {
-        Task {
-            try? await loadEmojis()
-        }
+        self.emojis = emojis
+        emojisByCategory = Dictionary(grouping: emojis, by: \.category)
+        updateSearchResults()
     }
 
     // MARK: - Private
 
-    private func loadEmojis() async throws {
-        let url = try await emojiURL()
-        let emojiData = try await emojiData(url)
-        let emojis = try decodeEmoji(from: emojiData)
-
-        self.emojis = emojis
-        emojisByCategory = Dictionary(grouping: emojis, by: \.category)
+    private func updateSearchResults() {
+        isSearching = !searchTerm.isEmpty
+        filteredEmojis = isSearching
+            ? emojis.filter { $0.keywords.containsPartial(searchTerm) }
+            : []
     }
 
-    private func emojiURL() async throws(EmojiPickerError) -> URL {
+    @concurrent
+    private nonisolated static func readEmojis() async throws -> [Emoji] {
         let url = Bundle
             .designSystem
             .url(
@@ -80,34 +75,12 @@ final class EmojiPickerViewModel {
             )
 
         guard let url else {
-            throw .missingFile
+            throw EmojiPickerError.missingFile
         }
 
-        return url
-    }
-
-    private func emojiData(
-        _ url: URL
-    ) async throws(EmojiPickerError) -> Data {
-        let data = FileManager
-            .default
-            .contents(
-                atPath: url.path
-            )
-
-        guard let data else {
-            throw .missingData
-        }
-
-        return data
-    }
-
-    private func decodeEmoji(
-        from data: Data
-    ) throws -> [Emoji] {
-        try JSONDecoder().decode(
+        return try JSONDecoder().decode(
             [Emoji].self,
-            from: data
+            from: Data(contentsOf: url)
         )
     }
 }

@@ -28,7 +28,5 @@ extension ProcessInfo {
     ///
     /// Views that load remote content use this to show their placeholder
     /// in previews instead of making network requests.
-    var isRunningForPreviews: Bool {
-        environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-    }
+    static let isRunningForPreviews = processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 }

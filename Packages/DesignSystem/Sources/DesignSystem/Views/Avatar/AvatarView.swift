@@ -44,7 +44,7 @@ public struct AvatarView: View {
     // MARK: - Public
 
     public var body: some View {
-        let url = ProcessInfo.processInfo.isRunningForPreviews
+        let url = ProcessInfo.isRunningForPreviews
             ? nil
             : URL(avatarFor: address)
 

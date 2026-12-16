@@ -30,7 +30,7 @@ public struct FaviconView: View {
 
     // MARK: - Properties
 
-    private let iconURL: URL?
+    private let url: URL?
 
     // MARK: - Lifecycle
 
@@ -41,14 +41,16 @@ public struct FaviconView: View {
     public init(
         url: URL?
     ) {
-        iconURL = ProcessInfo.processInfo.isRunningForPreviews
-            ? nil
-            : url.flatMap(Self.makeIconURL)
+        self.url = url
     }
 
     // MARK: - Public
 
     public var body: some View {
+        let iconURL = ProcessInfo.isRunningForPreviews
+            ? nil
+            : url.flatMap(Self.makeIconURL)
+
         AsyncImage(
             url: iconURL,
             content: { image in
