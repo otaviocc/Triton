@@ -78,13 +78,12 @@ public final class PicsAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makePicsAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         PicsApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makePicsAppViewModel(),
+            listViewModel: viewModelFactory.makePicturesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 

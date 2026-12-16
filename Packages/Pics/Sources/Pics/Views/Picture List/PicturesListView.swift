@@ -22,6 +22,7 @@
 
 import DesignSystem
 import PicsPersistenceService
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 
@@ -29,17 +30,19 @@ struct PicturesListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: PicturesListViewModel
     @Query private var pictures: [SomePicture]
+
+    private let viewModel: PicturesListViewModel
 
     // MARK: - Lifecycle
 
     init(
+        address: SelectedAddress,
         viewModel: PicturesListViewModel
     ) {
         self.viewModel = viewModel
 
-        _pictures = .init(viewModel.fetchDescriptor())
+        _pictures = .init(.make(for: address))
     }
 
     // MARK: - Public
@@ -49,7 +52,10 @@ struct PicturesListView: View {
             if pictures.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.somePics)
             } else {
-                makePicturesView()
+                PicturesGrid(
+                    pictures: pictures,
+                    viewModel: viewModel
+                )
             }
         }
         .scrollContentBackground(.hidden)
@@ -57,40 +63,33 @@ struct PicturesListView: View {
             try? await viewModel.fetchPictures()
         }
     }
-
-    // MARK: - Private
-
-    private func makePicturesView() -> some View {
-        ScrollView {
-            LazyVGrid(columns: [
-                GridItem(.adaptive(minimum: 200))
-            ]) {
-                ForEach(pictures, id: \.id) { picture in
-                    PictureContainer(picture: picture)
-                }
-            }
-            .padding(8)
-        }
-    }
 }
 
-// MARK: - Private
+// MARK: - PicturesGrid
 
-private struct PictureContainer: View {
+private struct PicturesGrid: View {
 
     // MARK: - Properties
 
-    let picture: SomePicture
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    let pictures: [SomePicture]
+    let viewModel: PicturesListViewModel
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makePictureViewModel(
-            picture: picture
-        )
-
-        PictureView(viewModel: viewModel)
+        ScrollView {
+            LazyVGrid(columns: [
+                GridItem(.adaptive(minimum: 200))
+            ]) {
+                ForEach(pictures) { picture in
+                    PictureView(
+                        picture: picture,
+                        viewModel: viewModel
+                    )
+                }
+            }
+            .padding(8)
+        }
     }
 }
 
@@ -100,31 +99,23 @@ private struct PictureContainer: View {
 
     #Preview("With Content") {
         let repository = PicsRepositoryMother.makePicsRepository()
-        let environment = PicsEnvironmentMother.makePicsEnvironment()
 
         PicturesListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc",
+            viewModel: PicturesListViewModelMother.makePicturesListViewModel()
         )
         .frame(width: 500, height: 500)
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.picturesContainer.mainContext)
     }
 
     #Preview("Without Content") {
         let repository = PicsRepositoryMother.makePicsRepository(count: 0)
-        let environment = PicsEnvironmentMother.makePicsEnvironment()
 
         PicturesListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc",
+            viewModel: PicturesListViewModelMother.makePicturesListViewModel()
         )
         .frame(width: 500, height: 500)
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.picturesContainer.mainContext)
     }
 

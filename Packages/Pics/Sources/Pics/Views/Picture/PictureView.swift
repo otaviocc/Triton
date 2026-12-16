@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import PicsPersistenceService
 import Route
 import SwiftUI
 
@@ -28,72 +29,33 @@ struct PictureView: View {
 
     // MARK: - Properties
 
+    let picture: SomePicture
+    let viewModel: PicturesListViewModel
+
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
 
-    private var viewModel: PictureViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: PictureViewModel
-    ) {
-        self.viewModel = viewModel
-    }
-
     // MARK: - Public
 
     var body: some View {
-        makePictureView()
-            .onTapGesture(count: 2) {
-                openEditor()
-            }
-            .contextMenu {
-                makeContextualMenu()
-            }
-            .deleteConfirmation(isPresented: $showDeleteConfirmation) {
-                viewModel.delete()
-            }
+        PictureThumbnail(
+            url: picture.photoURL?.imagePreviewURL,
+            caption: picture.caption,
+            altText: picture.alt
+        )
+        .onTapGesture(count: 2) {
+            openEditor()
+        }
+        .contextMenu {
+            makeContextualMenu()
+        }
+        .deleteConfirmation(isPresented: $showDeleteConfirmation) {
+            viewModel.delete(picture)
+        }
     }
 
     // MARK: - Private
-
-    private func makePictureView() -> some View {
-        Color.clear
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                makeImageView()
-            }
-            .clipShape(.rect(cornerRadius: 8))
-            .contentShape(.rect(cornerRadius: 8))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityDescription)
-            .accessibilityAddTraits(.isImage)
-    }
-
-    private var accessibilityDescription: String {
-        [viewModel.altText, viewModel.title]
-            .compactMap(\.self)
-            .first { !$0.isEmpty } ?? "Picture"
-    }
-
-    private func makeImageView() -> some View {
-        AsyncImage(url: viewModel.photoURL?.imagePreviewURL) { phase in
-            switch phase {
-            case let .success(image):
-                image
-                    .resizable()
-                    .scaledToFill()
-            case .failure:
-                Image(systemName: "photo")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-            default:
-                ProgressView()
-            }
-        }
-    }
 
     @ViewBuilder
     private func makeContextualMenu() -> some View {
@@ -121,7 +83,7 @@ struct PictureView: View {
 
     private func makeCopyPhotoURLMenuItem() -> some View {
         Button {
-            viewModel.copyPhotoURLToClipboard()
+            viewModel.copyPhotoURLToClipboard(of: picture)
         } label: {
             Label("Copy Picture URL", systemImage: "link")
         }
@@ -129,7 +91,7 @@ struct PictureView: View {
 
     private func makeCopySomePicsURLMenuItem() -> some View {
         Button {
-            viewModel.copySomePicsURLToClipboard()
+            viewModel.copySomePicsURLToClipboard(of: picture)
         } label: {
             Label("Copy Some Pics URL", systemImage: "link")
         }
@@ -137,7 +99,7 @@ struct PictureView: View {
 
     private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownLinkToClipboard()
+            viewModel.copyMarkdownLinkToClipboard(of: picture)
         } label: {
             Label("Copy as Markdown Link", systemImage: "doc.text")
         }
@@ -145,7 +107,7 @@ struct PictureView: View {
 
     private func makeCopyMarkdownImageMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownImageToClipboard()
+            viewModel.copyMarkdownImageToClipboard(of: picture)
         } label: {
             Label("Copy as Markdown Image", systemImage: "photo")
         }
@@ -153,9 +115,9 @@ struct PictureView: View {
 
     @ViewBuilder
     private func makeOpenInBrowserMenuItem() -> some View {
-        if let somePicsURL = viewModel.somePicsURL {
+        if let pageURL = picture.pageURL {
             Button {
-                openURL(somePicsURL)
+                openURL(pageURL)
             } label: {
                 Label("Open in Browser", systemImage: "safari")
             }
@@ -164,8 +126,8 @@ struct PictureView: View {
 
     @ViewBuilder
     private func makeShareMenuItem() -> some View {
-        if let somePicsURL = viewModel.somePicsURL {
-            ShareLink(item: somePicsURL) {
+        if let pageURL = picture.pageURL {
+            ShareLink(item: pageURL) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
         }
@@ -176,7 +138,7 @@ struct PictureView: View {
             openWindow(
                 id: ComposeWindow.id,
                 value: ComposeStatus(
-                    message: viewModel.markdownLink ?? "",
+                    message: picture.markdownLink ?? "",
                     emoji: "📷"
                 )
             )
@@ -197,13 +159,60 @@ struct PictureView: View {
         openWindow(
             id: EditPictureWindow.id,
             value: EditPicture(
-                address: viewModel.address,
-                pictureID: viewModel.id,
-                caption: viewModel.title,
-                altText: viewModel.altText,
-                tags: viewModel.tags
+                address: picture.address,
+                pictureID: picture.id,
+                caption: picture.caption,
+                altText: picture.alt,
+                tags: picture.tags
             )
         )
+    }
+}
+
+// MARK: - PictureThumbnail
+
+private struct PictureThumbnail: View {
+
+    // MARK: - Properties
+
+    let url: URL?
+    let caption: String?
+    let altText: String?
+
+    // MARK: - Computed Properties
+
+    private var accessibilityDescription: String {
+        [altText, caption]
+            .compactMap(\.self)
+            .first { !$0.isEmpty } ?? "Picture"
+    }
+
+    // MARK: - Public
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case let .success(image):
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    case .failure:
+                        Image(systemName: "photo")
+                            .font(.largeTitle)
+                            .foregroundStyle(.secondary)
+                    default:
+                        ProgressView()
+                    }
+                }
+            }
+            .clipShape(.rect(cornerRadius: 8))
+            .contentShape(.rect(cornerRadius: 8))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityDescription)
+            .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -213,7 +222,8 @@ struct PictureView: View {
 
     #Preview() {
         PictureView(
-            viewModel: PictureViewModelMother.makePictureViewModel()
+            picture: SomePicture.makePicture(),
+            viewModel: PicturesListViewModelMother.makePicturesListViewModel()
         )
         .frame(width: 200, height: 200)
     }
