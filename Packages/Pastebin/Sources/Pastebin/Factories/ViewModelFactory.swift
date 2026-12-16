@@ -21,8 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import PastebinPersistenceService
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -52,16 +50,6 @@ final class ViewModelFactory: Sendable {
     @MainActor
     func makePastesListViewModel() -> PastesListViewModel {
         .init(
-            repository: container.resolve()
-        )
-    }
-
-    @MainActor
-    func makePasteViewModel(
-        paste: Paste
-    ) -> PasteViewModel {
-        .init(
-            paste: paste,
             repository: container.resolve(),
             clipboardService: container.resolve()
         )
@@ -90,18 +78,4 @@ final class ViewModelFactory: Sendable {
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

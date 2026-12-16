@@ -36,71 +36,73 @@ public struct PastebinApp: View {
 
     @AppStorage(PastesListSort.key) private var sort: PastesListSort = .titleAscending
     @State private var viewModel: PastebinAppViewModel
-    @Environment(\.openWindow) private var openWindow
+    @State private var listViewModel: PastesListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: PastebinAppViewModel
+        viewModel: PastebinAppViewModel,
+        listViewModel: PastesListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     public var body: some View {
-        makePastesView()
-            .toolbar {
-                makeToolbarContent()
+        Group {
+            switch viewModel.address {
+            case .notSet:
+                ContentUnavailableViewFactory.makeSignedOutFeature(.pastebin)
+            case let .address(current):
+                PastesListView(
+                    address: current,
+                    sort: sort,
+                    viewModel: listViewModel
+                )
             }
-            .focusedSceneValue(\.refreshAction, makeRefreshAction())
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                SelectionToolbarItem(
+                    options: PastesListSort.allCases,
+                    selection: $sort,
+                    itemLabel: { $0.localizedTitle },
+                    style: SortSelectionToolbarItemStyle(),
+                    helpText: "Sort pastes"
+                )
+            }
+
+            ToolbarItem(placement: .automatic) {
+                NewPasteButton(isDisabled: viewModel.disableAddButton)
+            }
+        }
+        .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
-
-    @ViewBuilder
-    private func makePastesView() -> some View {
-        switch viewModel.address {
-        case .notSet:
-            ContentUnavailableViewFactory.makeSignedOutFeature(.pastebin)
-        case let .address(current):
-            makePastesListView(address: current)
-        }
-    }
-
-    private func makePastesListView(
-        address: SelectedAddress
-    ) -> some View {
-        PastesListView(
-            address: address,
-            sort: sort
-        )
-    }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
         return FeatureRefreshAction(viewModel)
     }
+}
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            SelectionToolbarItem(
-                options: PastesListSort.allCases,
-                selection: $sort,
-                itemLabel: { $0.localizedTitle },
-                style: SortSelectionToolbarItemStyle(),
-                helpText: "Sort pastes"
-            )
-        }
+// MARK: - NewPasteButton
 
-        ToolbarItem(placement: .automatic) {
-            makeCreateNewPasteToolbarItem()
-        }
-    }
+private struct NewPasteButton: View {
 
-    private func makeCreateNewPasteToolbarItem() -> some View {
+    // MARK: - Properties
+
+    let isDisabled: Bool
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(id: CreatePasteWindow.id)
         } label: {
@@ -108,6 +110,6 @@ public struct PastebinApp: View {
         }
         .help("Create new paste")
         .keyboardShortcut("n", modifiers: .command)
-        .disabled(viewModel.disableAddButton)
+        .disabled(isDisabled)
     }
 }

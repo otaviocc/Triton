@@ -20,7 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import ClipboardService
 import Foundation
+import FoundationExtensions
+import PastebinPersistenceService
 import PastebinRepository
 
 @MainActor
@@ -29,18 +32,57 @@ final class PastesListViewModel {
     // MARK: - Properties
 
     private let repository: any PastebinRepositoryProtocol
+    private let clipboardService: ClipboardServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
-        repository: any PastebinRepositoryProtocol
+        repository: any PastebinRepositoryProtocol,
+        clipboardService: ClipboardServiceProtocol
     ) {
         self.repository = repository
+        self.clipboardService = clipboardService
     }
 
     // MARK: - Public
 
     func fetchPastes() async throws {
         try await repository.fetchPastes()
+    }
+
+    func copyURLToClipboard(
+        of paste: Paste
+    ) {
+        clipboardService.copy(paste.permanentURL.absoluteString)
+    }
+
+    func copyMarkdownLinkToClipboard(
+        of paste: Paste
+    ) {
+        let markdownLink = paste.permanentURL.markdownFormatted(
+            title: paste.title
+        )
+
+        clipboardService.copy(markdownLink)
+    }
+
+    func copyMarkdownCodeBlockToClipboard(
+        of paste: Paste
+    ) {
+        clipboardService.copy(paste.content.markdownFormattedCodeBlock())
+    }
+
+    func delete(
+        _ paste: Paste
+    ) {
+        let address = paste.address
+        let title = paste.title
+
+        Task { [repository] in
+            try? await repository.deletePaste(
+                address: address,
+                title: title
+            )
+        }
     }
 }

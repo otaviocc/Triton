@@ -31,27 +31,32 @@ struct PastesListView: View {
     // MARK: - Properties
 
     @Query private var pastes: [Paste]
-    @Environment(\.viewModelFactory) private var viewModelFactory
+
+    private let viewModel: PastesListViewModel
 
     // MARK: - Lifecycle
 
     init(
         address: SelectedAddress,
-        sort: PastesListSort
+        sort: PastesListSort,
+        viewModel: PastesListViewModel
     ) {
+        self.viewModel = viewModel
+
         _pastes = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makePastesListViewModel()
-
         Group {
             if pastes.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.pastebin)
             } else {
-                makeListView()
+                PastesList(
+                    pastes: pastes,
+                    viewModel: viewModel
+                )
             }
         }
         .scrollContentBackground(.hidden)
@@ -59,38 +64,31 @@ struct PastesListView: View {
             try? await viewModel.fetchPastes()
         }
     }
-
-    // MARK: - Private
-
-    private func makeListView() -> some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(pastes, id: \.id) { paste in
-                    PasteContainer(paste: paste)
-                }
-            }
-            .padding(8)
-        }
-    }
 }
 
-// MARK: - Private
+// MARK: - PastesList
 
-private struct PasteContainer: View {
+private struct PastesList: View {
 
     // MARK: - Properties
 
-    let paste: Paste
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    let pastes: [Paste]
+    let viewModel: PastesListViewModel
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makePasteViewModel(
-            paste: paste
-        )
-
-        PasteView(viewModel: viewModel)
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(pastes) { paste in
+                    PasteView(
+                        paste: paste,
+                        viewModel: viewModel
+                    )
+                }
+            }
+            .padding(8)
+        }
     }
 }
 
@@ -100,26 +98,24 @@ private struct PasteContainer: View {
 
     #Preview("With Content") {
         let repository = PastebinRepositoryMother.makePastebinRepository()
-        let environment = PastebinEnvironmentMother.makePastebinEnvironment()
 
         PastesListView(
             address: "otaviocc",
-            sort: .titleAscending
+            sort: .titleAscending,
+            viewModel: PastesListViewModelMother.makePastesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.pastebinContainer)
         .frame(width: 420)
     }
 
     #Preview("Without Content") {
         let repository = PastebinRepositoryMother.makePastebinRepository(count: 0)
-        let environment = PastebinEnvironmentMother.makePastebinEnvironment()
 
         PastesListView(
             address: "otaviocc",
-            sort: .titleAscending
+            sort: .titleAscending,
+            viewModel: PastesListViewModelMother.makePastesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.pastebinContainer)
         .frame(width: 420)
     }

@@ -77,13 +77,12 @@ public final class PastebinAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makePastebinAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         PastebinApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makePastebinAppViewModel(),
+            listViewModel: viewModelFactory.makePastesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 
