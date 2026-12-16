@@ -22,7 +22,6 @@
 
 import AuthSessionServiceInterface
 import Observation
-import SwiftUI
 
 @MainActor
 @Observable

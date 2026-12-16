@@ -38,18 +38,16 @@ enum SidebarItem: CaseIterable {
 
     // MARK: - Public
 
-    static var features: [SidebarItem] {
-        [
-            statuslog,
-            purls,
-            webpage,
-            nowPage,
-            weblog,
-            somePics,
-            pastebin,
-            wordwrap
-        ]
-    }
+    static let features: [SidebarItem] = [
+        .statuslog,
+        .purls,
+        .webpage,
+        .nowPage,
+        .weblog,
+        .somePics,
+        .pastebin,
+        .wordwrap
+    ]
 
     static func management(
         isLoggedIn: Bool

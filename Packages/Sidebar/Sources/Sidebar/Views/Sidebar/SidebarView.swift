@@ -46,35 +46,31 @@ struct SidebarView: View {
 
     var body: some View {
         List(selection: selection) {
-            makeFeaturesSectionView()
-            makeManagementSectionView()
+            SidebarSection(items: SidebarItem.features)
+
+            SidebarSection(
+                items: SidebarItem.management(
+                    isLoggedIn: viewModel.showLogoutButton
+                )
+            )
         }
         #if !os(macOS)
         .navigationTitle("Triton")
         #endif
     }
+}
 
-    // MARK: - Private
+// MARK: - SidebarSection
 
-    @ViewBuilder
-    private func makeFeaturesSectionView() -> some View {
-        let items = SidebarItem.features
+private struct SidebarSection: View {
 
-        Section {
-            ForEach(items, id: \.self) { item in
-                NavigationLink(value: item.destination) {
-                    Label(item.label, systemImage: item.systemImageName)
-                }
-            }
-        }
-    }
+    // MARK: - Properties
 
-    @ViewBuilder
-    private func makeManagementSectionView() -> some View {
-        let items = SidebarItem.management(
-            isLoggedIn: viewModel.showLogoutButton
-        )
+    let items: [SidebarItem]
 
+    // MARK: - Public
+
+    var body: some View {
         Section {
             ForEach(items, id: \.self) { item in
                 NavigationLink(value: item.destination) {
