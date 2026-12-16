@@ -31,19 +31,20 @@ final class EditPasteViewModel {
     // MARK: - Properties
 
     var title: String
-    var content: String
+    var content: String {
+        didSet { updateSubmitDisabled() }
+    }
+
     var isListed: Bool
     var shouldDismiss = false
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let address: String
     private let repository: any PastebinRepositoryProtocol
-
-    // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     // MARK: - Lifecycle
 
@@ -59,6 +60,8 @@ final class EditPasteViewModel {
         self.content = content
         self.isListed = isListed
         self.repository = repository
+
+        updateSubmitDisabled()
     }
 
     // MARK: - Public
@@ -81,5 +84,11 @@ final class EditPasteViewModel {
                 // Error handled by defer
             }
         }
+    }
+
+    // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || content.allSatisfy(\.isWhitespace)
     }
 }

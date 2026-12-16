@@ -29,7 +29,8 @@
         @MainActor
         static func makePastesListViewModel() -> PastesListViewModel {
             .init(
-                repository: PastebinRepositoryMother.makePastebinRepository()
+                repository: PastebinRepositoryMother.makePastebinRepository(),
+                clipboardService: ClipboardServiceMother.makeClipboardService()
             )
         }
     }

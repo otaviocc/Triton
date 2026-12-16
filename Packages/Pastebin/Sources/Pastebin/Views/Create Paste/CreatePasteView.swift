@@ -42,29 +42,6 @@ struct CreatePasteView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
-            .composerOptionsBar {
-                Toggle(isOn: $viewModel.isListed) {
-                    Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
-                }
-                .tint(.omg3)
-                .help("Make paste publicly visible in directory")
-            }
-            .disabled(viewModel.isSubmitting)
-            .toolbar(id: "pastebin.create") {
-                makeToolbarContent()
-            }
-            .navigationTitle("")
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-    }
-
-    // MARK: - Private
-
-    private func makeEditorView() -> some View {
         VStack(spacing: 0) {
             ComposerRow("Filename") {
                 TextField("Filename", text: $viewModel.title, prompt: Text(verbatim: "paste.txt"))
@@ -82,41 +59,64 @@ struct CreatePasteView: View {
                 .font(.body.monospaced())
                 .focused($isEditorFocused)
         }
-    }
+        .composerOptionsBar {
+            Toggle(isOn: $viewModel.isListed) {
+                Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
+            }
+            .tint(.omg3)
+            .help("Make paste publicly visible in directory")
+        }
+        .disabled(viewModel.isSubmitting)
+        .toolbar(id: "pastebin.create") {
+            if viewModel.isSubmitting {
+                ToolbarItem(
+                    id: "pastebin.create.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            }
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
+            if viewModel.showAddressesPicker {
+                ToolbarItem(
+                    id: "pastebin.create.address",
+                    placement: .automatic
+                ) {
+                    AddressPickerToolbarItem(
+                        addresses: viewModel.addresses,
+                        selection: $viewModel.selectedAddress,
+                        helpText: "Select address for paste"
+                    )
+                }
+            }
+
             ToolbarItem(
-                id: "pastebin.create.progress",
+                id: "pastebin.create.submit",
                 placement: .automatic
             ) {
-                ProgressToolbarItem()
+                CreatePasteButton(viewModel: viewModel)
             }
         }
-
-        if viewModel.showAddressesPicker {
-            ToolbarItem(
-                id: "pastebin.create.address",
-                placement: .automatic
-            ) {
-                AddressPickerToolbarItem(
-                    addresses: viewModel.addresses,
-                    selection: $viewModel.selectedAddress,
-                    helpText: "Select address for paste"
-                )
+        .navigationTitle("")
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
             }
-        }
-
-        ToolbarItem(
-            id: "pastebin.create.submit",
-            placement: .automatic
-        ) {
-            makeCreatePasteToolbarItem()
         }
     }
+}
 
-    private func makeCreatePasteToolbarItem() -> some View {
+// MARK: - CreatePasteButton
+
+private struct CreatePasteButton: View {
+
+    // MARK: - Properties
+
+    let viewModel: CreatePasteViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.postPaste()
         } label: {

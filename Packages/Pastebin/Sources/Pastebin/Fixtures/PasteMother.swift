@@ -31,6 +31,22 @@
         // MARK: - Public
 
         static func makePaste(
+            listed: Bool = true
+        ) -> Paste {
+            Paste(
+                title: "hello.swift",
+                content: """
+                func hello() -> String {
+                    "Hello"
+                }
+                """,
+                timestamp: 123_123_123,
+                address: "otaviocc",
+                listed: listed
+            )
+        }
+
+        static func makePaste(
             count: Int,
             in container: ModelContainer
         ) {

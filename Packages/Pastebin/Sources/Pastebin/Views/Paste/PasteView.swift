@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import PastebinPersistenceService
 import Route
 import SwiftUI
 
@@ -28,26 +29,23 @@ struct PasteView: View {
 
     // MARK: - Properties
 
+    let paste: Paste
+    let viewModel: PastesListViewModel
+
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private let viewModel: PasteViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: PasteViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            makeHeaderView()
-            makeContentView()
+            PasteHeader(
+                title: paste.title,
+                isListed: paste.listed
+            )
+
+            PasteContent(content: paste.content)
         }
         .frame(
             maxWidth: .infinity,
@@ -62,40 +60,18 @@ struct PasteView: View {
             makeContextualMenu()
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
-            viewModel.delete()
+            viewModel.delete(paste)
         }
     }
 
     // MARK: - Private
-
-    private func makeHeaderView() -> some View {
-        HStack(alignment: .center) {
-            Text(viewModel.title)
-                .textCase(.uppercase)
-            if !viewModel.isPublic {
-                Image(systemName: "eye.slash")
-                    .help("Unlisted")
-                    .accessibilityLabel("Unlisted")
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    private func makeContentView() -> some View {
-        Text(viewModel.content)
-            .monospaced()
-            .truncationMode(.tail)
-            .lineLimit(5)
-            .foregroundStyle(.primary)
-    }
 
     @ViewBuilder
     private func makeContextualMenu() -> some View {
         makeEditPasteMenuItem()
         Divider()
 
-        if viewModel.isPublic {
+        if paste.listed {
             makeCopyPasteURLMenuItem()
             makeCopyMarkdownLinkMenuItem()
             makeCopyMarkdownCodeBlockMenuItem()
@@ -119,7 +95,7 @@ struct PasteView: View {
 
     private func makeCopyPasteURLMenuItem() -> some View {
         Button {
-            viewModel.copyPasteURLToClipboard()
+            viewModel.copyURLToClipboard(of: paste)
         } label: {
             Label("Copy Paste URL", systemImage: "link")
         }
@@ -127,7 +103,7 @@ struct PasteView: View {
 
     private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownLinkToClipboard()
+            viewModel.copyMarkdownLinkToClipboard(of: paste)
         } label: {
             Label("Copy as Markdown Link", systemImage: "doc.text")
         }
@@ -135,7 +111,7 @@ struct PasteView: View {
 
     private func makeCopyMarkdownCodeBlockMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownCodeBlockToClipboard()
+            viewModel.copyMarkdownCodeBlockToClipboard(of: paste)
         } label: {
             Label("Copy as Markdown Code Block", systemImage: "apple.terminal")
         }
@@ -143,22 +119,22 @@ struct PasteView: View {
 
     private func makeOpenInBrowserMenuItem() -> some View {
         Button {
-            openURL(viewModel.permanentURL)
+            openURL(paste.permanentURL)
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
     }
 
     private func makeShareMenuItem() -> some View {
-        ShareLink(item: viewModel.permanentURL) {
+        ShareLink(item: paste.permanentURL) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
     }
 
     @ViewBuilder
     private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = viewModel.permanentURL.absoluteString
-        let message = "Check out this: [\(viewModel.title)](\(url))"
+        let url = paste.permanentURL.absoluteString
+        let message = "Check out this: [\(paste.title)](\(url))"
 
         Button {
             openWindow(
@@ -184,12 +160,57 @@ struct PasteView: View {
         openWindow(
             id: EditPasteWindow.id,
             value: EditPaste(
-                address: viewModel.address,
-                title: viewModel.title,
-                content: viewModel.content,
-                isListed: viewModel.listed
+                address: paste.address,
+                title: paste.title,
+                content: paste.content,
+                isListed: paste.listed
             )
         )
+    }
+}
+
+// MARK: - PasteHeader
+
+private struct PasteHeader: View {
+
+    // MARK: - Properties
+
+    let title: String
+    let isListed: Bool
+
+    // MARK: - Public
+
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(title)
+                .textCase(.uppercase)
+            if !isListed {
+                Image(systemName: "eye.slash")
+                    .help("Unlisted")
+                    .accessibilityLabel("Unlisted")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
+// MARK: - PasteContent
+
+private struct PasteContent: View {
+
+    // MARK: - Properties
+
+    let content: String
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(content)
+            .monospaced()
+            .truncationMode(.tail)
+            .lineLimit(5)
+            .foregroundStyle(.primary)
     }
 }
 
@@ -199,16 +220,16 @@ struct PasteView: View {
 
     #Preview("Listed") {
         PasteView(
-            viewModel: PasteViewModelMother.makePasteViewModel()
+            paste: Paste.makePaste(),
+            viewModel: PastesListViewModelMother.makePastesListViewModel()
         )
         .frame(width: 420)
     }
 
     #Preview("Unlisted") {
         PasteView(
-            viewModel: PasteViewModelMother.makePasteViewModel(
-                listed: false
-            )
+            paste: Paste.makePaste(listed: false),
+            viewModel: PastesListViewModelMother.makePastesListViewModel()
         )
         .frame(width: 420)
     }

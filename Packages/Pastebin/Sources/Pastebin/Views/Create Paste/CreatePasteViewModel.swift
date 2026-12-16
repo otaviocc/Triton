@@ -31,13 +31,23 @@ final class CreatePasteViewModel {
 
     // MARK: - Properties
 
-    var content = ""
-    var title = ""
+    var content = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
+    var title = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     var selectedAddress = ""
     var isListed = false
     var shouldDismiss = false
     private(set) var addresses: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let repository: any PastebinRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -45,12 +55,6 @@ final class CreatePasteViewModel {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedTitle.isEmpty || trimmedContent.isEmpty || isSubmitting
-    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -118,6 +122,12 @@ final class CreatePasteViewModel {
                 }
             }
         }
+    }
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting
+            || title.allSatisfy(\.isWhitespace)
+            || content.allSatisfy(\.isWhitespace)
     }
 
     private func handleMissingAddresses() {

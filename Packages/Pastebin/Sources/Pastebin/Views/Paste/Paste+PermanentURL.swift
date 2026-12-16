@@ -20,27 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-#if DEBUG
+import Foundation
+import FoundationExtensions
+import PastebinPersistenceService
 
-    enum PasteViewModelMother {
+extension Paste {
 
-        @MainActor
-        static func makePasteViewModel(
-            listed: Bool = true
-        ) -> PasteViewModel {
-            .init(
-                title: "hello.swift",
-                content: """
-                func hello() -> String {
-                    "Hello"
-                }
-                """,
-                listed: listed,
-                address: "otaviocc",
-                repository: PastebinRepositoryMother.makePastebinRepository(),
-                clipboardService: ClipboardServiceMother.makeClipboardService()
-            )
-        }
+    var permanentURL: URL {
+        URL(pasteTitle: title, for: address)
     }
-
-#endif
+}

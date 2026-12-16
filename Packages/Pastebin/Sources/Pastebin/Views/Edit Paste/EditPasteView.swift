@@ -41,7 +41,9 @@ struct EditPasteView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
+        ComposerTextEditor("Paste content", text: $viewModel.content)
+            .font(.body.monospaced())
+            .disabled(viewModel.isSubmitting)
             .composerOptionsBar {
                 Toggle(isOn: $viewModel.isListed) {
                     Label("Listed", systemImage: viewModel.isListed ? "eye" : "eye.slash")
@@ -50,7 +52,21 @@ struct EditPasteView: View {
                 .help("Make paste publicly visible")
             }
             .toolbar(id: "pastebin.edit") {
-                makeToolbarContent()
+                if viewModel.isSubmitting {
+                    ToolbarItem(
+                        id: "pastebin.edit.progress",
+                        placement: .automatic
+                    ) {
+                        ProgressToolbarItem()
+                    }
+                }
+
+                ToolbarItem(
+                    id: "pastebin.edit.submit",
+                    placement: .automatic
+                ) {
+                    EditPasteSaveButton(viewModel: viewModel)
+                }
             }
             .navigationTitle(viewModel.title)
             .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -59,35 +75,19 @@ struct EditPasteView: View {
                 }
             }
     }
+}
 
-    // MARK: - Private
+// MARK: - EditPasteSaveButton
 
-    private func makeEditorView() -> some View {
-        ComposerTextEditor("Paste content", text: $viewModel.content)
-            .font(.body.monospaced())
-            .disabled(viewModel.isSubmitting)
-    }
+private struct EditPasteSaveButton: View {
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
-            ToolbarItem(
-                id: "pastebin.edit.progress",
-                placement: .automatic
-            ) {
-                ProgressToolbarItem()
-            }
-        }
+    // MARK: - Properties
 
-        ToolbarItem(
-            id: "pastebin.edit.submit",
-            placement: .automatic
-        ) {
-            makePublishToolbarItem()
-        }
-    }
+    let viewModel: EditPasteViewModel
 
-    private func makePublishToolbarItem() -> some View {
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.publishPaste()
         } label: {
