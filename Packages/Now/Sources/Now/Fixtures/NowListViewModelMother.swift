@@ -29,7 +29,6 @@
         @MainActor
         static func makeNowListViewModel() -> NowListViewModel {
             .init(
-                address: "otaviocc",
                 repository: NowRepositoryMother.makeNowRepository()
             )
         }

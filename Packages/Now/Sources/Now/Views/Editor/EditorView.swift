@@ -41,7 +41,9 @@ struct EditorView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
+        ComposerTextEditor("Now page content", text: $viewModel.content)
+            .font(.body.monospaced())
+            .disabled(viewModel.isSubmitting)
             .composerOptionsBar {
                 Toggle(isOn: $viewModel.isListed) {
                     Label("Garden", systemImage: "leaf")
@@ -50,7 +52,21 @@ struct EditorView: View {
                 .help("Include in public garden listing")
             }
             .toolbar(id: "now.editor") {
-                makeToolbarContent()
+                if viewModel.isSubmitting {
+                    ToolbarItem(
+                        id: "now.editor.progress",
+                        placement: .automatic
+                    ) {
+                        ProgressToolbarItem()
+                    }
+                }
+
+                ToolbarItem(
+                    id: "now.editor.publish",
+                    placement: .automatic
+                ) {
+                    EditorPublishButton(viewModel: viewModel)
+                }
             }
             .navigationTitle(viewModel.viewTitle)
             .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -59,35 +75,19 @@ struct EditorView: View {
                 }
             }
     }
+}
 
-    // MARK: - Private
+// MARK: - EditorPublishButton
 
-    private func makeEditorView() -> some View {
-        ComposerTextEditor("Now page content", text: $viewModel.content)
-            .font(.body.monospaced())
-            .disabled(viewModel.isSubmitting)
-    }
+private struct EditorPublishButton: View {
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
-            ToolbarItem(
-                id: "now.editor.progress",
-                placement: .automatic
-            ) {
-                ProgressToolbarItem()
-            }
-        }
+    // MARK: - Properties
 
-        ToolbarItem(
-            id: "now.editor.publish",
-            placement: .automatic
-        ) {
-            makePublishToolbarItem()
-        }
-    }
+    let viewModel: EditorViewModel
 
-    private func makePublishToolbarItem() -> some View {
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.publishNowPage()
         } label: {
