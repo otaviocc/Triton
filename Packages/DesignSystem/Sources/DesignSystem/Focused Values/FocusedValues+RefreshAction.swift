@@ -28,25 +28,32 @@ public extension FocusedValues {
     @Entry var refreshAction: FeatureRefreshAction?
 }
 
+/// A type whose content the Refresh command can reload.
+@MainActor
+public protocol FeatureRefreshing: AnyObject {
+
+    func refresh()
+}
+
 /// An action that refreshes a feature's content.
 public struct FeatureRefreshAction {
 
     // MARK: - Properties
 
-    private let action: @MainActor () -> Void
+    private let target: any FeatureRefreshing
 
     // MARK: - Lifecycle
 
     public init(
-        _ action: @escaping @MainActor () -> Void
+        _ target: any FeatureRefreshing
     ) {
-        self.action = action
+        self.target = target
     }
 
     // MARK: - Public
 
     @MainActor
     public func callAsFunction() {
-        action()
+        target.refresh()
     }
 }
