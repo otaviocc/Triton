@@ -31,27 +31,32 @@ struct PURLsListView: View {
     // MARK: - Properties
 
     @Query private var purls: [PURL]
-    @Environment(\.viewModelFactory) private var viewModelFactory
+
+    private let viewModel: PURLsListViewModel
 
     // MARK: - Lifecycle
 
     init(
         address: SelectedAddress,
-        sort: PURLsListSort
+        sort: PURLsListSort,
+        viewModel: PURLsListViewModel
     ) {
+        self.viewModel = viewModel
+
         _purls = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makePURLsListViewModel()
-
         Group {
             if purls.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.purls)
             } else {
-                makeListView()
+                PURLsList(
+                    purls: purls,
+                    viewModel: viewModel
+                )
             }
         }
         .scrollContentBackground(.hidden)
@@ -59,38 +64,31 @@ struct PURLsListView: View {
             try? await viewModel.fetchPURLs()
         }
     }
-
-    // MARK: - Private
-
-    private func makeListView() -> some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(purls, id: \.id) { purl in
-                    PURLContainer(purl: purl)
-                }
-            }
-            .padding(8)
-        }
-    }
 }
 
-// MARK: - Private
+// MARK: - PURLsList
 
-private struct PURLContainer: View {
+private struct PURLsList: View {
 
     // MARK: - Properties
 
-    let purl: PURL
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    let purls: [PURL]
+    let viewModel: PURLsListViewModel
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makePURLViewModel(
-            purl: purl
-        )
-
-        PURLView(viewModel: viewModel)
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(purls) { purl in
+                    PURLView(
+                        purl: purl,
+                        viewModel: viewModel
+                    )
+                }
+            }
+            .padding(8)
+        }
     }
 }
 
@@ -100,26 +98,24 @@ private struct PURLContainer: View {
 
     #Preview("With Content") {
         let repository = PURLsRepositoryMother.makePURLsRepository()
-        let environment = PURLsEnvironmentMother.makePURLsEnvironment()
 
         PURLsListView(
             address: "otaviocc",
-            sort: .nameAscending
+            sort: .nameAscending,
+            viewModel: PURLsListViewModelMother.makePURLsListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.purlsContainer.mainContext)
         .frame(width: 420)
     }
 
     #Preview("Without Content") {
         let repository = PURLsRepositoryMother.makePURLsRepository(count: 0)
-        let environment = PURLsEnvironmentMother.makePURLsEnvironment()
 
         PURLsListView(
             address: "otaviocc",
-            sort: .nameAscending
+            sort: .nameAscending,
+            viewModel: PURLsListViewModelMother.makePURLsListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.purlsContainer.mainContext)
         .frame(width: 420)
     }

@@ -36,71 +36,73 @@ public struct PURLsApp: View {
 
     @AppStorage(PURLsListSort.key) private var sort: PURLsListSort = .nameAscending
     @State private var viewModel: PURLsAppViewModel
-    @Environment(\.openWindow) private var openWindow
+    @State private var listViewModel: PURLsListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: PURLsAppViewModel
+        viewModel: PURLsAppViewModel,
+        listViewModel: PURLsListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     public var body: some View {
-        makePURLsView()
-            .toolbar {
-                makeToolbarContent()
+        Group {
+            switch viewModel.address {
+            case .notSet:
+                ContentUnavailableViewFactory.makeSignedOutFeature(.purls)
+            case let .address(current):
+                PURLsListView(
+                    address: current,
+                    sort: sort,
+                    viewModel: listViewModel
+                )
             }
-            .focusedSceneValue(\.refreshAction, makeRefreshAction())
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                SelectionToolbarItem(
+                    options: PURLsListSort.allCases,
+                    selection: $sort,
+                    itemLabel: { $0.localizedTitle },
+                    style: SortSelectionToolbarItemStyle(),
+                    helpText: "Sort PURLs"
+                )
+            }
+
+            ToolbarItem(placement: .automatic) {
+                NewPURLButton(isDisabled: viewModel.disableAddButton)
+            }
+        }
+        .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
-
-    @ViewBuilder
-    private func makePURLsView() -> some View {
-        switch viewModel.address {
-        case .notSet:
-            ContentUnavailableViewFactory.makeSignedOutFeature(.purls)
-        case let .address(current):
-            makePURLsListView(address: current)
-        }
-    }
-
-    private func makePURLsListView(
-        address: SelectedAddress
-    ) -> some View {
-        PURLsListView(
-            address: address,
-            sort: sort
-        )
-    }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
         return FeatureRefreshAction(viewModel)
     }
+}
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            SelectionToolbarItem(
-                options: PURLsListSort.allCases,
-                selection: $sort,
-                itemLabel: { $0.localizedTitle },
-                style: SortSelectionToolbarItemStyle(),
-                helpText: "Sort PURLs"
-            )
-        }
+// MARK: - NewPURLButton
 
-        ToolbarItem(placement: .automatic) {
-            makeCreateNewPURLToolbarItem()
-        }
-    }
+private struct NewPURLButton: View {
 
-    private func makeCreateNewPURLToolbarItem() -> some View {
+    // MARK: - Properties
+
+    let isDisabled: Bool
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(id: AddPURLWindow.id)
         } label: {
@@ -108,6 +110,6 @@ public struct PURLsApp: View {
         }
         .help("Create new PURL")
         .keyboardShortcut("n", modifiers: .command)
-        .disabled(viewModel.disableAddButton)
+        .disabled(isDisabled)
     }
 }

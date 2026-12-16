@@ -31,6 +31,14 @@
 
         // MARK: - Public
 
+        static func makePURL() -> PURL {
+            PURL(
+                name: "omglol",
+                url: URL(string: "https://home.omg.lol/referred-by/otaviocc")!,
+                address: "otaviocc"
+            )
+        }
+
         static func makePURL(
             count: Int,
             in container: ModelContainer

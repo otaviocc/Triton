@@ -42,13 +42,54 @@ struct AddPURLView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            makePURLNameView()
+            ComposerRow("Name") {
+                TextField("Name", text: $viewModel.name, prompt: Text(verbatim: "omg"))
+                    .textFieldStyle(.plain)
+                    .lineLimit(1)
+                    .font(.body.monospaced())
+                    .help("Short name for permanent URL")
+            }
+
             Divider()
-            makePURLView()
+
+            ComposerRow("URL") {
+                TextField("URL", text: $viewModel.urlString, prompt: Text(verbatim: "https://omg.lol"))
+                    .textFieldStyle(.plain)
+                    .lineLimit(1)
+                    .font(.body.monospaced())
+                    .help("Destination URL for redirection")
+            }
         }
         .disabled(viewModel.isSubmitting)
         .toolbar(id: "purls.add") {
-            makeToolbarContent()
+            if viewModel.isSubmitting {
+                ToolbarItem(
+                    id: "purls.add.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            }
+
+            if viewModel.showAddressesPicker {
+                ToolbarItem(
+                    id: "purls.add.address",
+                    placement: .automatic
+                ) {
+                    AddressPickerToolbarItem(
+                        addresses: viewModel.addresses,
+                        selection: $viewModel.selectedAddress,
+                        helpText: "Select address for PURL"
+                    )
+                }
+            }
+
+            ToolbarItem(
+                id: "purls.add.submit",
+                placement: .automatic
+            ) {
+                CreatePURLButton(viewModel: viewModel)
+            }
         }
         .navigationTitle("")
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -57,62 +98,19 @@ struct AddPURLView: View {
             }
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - CreatePURLButton
 
-    private func makePURLNameView() -> some View {
-        ComposerRow("Name") {
-            TextField("Name", text: $viewModel.name, prompt: Text(verbatim: "omg"))
-                .textFieldStyle(.plain)
-                .lineLimit(1)
-                .font(.body.monospaced())
-                .help("Short name for permanent URL")
-        }
-    }
+private struct CreatePURLButton: View {
 
-    private func makePURLView() -> some View {
-        ComposerRow("URL") {
-            TextField("URL", text: $viewModel.urlString, prompt: Text(verbatim: "https://omg.lol"))
-                .textFieldStyle(.plain)
-                .lineLimit(1)
-                .font(.body.monospaced())
-                .help("Destination URL for redirection")
-        }
-    }
+    // MARK: - Properties
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
-            ToolbarItem(
-                id: "purls.add.progress",
-                placement: .automatic
-            ) {
-                ProgressToolbarItem()
-            }
-        }
+    let viewModel: AddPURLViewModel
 
-        if viewModel.showAddressesPicker {
-            ToolbarItem(
-                id: "purls.add.address",
-                placement: .automatic
-            ) {
-                AddressPickerToolbarItem(
-                    addresses: viewModel.addresses,
-                    selection: $viewModel.selectedAddress,
-                    helpText: "Select address for PURL"
-                )
-            }
-        }
+    // MARK: - Public
 
-        ToolbarItem(
-            id: "purls.add.submit",
-            placement: .automatic
-        ) {
-            makeCreatePURLToolbarItem()
-        }
-    }
-
-    private func makeCreatePURLToolbarItem() -> some View {
+    var body: some View {
         Button {
             viewModel.addPURL()
         } label: {

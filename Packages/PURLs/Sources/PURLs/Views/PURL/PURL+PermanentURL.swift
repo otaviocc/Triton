@@ -20,23 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-#if DEBUG
+import Foundation
+import FoundationExtensions
+import PURLsPersistenceService
 
-    import Foundation
+extension PURL {
 
-    enum PURLViewModelMother {
-
-        @MainActor
-        static func makePURLViewModel() -> PURLViewModel {
-            .init(
-                title: "omglol",
-                originalURL: URL(string: "https://home.omg.lol/referred-by/otaviocc")!,
-                permanentURL: URL(string: "https://url.otavio.lol/omglol")!,
-                address: "alice",
-                repository: PURLsRepositoryMother.makePURLsRepository(),
-                clipboardService: ClipboardServiceMother.makeClipboardService()
-            )
-        }
+    var permanentURL: URL {
+        URL(purlName: name, for: address)
     }
-
-#endif
+}
