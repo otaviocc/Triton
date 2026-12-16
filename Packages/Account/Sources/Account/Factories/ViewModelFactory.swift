@@ -22,7 +22,6 @@
 
 import MicroContainer
 import SessionServiceInterface
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -48,26 +47,9 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeAccountDetailsViewModel(
-        currentAccount: CurrentAccount
-    ) -> AccountDetailsViewModel {
+    func makeAccountDetailsViewModel() -> AccountDetailsViewModel {
         .init(
-            currentAccount: currentAccount,
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }
