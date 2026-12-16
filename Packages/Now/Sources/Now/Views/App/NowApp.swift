@@ -37,9 +37,6 @@ struct NowApp: View {
     // MARK: - Properties
 
     @State private var viewModel: NowAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Lifecycle
 
@@ -56,43 +53,51 @@ struct NowApp: View {
         case .notSet:
             ContentUnavailableViewFactory.makeSignedOutFeature(.nowPage)
         case let .address(current):
-            makePageListView(
-                address: current
-            )
+            NowListView(address: current)
+                .toolbar {
+                    ToolbarItem(placement: .automatic) {
+                        NowGardenButton()
+                    }
+
+                    #if os(macOS)
+                        if #available(macOS 26.0, *) {
+                            ToolbarSpacer(.fixed)
+                        }
+                    #endif
+
+                    ToolbarItem(placement: .automatic) {
+                        ControlGroup {
+                            NowOpenPageButton(address: current)
+                            NowShareButton(address: current)
+                        } label: {
+                            Label("Now Page Actions", systemImage: "clock")
+                        }
+                    }
+                }
+                .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
     // MARK: - Private
 
-    private func makePageListView(
-        address: SelectedAddress
-    ) -> some View {
-        NowListView(
-            viewModel: viewModelFactory
-                .makeNowListViewModel(
-                    address: address
-                )
-        )
-        .toolbar {
-            makeToolbarContent(
-                address: address
-            )
-        }
-        .focusedSceneValue(\.refreshAction, makeRefreshAction())
-    }
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
 
-    private func makeShareToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
-        Button {
-            openComposeWindow(address: address)
-        } label: {
-            Label("Share", systemImage: "message")
-        }
-        .help("Share now page")
+        return FeatureRefreshAction(viewModel)
     }
+}
 
-    private func makeGardenToolbarItem() -> some View {
+// MARK: - NowGardenButton
+
+private struct NowGardenButton: View {
+
+    // MARK: - Properties
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openURL(.nowGardenURL)
         } label: {
@@ -100,10 +105,21 @@ struct NowApp: View {
         }
         .help("Open garden")
     }
+}
 
-    private func makeOpenNowPageToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
+// MARK: - NowOpenPageButton
+
+private struct NowOpenPageButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openURL(URL(nowPageFor: address))
         } label: {
@@ -111,53 +127,34 @@ struct NowApp: View {
         }
         .help("Open now page")
     }
+}
 
-    private func makeRefreshAction() -> FeatureRefreshAction? {
-        guard !viewModel.isLoading else { return nil }
+// MARK: - NowShareButton
 
-        return FeatureRefreshAction(viewModel)
-    }
+private struct NowShareButton: View {
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent(
-        address: SelectedAddress
-    ) -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            makeGardenToolbarItem()
-        }
+    // MARK: - Properties
 
-        #if os(macOS)
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
-            }
-        #endif
+    let address: SelectedAddress
 
-        ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                makeOpenNowPageToolbarItem(
-                    address: address
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
+        Button {
+            let url = URL(nowPageFor: address).absoluteString
+
+            openWindow(
+                id: ComposeWindow.id,
+                value: ComposeStatus(
+                    message: "Check out my [/now page](\(url))",
+                    emoji: "🕐"
                 )
-                makeShareToolbarItem(
-                    address: address
-                )
-            } label: {
-                Label("Now Page Actions", systemImage: "clock")
-            }
-        }
-    }
-
-    private func openComposeWindow(
-        address: SelectedAddress
-    ) {
-        let url = URL(nowPageFor: address).absoluteString
-        let message = "Check out my [/now page](\(url))"
-
-        openWindow(
-            id: ComposeWindow.id,
-            value: ComposeStatus(
-                message: message,
-                emoji: "🕐"
             )
-        )
+        } label: {
+            Label("Share", systemImage: "message")
+        }
+        .help("Share now page")
     }
 }

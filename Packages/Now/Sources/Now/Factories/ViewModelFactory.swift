@@ -21,8 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import NowPersistenceService
-import SessionServiceInterface
 import SwiftUI
 
 final class ViewModelFactory: Sendable {
@@ -51,25 +49,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeNowViewModel(
-        nowPage: Now,
-        isCurrent: Bool
-    ) -> NowViewModel {
+    func makeNowListViewModel() -> NowListViewModel {
         .init(
-            markdown: nowPage.markdown,
-            timestamp: nowPage.timestamp,
-            listed: nowPage.listed,
-            address: nowPage.address,
-            isCurrent: isCurrent
-        )
-    }
-
-    @MainActor
-    func makeNowListViewModel(
-        address: SelectedAddress
-    ) -> NowListViewModel {
-        .init(
-            address: address,
             repository: container.resolve()
         )
     }

@@ -22,6 +22,7 @@
 
 import DesignSystem
 import NowPersistenceService
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 
@@ -29,27 +30,27 @@ struct NowListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: NowListViewModel
     @Query private var nowPages: [Now]
+    @Environment(\.viewModelFactory) private var viewModelFactory
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: NowListViewModel
+        address: SelectedAddress
     ) {
-        self.viewModel = viewModel
-
-        _nowPages = .init(viewModel.fetchDescriptor())
+        _nowPages = .init(.make(for: address, limit: 3))
     }
 
     // MARK: - Public
 
     var body: some View {
+        let viewModel = viewModelFactory.makeNowListViewModel()
+
         Group {
             if nowPages.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.nowPage)
             } else {
-                makeListView()
+                NowPagesList(nowPages: nowPages)
             }
         }
         .scrollContentBackground(.hidden)
@@ -57,14 +58,23 @@ struct NowListView: View {
             try? await viewModel.fetchNowPage()
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - NowPagesList
 
-    private func makeListView() -> some View {
+private struct NowPagesList: View {
+
+    // MARK: - Properties
+
+    let nowPages: [Now]
+
+    // MARK: - Public
+
+    var body: some View {
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(nowPages, id: \.id) { nowPage in
-                    NowContainer(
+                ForEach(nowPages) { nowPage in
+                    NowView(
                         nowPage: nowPage,
                         isCurrent: nowPage == nowPages.first
                     )
@@ -72,28 +82,6 @@ struct NowListView: View {
             }
             .padding(8)
         }
-    }
-}
-
-// MARK: - Private
-
-private struct NowContainer: View {
-
-    // MARK: - Properties
-
-    let nowPage: Now
-    let isCurrent: Bool
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    // MARK: - Public
-
-    var body: some View {
-        let viewModel = viewModelFactory.makeNowViewModel(
-            nowPage: nowPage,
-            isCurrent: isCurrent
-        )
-
-        NowView(viewModel: viewModel)
     }
 }
 
@@ -106,10 +94,7 @@ private struct NowContainer: View {
         let environment = NowEnvironmentMother.makeNowEnvironment()
 
         NowListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc"
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.nowContainer)
@@ -120,10 +105,7 @@ private struct NowContainer: View {
         let environment = NowEnvironmentMother.makeNowEnvironment()
 
         NowListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc"
         )
         .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.nowContainer)

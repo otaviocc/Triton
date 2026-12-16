@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import NowPersistenceService
 import Route
 import SwiftUI
 
@@ -28,26 +29,22 @@ struct NowView: View {
 
     // MARK: - Properties
 
+    let nowPage: Now
+    let isCurrent: Bool
+
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private var viewModel: NowViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: NowViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         HStack {
-            Text(viewModel.publishedDate)
+            Text(
+                Date(timeIntervalSince1970: nowPage.timestamp),
+                format: Date.FormatStyle(date: .abbreviated, time: .shortened)
+            )
 
-            if viewModel.isCurrent {
+            if isCurrent {
                 Spacer()
                 Text("Published")
                     .textCase(.uppercase)
@@ -71,7 +68,7 @@ struct NowView: View {
     @ViewBuilder
     private func makeContextualMenu() -> some View {
         makeOpenEditorMenuItem()
-        if viewModel.isCurrent {
+        if isCurrent {
             makeOpenInBrowserMenuItem()
         }
     }
@@ -86,7 +83,7 @@ struct NowView: View {
 
     private func makeOpenInBrowserMenuItem() -> some View {
         Button {
-            openURL(URL(nowPageFor: viewModel.address))
+            openURL(URL(nowPageFor: nowPage.address))
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
@@ -96,9 +93,9 @@ struct NowView: View {
         openWindow(
             id: EditNowPageWindow.id,
             value: EditNowPage(
-                address: viewModel.address,
-                content: viewModel.markdown,
-                isListed: viewModel.listed
+                address: nowPage.address,
+                content: nowPage.markdown,
+                isListed: nowPage.listed
             )
         )
     }
@@ -110,7 +107,14 @@ struct NowView: View {
 
     #Preview {
         NowView(
-            viewModel: NowViewModelMother.makeNowViewModel()
+            nowPage: Now(
+                listed: true,
+                markdown: "Foo",
+                submitted: true,
+                timestamp: 12_312_312,
+                address: "otaviocc"
+            ),
+            isCurrent: true
         )
     }
 
