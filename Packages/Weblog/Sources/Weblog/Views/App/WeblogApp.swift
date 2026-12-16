@@ -134,7 +134,7 @@ struct WeblogApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchEntries() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

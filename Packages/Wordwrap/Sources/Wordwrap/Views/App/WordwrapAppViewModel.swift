@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import Observation
 import SessionServiceInterface
@@ -96,5 +97,14 @@ final class WordwrapAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension WordwrapAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchEntries()
     }
 }

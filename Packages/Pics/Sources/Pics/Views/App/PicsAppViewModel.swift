@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import Observation
 import PicsRepository
@@ -96,5 +97,14 @@ final class PicsAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension PicsAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchPictures()
     }
 }

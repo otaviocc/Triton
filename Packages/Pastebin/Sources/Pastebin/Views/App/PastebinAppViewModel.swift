@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import Observation
 import PastebinRepository
@@ -96,5 +97,14 @@ final class PastebinAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension PastebinAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchPastes()
     }
 }

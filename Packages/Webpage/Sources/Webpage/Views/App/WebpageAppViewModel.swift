@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import Observation
 import SessionServiceInterface
@@ -95,5 +96,14 @@ final class WebpageAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension WebpageAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchWebpage()
     }
 }

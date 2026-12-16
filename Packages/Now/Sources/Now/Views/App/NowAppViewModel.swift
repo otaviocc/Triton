@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import NowRepository
 import Observation
@@ -93,5 +94,14 @@ final class NowAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension NowAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchNow()
     }
 }

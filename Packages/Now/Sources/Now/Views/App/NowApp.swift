@@ -115,7 +115,7 @@ struct NowApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchNow() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

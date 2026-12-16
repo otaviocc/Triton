@@ -80,7 +80,7 @@ public struct PURLsApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchPURLs() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

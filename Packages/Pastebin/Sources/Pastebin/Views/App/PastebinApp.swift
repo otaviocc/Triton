@@ -80,7 +80,7 @@ public struct PastebinApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchPastes() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

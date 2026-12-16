@@ -109,7 +109,7 @@ struct PicsApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchPictures() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

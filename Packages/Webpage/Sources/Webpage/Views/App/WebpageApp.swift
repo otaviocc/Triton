@@ -102,7 +102,7 @@ struct WebpageApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchWebpage() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder

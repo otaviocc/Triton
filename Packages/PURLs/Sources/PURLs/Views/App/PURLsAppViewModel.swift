@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthSessionServiceInterface
+import DesignSystem
 import Foundation
 import Observation
 import PURLsRepository
@@ -96,5 +97,14 @@ final class PURLsAppViewModel {
                 }
             }
         }
+    }
+}
+
+// MARK: - FeatureRefreshing
+
+extension PURLsAppViewModel: FeatureRefreshing {
+
+    func refresh() {
+        fetchPURLs()
     }
 }

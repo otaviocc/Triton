@@ -82,7 +82,7 @@ public struct WordwrapApp: View {
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
-        return FeatureRefreshAction { viewModel.fetchEntries() }
+        return FeatureRefreshAction(viewModel)
     }
 
     @ToolbarContentBuilder
