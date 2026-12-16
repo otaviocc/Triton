@@ -22,7 +22,7 @@
 
 import SwiftUI
 
-struct Emoji: Decodable, Identifiable, CustomStringConvertible {
+struct Emoji: Decodable, Equatable, Identifiable, CustomStringConvertible {
 
     // MARK: - Properties
 

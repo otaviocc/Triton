@@ -81,7 +81,7 @@ public struct TagListView: View {
     // MARK: - Public
 
     public var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(tags, id: \.self) { tag in
                     TagView(title: tag, style: style) {
@@ -91,6 +91,7 @@ public struct TagListView: View {
                 }
             }
         }
+        .scrollIndicators(.hidden)
         .frame(maxHeight: 32)
     }
 }

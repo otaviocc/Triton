@@ -30,16 +30,8 @@ public struct EmojiPickerView: View {
 
     @State private var viewModel = EmojiPickerViewModel()
 
-    private var isPresented: Binding<Bool>
+    private let isPresented: Binding<Bool>
     private let binding: Binding<String>
-    private let columns = [
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible())
-    ]
 
     // MARK: - Lifecycle
 
@@ -61,29 +53,48 @@ public struct EmojiPickerView: View {
     public var body: some View {
         VStack {
             ScrollViewReader { proxy in
-                makeCategoriesView(proxy: proxy)
+                EmojiCategoryBar(proxy: proxy)
                     .disabled(viewModel.isSearching)
 
                 ScrollView {
                     if viewModel.isSearching {
-                        makeEmojiSearchResultsView()
+                        EmojiSearchResultsGrid(
+                            viewModel: viewModel,
+                            selection: binding,
+                            isPresented: isPresented
+                        )
                     } else {
-                        makeEmojiSectionsView()
+                        EmojiSectionsGrid(
+                            viewModel: viewModel,
+                            selection: binding,
+                            isPresented: isPresented
+                        )
                     }
                 }
 
-                makeSearchView()
+                TextField("Search", text: $viewModel.searchTerm)
+                    .search(searchTerm: $viewModel.searchTerm)
             }
         }
         .padding()
         .background()
+        .task {
+            await viewModel.loadEmojis()
+        }
     }
+}
 
-    // MARK: - Private
+// MARK: - EmojiCategoryBar
 
-    private func makeCategoriesView(
-        proxy: ScrollViewProxy
-    ) -> some View {
+private struct EmojiCategoryBar: View {
+
+    // MARK: - Properties
+
+    let proxy: ScrollViewProxy
+
+    // MARK: - Public
+
+    var body: some View {
         HStack(spacing: 12) {
             ForEach(Emoji.Category.allCases) { section in
                 Button {
@@ -100,24 +111,55 @@ public struct EmojiPickerView: View {
             }
         }
     }
+}
 
-    private func makeEmojiSectionsView() -> some View {
-        LazyVGrid(columns: columns, pinnedViews: .sectionHeaders) {
-            ForEach(Emoji.Category.allCases) { section in
-                makeEmojiSectionView(category: section)
+// MARK: - EmojiSectionsGrid
+
+private struct EmojiSectionsGrid: View {
+
+    // MARK: - Properties
+
+    let viewModel: EmojiPickerViewModel
+    let selection: Binding<String>
+    let isPresented: Binding<Bool>
+
+    // MARK: - Public
+
+    var body: some View {
+        EmojiGrid {
+            ForEach(Emoji.Category.allCases) { category in
+                EmojiSection(
+                    category: category,
+                    emojis: viewModel.emojisByCategory[category] ?? [],
+                    selection: selection,
+                    isPresented: isPresented
+                )
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func makeEmojiSectionView(
-        category: Emoji.Category
-    ) -> some View {
-        let emojis = viewModel.emojisByCategory[category] ?? []
+// MARK: - EmojiSection
 
+private struct EmojiSection: View {
+
+    // MARK: - Properties
+
+    let category: Emoji.Category
+    let emojis: [Emoji]
+    let selection: Binding<String>
+    let isPresented: Binding<Bool>
+
+    // MARK: - Public
+
+    var body: some View {
         Section {
-            ForEach(emojis, id: \.id) { emoji in
-                makeEmojiIcon(emoji: emoji)
+            ForEach(emojis) { emoji in
+                EmojiButton(
+                    emoji: emoji,
+                    selection: selection,
+                    isPresented: isPresented
+                )
             }
         } header: {
             HStack {
@@ -132,26 +174,71 @@ public struct EmojiPickerView: View {
             .background()
         }
     }
+}
 
-    private func makeEmojiSearchResultsView() -> some View {
-        LazyVGrid(columns: columns, pinnedViews: .sectionHeaders) {
-            ForEach(viewModel.filteredEmojis, id: \.id) { emoji in
-                makeEmojiIcon(emoji: emoji)
+// MARK: - EmojiSearchResultsGrid
+
+private struct EmojiSearchResultsGrid: View {
+
+    // MARK: - Properties
+
+    let viewModel: EmojiPickerViewModel
+    let selection: Binding<String>
+    let isPresented: Binding<Bool>
+
+    // MARK: - Public
+
+    var body: some View {
+        EmojiGrid {
+            ForEach(viewModel.filteredEmojis) { emoji in
+                EmojiButton(
+                    emoji: emoji,
+                    selection: selection,
+                    isPresented: isPresented
+                )
             }
         }
     }
+}
 
-    private func makeSearchView() -> some View {
-        TextField("Search", text: $viewModel.searchTerm)
-            .search(searchTerm: $viewModel.searchTerm)
+// MARK: - EmojiGrid
+
+private struct EmojiGrid<Content: View>: View {
+
+    // MARK: - Properties
+
+    @ViewBuilder let content: Content
+
+    private let columns = Array(
+        repeating: GridItem(.flexible()),
+        count: 6
+    )
+
+    // MARK: - Public
+
+    var body: some View {
+        LazyVGrid(columns: columns, pinnedViews: .sectionHeaders) {
+            content
+        }
     }
+}
 
-    private func makeEmojiIcon(
-        emoji: Emoji
-    ) -> some View {
+// MARK: - EmojiButton
+
+private struct EmojiButton: View {
+
+    // MARK: - Properties
+
+    let emoji: Emoji
+    let selection: Binding<String>
+    let isPresented: Binding<Bool>
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             withAnimation {
-                binding.wrappedValue = emoji.emoji
+                selection.wrappedValue = emoji.emoji
             }
             isPresented.wrappedValue = false
         } label: {

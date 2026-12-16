@@ -50,10 +50,10 @@ private struct TextFieldCardModifier: ViewModifier {
             .focusEffectDisabled()
             .scrollContentBackground(.hidden)
             .padding(12)
-            .overlay(
+            .overlay {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(.accentColor, lineWidth: 1)
                     .opacity(0.3)
-            )
+            }
     }
 }
