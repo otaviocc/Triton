@@ -21,8 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import PURLsPersistenceService
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -52,16 +50,6 @@ final class ViewModelFactory: Sendable {
     @MainActor
     func makePURLsListViewModel() -> PURLsListViewModel {
         .init(
-            repository: container.resolve()
-        )
-    }
-
-    @MainActor
-    func makePURLViewModel(
-        purl: PURL
-    ) -> PURLViewModel {
-        .init(
-            purl: purl,
             repository: container.resolve(),
             clipboardService: container.resolve()
         )
@@ -74,18 +62,4 @@ final class ViewModelFactory: Sendable {
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

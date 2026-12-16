@@ -77,13 +77,12 @@ public final class PURLsAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makePURLsAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         PURLsApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makePURLsAppViewModel(),
+            listViewModel: viewModelFactory.makePURLsListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 

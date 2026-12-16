@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import PURLsPersistenceService
 import Route
 import SwiftUI
 
@@ -28,31 +29,24 @@ struct PURLView: View {
 
     // MARK: - Properties
 
+    let purl: PURL
+    let viewModel: PURLsListViewModel
+
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private let viewModel: PURLViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: PURLViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            FaviconView(url: viewModel.originalURL)
+            FaviconView(url: purl.url)
 
-            VStack(alignment: .leading, spacing: 4) {
-                makeHeader()
-                makeOriginalURLView()
-                makePURLView()
-            }
+            PURLDetails(
+                name: purl.name,
+                originalURL: purl.url,
+                permanentURL: purl.permanentURL
+            )
         }
         .frame(
             maxWidth: .infinity,
@@ -64,32 +58,11 @@ struct PURLView: View {
             makeContextualMenu()
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
-            viewModel.delete()
+            viewModel.delete(purl)
         }
     }
 
     // MARK: - Private
-
-    private func makeHeader() -> some View {
-        Text(viewModel.title)
-            .textCase(.uppercase)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-
-    private func makeOriginalURLView() -> some View {
-        Text(viewModel.originalURL.absoluteString)
-            .font(.title2)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .foregroundStyle(.primary)
-    }
-
-    private func makePURLView() -> some View {
-        Text(viewModel.permanentURL.absoluteString)
-            .font(.subheadline)
-            .foregroundStyle(.accentColor)
-    }
 
     @ViewBuilder
     private func makeContextualMenu() -> some View {
@@ -105,7 +78,7 @@ struct PURLView: View {
 
     private func makeCopyPURLMenuItem() -> some View {
         Button {
-            viewModel.copyPURLToClipboard()
+            viewModel.copyPURLToClipboard(of: purl)
         } label: {
             Label("Copy PURL", systemImage: "link")
         }
@@ -113,21 +86,21 @@ struct PURLView: View {
 
     private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownToClipboard()
+            viewModel.copyMarkdownToClipboard(of: purl)
         } label: {
             Label("Copy as Markdown URL", systemImage: "link")
         }
     }
 
     private func makeShareMenuItem() -> some View {
-        ShareLink(item: viewModel.permanentURL) {
+        ShareLink(item: purl.permanentURL) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
     }
 
     @ViewBuilder
     private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = viewModel.permanentURL.absoluteString
+        let url = purl.permanentURL.absoluteString
         let message = "Check out this: [\(url)](\(url))"
 
         Button {
@@ -145,7 +118,7 @@ struct PURLView: View {
 
     private func makeOpenInBrowserMenuItem() -> some View {
         Button {
-            openURL(viewModel.permanentURL)
+            openURL(purl.permanentURL)
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
@@ -160,13 +133,46 @@ struct PURLView: View {
     }
 }
 
+// MARK: - PURLDetails
+
+private struct PURLDetails: View {
+
+    // MARK: - Properties
+
+    let name: String
+    let originalURL: URL
+    let permanentURL: URL
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name)
+                .textCase(.uppercase)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text(originalURL.absoluteString)
+                .font(.title2)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(.primary)
+
+            Text(permanentURL.absoluteString)
+                .font(.subheadline)
+                .foregroundStyle(.accentColor)
+        }
+    }
+}
+
 // MARK: - Preview
 
 #if DEBUG
 
     #Preview {
         PURLView(
-            viewModel: PURLViewModelMother.makePURLViewModel()
+            purl: PURL.makePURL(),
+            viewModel: PURLsListViewModelMother.makePURLsListViewModel()
         )
         .frame(width: 420)
     }

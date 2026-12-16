@@ -32,7 +32,8 @@
         @MainActor
         static func makePURLsListViewModel() -> PURLsListViewModel {
             .init(
-                repository: PURLsRepositoryMother.makePURLsRepository()
+                repository: PURLsRepositoryMother.makePURLsRepository(),
+                clipboardService: ClipboardServiceMother.makeClipboardService()
             )
         }
     }

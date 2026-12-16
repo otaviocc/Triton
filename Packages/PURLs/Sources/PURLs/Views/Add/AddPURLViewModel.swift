@@ -31,12 +31,22 @@ final class AddPURLViewModel {
 
     // MARK: - Properties
 
-    var name = ""
-    var urlString = ""
+    var name = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
+    var urlString = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     var selectedAddress = ""
     var shouldDismiss = false
     private(set) var addresses: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let repository: any PURLsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -44,14 +54,6 @@ final class AddPURLViewModel {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isNameEmpty = trimmedName.isEmpty
-        let isURLInvalid = !urlString.hasPrefix("http://") && !urlString
-            .hasPrefix("https://") || URL(string: urlString) == nil
-        return isNameEmpty || isURLInvalid || isSubmitting
-    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -75,6 +77,7 @@ final class AddPURLViewModel {
         }
 
         observeSessionChanges()
+        updateSubmitDisabled()
     }
 
     deinit {
@@ -103,6 +106,14 @@ final class AddPURLViewModel {
     }
 
     // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        let isNameEmpty = name.allSatisfy(\.isWhitespace)
+        let hasScheme = urlString.hasPrefix("http://") || urlString.hasPrefix("https://")
+        let isURLInvalid = !hasScheme || URL(string: urlString) == nil
+
+        isSubmitDisabled = isNameEmpty || isURLInvalid || isSubmitting
+    }
 
     private func observeSessionChanges() {
         observationTask = Task { [weak self, sessionService] in

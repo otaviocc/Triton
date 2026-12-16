@@ -20,7 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import ClipboardService
 import Foundation
+import FoundationExtensions
+import PURLsPersistenceService
 import PURLsRepository
 
 @MainActor
@@ -29,18 +32,51 @@ final class PURLsListViewModel {
     // MARK: - Properties
 
     private let repository: any PURLsRepositoryProtocol
+    private let clipboardService: ClipboardServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
-        repository: any PURLsRepositoryProtocol
+        repository: any PURLsRepositoryProtocol,
+        clipboardService: ClipboardServiceProtocol
     ) {
         self.repository = repository
+        self.clipboardService = clipboardService
     }
 
     // MARK: - Public
 
     func fetchPURLs() async throws {
         try await repository.fetchPURLs()
+    }
+
+    func copyPURLToClipboard(
+        of purl: PURL
+    ) {
+        clipboardService.copy(purl.permanentURL.absoluteString)
+    }
+
+    func copyMarkdownToClipboard(
+        of purl: PURL
+    ) {
+        let markdown = purl.permanentURL.markdownFormatted(
+            title: purl.name
+        )
+
+        clipboardService.copy(markdown)
+    }
+
+    func delete(
+        _ purl: PURL
+    ) {
+        let address = purl.address
+        let name = purl.name
+
+        Task { [repository] in
+            try? await repository.deletePURL(
+                address: address,
+                name: name
+            )
+        }
     }
 }
