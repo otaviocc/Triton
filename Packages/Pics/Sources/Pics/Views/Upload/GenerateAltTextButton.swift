@@ -46,7 +46,15 @@ struct GenerateAltTextButton: View {
     var body: some View {
         if showAltTextButton {
             Button(action: action) {
-                makeLabelView()
+                Label("Generate Alt Text", systemImage: "sparkles")
+                    .opacity(isGenerating ? 0 : 1)
+                    .overlay {
+                        if isGenerating {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityHidden(true)
+                        }
+                    }
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
@@ -54,20 +62,6 @@ struct GenerateAltTextButton: View {
             .accessibilityValue(isGenerating ? "Generating" : "")
             .padding(8)
         }
-    }
-
-    // MARK: - Private
-
-    private func makeLabelView() -> some View {
-        Label("Generate Alt Text", systemImage: "sparkles")
-            .opacity(isGenerating ? 0 : 1)
-            .overlay {
-                if isGenerating {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityHidden(true)
-                }
-            }
     }
 }
 

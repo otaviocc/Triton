@@ -36,67 +36,85 @@ struct PicsApp: View {
     // MARK: - Properties
 
     @State private var viewModel: PicsAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
+    @State private var listViewModel: PicturesListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: PicsAppViewModel
+        viewModel: PicsAppViewModel,
+        listViewModel: PicturesListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     var body: some View {
-        makePicturesView()
-    }
-
-    // MARK: - Public
-
-    @ViewBuilder
-    private func makePicturesView() -> some View {
         switch viewModel.address {
         case .notSet:
             ContentUnavailableViewFactory.makeSignedOutFeature(.somePics)
         case let .address(current):
-            makePicturesListView(
-                address: current
+            PicturesListView(
+                address: current,
+                viewModel: listViewModel
             )
             .toolbar {
-                makeToolbarContent(address: current)
+                ToolbarItem(placement: .automatic) {
+                    ControlGroup {
+                        OpenPicsButton(address: current)
+                        UploadPictureButton()
+                    } label: {
+                        Label("Pics Actions", systemImage: "photo")
+                    }
+                }
             }
             .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
-    private func makePicturesListView(
-        address: SelectedAddress
-    ) -> some View {
-        PicturesListView(
-            viewModel: viewModelFactory.makePicturesListViewModel(
-                address: address
-            )
-        )
+    // MARK: - Private
+
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction(viewModel)
     }
+}
 
-    @ViewBuilder
-    private func makeSomePicsToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
-        let weblogURL = URL(somePicsFor: address)
+// MARK: - OpenPicsButton
 
+private struct OpenPicsButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openURL(weblogURL)
+            openURL(URL(somePicsFor: address))
         } label: {
             Label("Open Pics", systemImage: "safari")
         }
         .help("Open Some Pics")
     }
+}
 
-    private func makeUploadPictureToolbarItem() -> some View {
+// MARK: - UploadPictureButton
+
+private struct UploadPictureButton: View {
+
+    // MARK: - Properties
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(id: UploadPictureWindow.id)
         } label: {
@@ -104,25 +122,5 @@ struct PicsApp: View {
         }
         .help("Upload new picture")
         .keyboardShortcut("n", modifiers: .command)
-    }
-
-    private func makeRefreshAction() -> FeatureRefreshAction? {
-        guard !viewModel.isLoading else { return nil }
-
-        return FeatureRefreshAction(viewModel)
-    }
-
-    @ToolbarContentBuilder
-    private func makeToolbarContent(
-        address: SelectedAddress
-    ) -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                makeSomePicsToolbarItem(address: address)
-                makeUploadPictureToolbarItem()
-            } label: {
-                Label("Pics Actions", systemImage: "photo")
-            }
-        }
     }
 }

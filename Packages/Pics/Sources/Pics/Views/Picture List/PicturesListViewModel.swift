@@ -20,30 +20,28 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import ClipboardService
 import Foundation
-import Observation
+import FoundationExtensions
 import PicsPersistenceService
 import PicsRepository
-import SessionServiceInterface
-import SwiftData
 
 @MainActor
-@Observable
 final class PicturesListViewModel {
 
     // MARK: - Properties
 
-    let address: SelectedAddress
     private let repository: any PicsRepositoryProtocol
+    private let clipboardService: ClipboardServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
-        address: SelectedAddress,
-        repository: any PicsRepositoryProtocol
+        repository: any PicsRepositoryProtocol,
+        clipboardService: ClipboardServiceProtocol
     ) {
-        self.address = address
         self.repository = repository
+        self.clipboardService = clipboardService
     }
 
     // MARK: - Public
@@ -52,7 +50,49 @@ final class PicturesListViewModel {
         try await repository.fetchPictures()
     }
 
-    func fetchDescriptor() -> FetchDescriptor<SomePicture> {
-        .make(for: address)
+    func copyPhotoURLToClipboard(
+        of picture: SomePicture
+    ) {
+        guard let photoURL = picture.photoURL else { return }
+
+        clipboardService.copy(photoURL.absoluteString)
+    }
+
+    func copySomePicsURLToClipboard(
+        of picture: SomePicture
+    ) {
+        guard let pageURL = picture.pageURL else { return }
+
+        clipboardService.copy(pageURL.absoluteString)
+    }
+
+    func copyMarkdownLinkToClipboard(
+        of picture: SomePicture
+    ) {
+        guard let markdownLink = picture.markdownLink else { return }
+
+        clipboardService.copy(markdownLink)
+    }
+
+    func copyMarkdownImageToClipboard(
+        of picture: SomePicture
+    ) {
+        guard let markdownImage = picture.markdownImage else { return }
+
+        clipboardService.copy(markdownImage)
+    }
+
+    func delete(
+        _ picture: SomePicture
+    ) {
+        let address = picture.address
+        let pictureID = picture.id
+
+        Task { [repository] in
+            try? await repository.deletePicture(
+                address: address,
+                pictureID: pictureID
+            )
+        }
     }
 }

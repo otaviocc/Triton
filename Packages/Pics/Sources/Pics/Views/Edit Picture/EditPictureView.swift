@@ -32,13 +32,6 @@ struct EditPictureView: View {
 
     @State private var viewModel: EditPictureViewModel
     @Environment(\.dismiss) private var dismiss
-    @Query(SomeTag.fetchDescriptor()) private var existingTags: [SomeTag]
-
-    // MARK: - Computed Properties
-
-    private var existingTagTitles: [String] {
-        existingTags.map(\.title)
-    }
 
     // MARK: - Lifecycle
 
@@ -51,21 +44,6 @@ struct EditPictureView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
-            .toolbar(id: "pics.edit") {
-                makeToolbarContent()
-            }
-            .navigationTitle("Pics")
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-    }
-
-    // MARK: - Private
-
-    private func makeEditorView() -> some View {
         VStack(spacing: 0) {
             ComposerTextEditor("Caption", text: $viewModel.caption, prompt: "Caption")
                 .font(.body.monospaced())
@@ -81,95 +59,111 @@ struct EditPictureView: View {
 
             Divider()
 
-            makeTagsView()
+            EditPictureTagsRow(viewModel: viewModel)
         }
-    }
-
-    private func makeTagsView() -> some View {
-        ComposerRow("Tags") {
-            VStack(alignment: .leading, spacing: 8) {
-                makeTagInputView()
-                makeTagSuggestionsView()
-                makeSelectedTagsView()
-            }
-        }
-    }
-
-    private func makeTagInputView() -> some View {
-        TextField("Add tag", text: $viewModel.tagInput)
-            .autocorrectionDisabled(true)
-            .textFieldStyle(.plain)
-            .font(.body.monospaced())
-            .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
-            .onSubmit {
-                withAnimation {
-                    viewModel.addTag(viewModel.tagInput)
+        .toolbar(id: "pics.edit") {
+            if viewModel.shouldShowProgress {
+                ToolbarItem(
+                    id: "pics.edit.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
                 }
             }
-            .onChange(of: viewModel.tagInput) {
-                viewModel.updateTagSuggestions(from: existingTagTitles)
-            }
-            .onKeyPress(.tab) {
-                do {
-                    try viewModel.selectFirstTagSuggestion()
-                    return .handled
-                } catch {
-                    return .ignored
-                }
-            }
-    }
 
-    @ViewBuilder
-    private func makeTagSuggestionsView() -> some View {
-        if !viewModel.suggestedTags.isEmpty {
-            TagListView(
-                tags: viewModel.suggestedTags,
-                helpText: { "Add existing tag '\($0)'" },
-                action: { tag in
-                    withAnimation {
-                        viewModel.addTag(tag)
-                    }
-                }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func makeSelectedTagsView() -> some View {
-        if !viewModel.tags.isEmpty {
-            TagListView(
-                tags: viewModel.tags,
-                style: .remove,
-                helpText: { "Remove tag '\($0)'" },
-                action: { tag in
-                    withAnimation {
-                        viewModel.removeTag(tag)
-                    }
-                }
-            )
-        }
-    }
-
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.shouldShowProgress {
             ToolbarItem(
-                id: "pics.edit.progress",
+                id: "pics.edit.submit",
                 placement: .automatic
             ) {
-                ProgressToolbarItem()
+                EditPictureUpdateButton(viewModel: viewModel)
             }
         }
-
-        ToolbarItem(
-            id: "pics.edit.submit",
-            placement: .automatic
-        ) {
-            makeEditPictureToolbarItem()
+        .navigationTitle("Pics")
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
+            }
         }
     }
+}
 
-    private func makeEditPictureToolbarItem() -> some View {
+// MARK: - EditPictureTagsRow
+
+private struct EditPictureTagsRow: View {
+
+    // MARK: - Properties
+
+    @Bindable var viewModel: EditPictureViewModel
+
+    @Query(SomeTag.fetchDescriptor()) private var existingTags: [SomeTag]
+
+    // MARK: - Public
+
+    var body: some View {
+        ComposerRow("Tags") {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Add tag", text: $viewModel.tagInput)
+                    .autocorrectionDisabled(true)
+                    .textFieldStyle(.plain)
+                    .font(.body.monospaced())
+                    .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
+                    .onSubmit {
+                        withAnimation {
+                            viewModel.addTag(viewModel.tagInput)
+                        }
+                    }
+                    .onChange(of: viewModel.tagInput) {
+                        viewModel.updateTagSuggestions(from: existingTags.map(\.title))
+                    }
+                    .onKeyPress(.tab) {
+                        do {
+                            try viewModel.selectFirstTagSuggestion()
+                            return .handled
+                        } catch {
+                            return .ignored
+                        }
+                    }
+
+                if !viewModel.suggestedTags.isEmpty {
+                    TagListView(
+                        tags: viewModel.suggestedTags,
+                        helpText: { "Add existing tag '\($0)'" },
+                        action: { tag in
+                            withAnimation {
+                                viewModel.addTag(tag)
+                            }
+                        }
+                    )
+                }
+
+                if !viewModel.tags.isEmpty {
+                    TagListView(
+                        tags: viewModel.tags,
+                        style: .remove,
+                        helpText: { "Remove tag '\($0)'" },
+                        action: { tag in
+                            withAnimation {
+                                viewModel.removeTag(tag)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+// MARK: - EditPictureUpdateButton
+
+private struct EditPictureUpdateButton: View {
+
+    // MARK: - Properties
+
+    let viewModel: EditPictureViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.updatePicture()
         } label: {

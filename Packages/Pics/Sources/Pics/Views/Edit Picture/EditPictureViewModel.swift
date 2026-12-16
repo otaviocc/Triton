@@ -39,22 +39,25 @@ final class EditPictureViewModel {
     // MARK: - Properties
 
     let pictureID: String
-    var caption = ""
+    var caption = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     var altText = ""
     var tagInput = ""
     var shouldDismiss = false
     private(set) var tags: [String] = []
     private(set) var suggestedTags: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let address: String
     private let repository: any PicsRepositoryProtocol
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     var shouldShowProgress: Bool {
         isSubmitting
@@ -76,6 +79,8 @@ final class EditPictureViewModel {
         self.tags = tags
         self.pictureID = pictureID
         self.repository = repository
+
+        updateSubmitDisabled()
     }
 
     // MARK: - Public
@@ -144,5 +149,11 @@ final class EditPictureViewModel {
         }
 
         addTag(tag)
+    }
+
+    // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || caption.allSatisfy(\.isWhitespace)
     }
 }

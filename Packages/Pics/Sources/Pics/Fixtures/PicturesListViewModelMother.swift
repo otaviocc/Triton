@@ -22,23 +22,13 @@
 
 #if DEBUG
 
-    import Foundation
-
-    enum PictureViewModelMother {
+    enum PicturesListViewModelMother {
 
         // MARK: - Public
 
         @MainActor
-        static func makePictureViewModel(
-            hasTitle: Bool = true
-        ) -> PictureViewModel {
+        static func makePicturesListViewModel() -> PicturesListViewModel {
             .init(
-                id: UUID().uuidString,
-                timestamp: 1_700_000_000,
-                title: hasTitle ? "Public bus interior with passengers, yellow pole, and wheelchair sign." : nil,
-                photoURL: URL(string: "file:///preview/picture.jpg"),
-                somePicsURL: nil,
-                address: "otaviocc",
                 repository: PicsRepositoryMother.makePicsRepository(),
                 clipboardService: ClipboardServiceMother.makeClipboardService()
             )

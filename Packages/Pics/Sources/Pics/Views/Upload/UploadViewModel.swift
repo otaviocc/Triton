@@ -43,13 +43,17 @@ final class UploadViewModel {
 
     // MARK: - Properties
 
-    var caption = ""
+    var caption = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     var altText = ""
     var isHidden = false
     var imageData: Data? {
         didSet {
             cancelAltTextGeneration()
             updatePreviewImage()
+            updateSubmitDisabled()
         }
     }
 
@@ -61,8 +65,12 @@ final class UploadViewModel {
     private(set) var tags: [String] = []
     private(set) var suggestedTags: [String] = []
     private(set) var addresses: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
     private(set) var isGeneratingAltText = false
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let repository: any PicsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -78,11 +86,6 @@ final class UploadViewModel {
 
     var isGenerateAltTextDisabled: Bool {
         previewImage == nil
-    }
-
-    var isSubmitDisabled: Bool {
-        let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedCaption.isEmpty || isSubmitting || imageData == nil
     }
 
     var showAddressesPicker: Bool {
@@ -234,6 +237,12 @@ final class UploadViewModel {
     }
 
     // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting
+            || imageData == nil
+            || caption.allSatisfy(\.isWhitespace)
+    }
 
     private func cancelAltTextGeneration() {
         altTextTask?.cancel()

@@ -46,28 +46,22 @@ struct PicsSettingsView: View {
 
     var body: some View {
         Form {
-            makeAltTextSection()
+            Section {
+                Toggle("Show the generate alt text button", isOn: showAltTextButtonBinding)
+                    .help("Show or hide the button that writes alt text for a picture you're uploading")
+                    .disabled(!isAltTextGenerationSupported)
+            } header: {
+                Text("Alt Text")
+            } footer: {
+                Text(
+                    """
+                    The alt text is written on this Mac and the picture never leaves it. \
+                    It needs macOS 27 or later on a Mac that supports Apple Intelligence.
+                    """
+                )
+            }
         }
         .formStyle(.grouped)
-    }
-
-    // MARK: - Private
-
-    private func makeAltTextSection() -> some View {
-        Section {
-            Toggle("Show the generate alt text button", isOn: showAltTextButtonBinding)
-                .help("Show or hide the button that writes alt text for a picture you're uploading")
-                .disabled(!isAltTextGenerationSupported)
-        } header: {
-            Text("Alt Text")
-        } footer: {
-            Text(
-                """
-                The alt text is written on this Mac and the picture never leaves it. \
-                It needs macOS 27 or later on a Mac that supports Apple Intelligence.
-                """
-            )
-        }
     }
 }
 

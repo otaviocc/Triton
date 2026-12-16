@@ -22,9 +22,6 @@
 
 import Foundation
 import MicroContainer
-import PicsPersistenceService
-import SessionServiceInterface
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -52,28 +49,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makePicturesListViewModel(
-        address: SelectedAddress
-    ) -> PicturesListViewModel {
+    func makePicturesListViewModel() -> PicturesListViewModel {
         .init(
-            address: address,
-            repository: container.resolve()
-        )
-    }
-
-    @MainActor
-    func makePictureViewModel(
-        picture: SomePicture
-    ) -> PictureViewModel {
-        .init(
-            id: picture.id,
-            timestamp: picture.created,
-            title: picture.caption,
-            altText: picture.alt,
-            photoURL: URL(string: picture.url),
-            somePicsURL: URL(string: picture.somePicsURL),
-            address: picture.address,
-            tags: picture.tags,
             repository: container.resolve(),
             clipboardService: container.resolve()
         )
@@ -105,18 +82,4 @@ final class ViewModelFactory: Sendable {
             repository: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }
