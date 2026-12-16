@@ -30,7 +30,6 @@ final class AccountDetailsViewModel {
 
     // MARK: - Properties
 
-    let currentAccount: CurrentAccount
     private(set) var selectedAddress: String?
 
     private let sessionService: any SessionServiceProtocol
@@ -40,10 +39,8 @@ final class AccountDetailsViewModel {
     // MARK: - Lifecycle
 
     init(
-        currentAccount: CurrentAccount,
         sessionService: any SessionServiceProtocol
     ) {
-        self.currentAccount = currentAccount
         self.sessionService = sessionService
 
         if case let .address(current) = sessionService.addressSnapshot {

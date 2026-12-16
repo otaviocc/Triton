@@ -68,12 +68,11 @@ public final class AccountAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeAccountViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         AccountView(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeAccountViewModel(),
+            detailsViewModel: viewModelFactory.makeAccountDetailsViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
     }
 }

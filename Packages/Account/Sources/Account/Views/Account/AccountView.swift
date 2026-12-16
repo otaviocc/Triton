@@ -20,7 +20,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import DesignSystem
 import SessionServiceInterface
 import SwiftUI
 
@@ -29,49 +28,30 @@ struct AccountView: View {
     // MARK: - Properties
 
     @State private var viewModel: AccountViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    @State private var detailsViewModel: AccountDetailsViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: AccountViewModel
+        viewModel: AccountViewModel,
+        detailsViewModel: AccountDetailsViewModel
     ) {
         self.viewModel = viewModel
+        self.detailsViewModel = detailsViewModel
     }
 
     // MARK: - Public
 
     var body: some View {
-        makeAccountView()
-    }
-
-    // MARK: - Private
-
-    @ViewBuilder
-    private func makeAccountView() -> some View {
         switch viewModel.account {
         case .notSynchronized:
             EmptyView()
         case let .account(current):
-            makeAccountDetailView(
-                currentAccount: current
+            AccountDetailsView(
+                currentAccount: current,
+                viewModel: detailsViewModel
             )
         }
-    }
-
-    @ViewBuilder
-    private func makeAccountDetailView(
-        currentAccount: CurrentAccount
-    ) -> some View {
-        let viewModel = viewModelFactory
-            .makeAccountDetailsViewModel(
-                currentAccount: currentAccount
-            )
-
-        AccountDetailsView(
-            viewModel: viewModel
-        )
-        .id(currentAccount)
     }
 }
 
@@ -84,24 +64,25 @@ struct AccountView: View {
             viewModel: AccountViewModelMother
                 .makeAccountViewModel(
                     account: .notSynchronized
-                )
+                ),
+            detailsViewModel: AccountDetailsViewModelMother
+                .makeAccountDetailsViewModel()
         )
         .frame(width: 420)
     }
 
     #Preview("With account") {
-        let environment = AccountEnvironmentMother.makeAccountEnvironment()
-
         AccountView(
             viewModel: AccountViewModelMother
                 .makeAccountViewModel(
                     account: .account(
                         current: CurrentAccountMother.makeCurrent()
                     )
-                )
+                ),
+            detailsViewModel: AccountDetailsViewModelMother
+                .makeAccountDetailsViewModel()
         )
         .frame(width: 420)
-        .environment(\.viewModelFactory, environment.viewModelFactory)
     }
 
 #endif

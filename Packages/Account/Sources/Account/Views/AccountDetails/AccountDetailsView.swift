@@ -28,35 +28,44 @@ struct AccountDetailsView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: AccountDetailsViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: AccountDetailsViewModel
-    ) {
-        self.viewModel = viewModel
-    }
+    let currentAccount: CurrentAccount
+    let viewModel: AccountDetailsViewModel
 
     // MARK: - Public
 
     var body: some View {
         Form {
-            makeHeaderView()
-            makeAddressesView()
+            AccountHeaderSection(
+                name: currentAccount.name,
+                email: currentAccount.email,
+                creation: currentAccount.creation
+            )
+
+            AccountAddressesSection(
+                addresses: currentAccount.addresses,
+                viewModel: viewModel
+            )
         }
         .scrollContentBackground(.hidden)
         .padding(8)
         .formStyle(.columns)
     }
+}
 
-    // MARK: - Private
+// MARK: - AccountHeaderSection
 
-    @ViewBuilder
-    private func makeHeaderView() -> some View {
-        let registrationDate = viewModel
-            .currentAccount
-            .creation
+private struct AccountHeaderSection: View {
+
+    // MARK: - Properties
+
+    let name: String
+    let email: String
+    let creation: Date
+
+    // MARK: - Public
+
+    var body: some View {
+        let registrationDate = creation
             .formatted(
                 date: .long,
                 time: .omitted
@@ -65,11 +74,11 @@ struct AccountDetailsView: View {
         Section("Account") {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(viewModel.currentAccount.name)
+                    Text(name)
                         .bold()
                         .foregroundStyle(.primary)
 
-                    Text(viewModel.currentAccount.email)
+                    Text(email)
                         .foregroundStyle(.secondary)
 
                     Text("Registered \(registrationDate)")
@@ -80,24 +89,47 @@ struct AccountDetailsView: View {
             .card(.omgBackground)
         }
     }
+}
 
-    private func makeAddressesView() -> some View {
+// MARK: - AccountAddressesSection
+
+private struct AccountAddressesSection: View {
+
+    // MARK: - Properties
+
+    let addresses: [CurrentAccount.Address]
+    let viewModel: AccountDetailsViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Section("Addresses") {
             List {
-                ForEach(viewModel.currentAccount.addresses, id: \.address) { address in
-                    HStack {
-                        AvatarView(address: address.address)
-                        makeAddressView(address: address)
-                    }
+                ForEach(addresses, id: \.address) { address in
+                    AccountAddressRow(
+                        address: address,
+                        isSelected: address.address == viewModel.selectedAddress,
+                        viewModel: viewModel
+                    )
                 }
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func makeAddressView(
-        address: CurrentAccount.Address
-    ) -> some View {
+// MARK: - AccountAddressRow
+
+private struct AccountAddressRow: View {
+
+    // MARK: - Properties
+
+    let address: CurrentAccount.Address
+    let isSelected: Bool
+    let viewModel: AccountDetailsViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         let registrationDate = address
             .creation
             .formatted(
@@ -113,39 +145,39 @@ struct AccountDetailsView: View {
             "🌟 Lifetime address"
         }
 
-        VStack(alignment: .leading) {
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(address.address)
-                        .bold()
-                        .foregroundStyle(.primary)
+        HStack {
+            AvatarView(address: address.address)
 
-                    Text("Registered \(registrationDate)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading) {
+                Text(address.address)
+                    .bold()
+                    .foregroundStyle(.primary)
 
-                    Text(formattedExpire)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text("Registered \(registrationDate)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
 
-                Spacer()
+                Text(formattedExpire)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
 
-                if address.address == viewModel.selectedAddress {
-                    Text("Current")
+            Spacer()
+
+            if isSelected {
+                Text("Current")
+                    .textCase(.uppercase)
+                    .font(.subheadline)
+            } else {
+                Button {
+                    viewModel.selectAddress(address.address)
+                } label: {
+                    Text("Use This")
                         .textCase(.uppercase)
                         .font(.subheadline)
-                } else {
-                    Button {
-                        viewModel.selectAddress(address.address)
-                    } label: {
-                        Text("Use This")
-                            .textCase(.uppercase)
-                            .font(.subheadline)
-                    }
-                    .help("Switch to this address")
-                    .buttonStyle(.borderedProminent)
                 }
+                .help("Switch to this address")
+                .buttonStyle(.borderedProminent)
             }
         }
     }
@@ -157,6 +189,7 @@ struct AccountDetailsView: View {
 
     #Preview {
         AccountDetailsView(
+            currentAccount: CurrentAccountMother.makeCurrent(),
             viewModel: AccountDetailsViewModelMother.makeAccountDetailsViewModel()
         )
         .frame(width: 420)
