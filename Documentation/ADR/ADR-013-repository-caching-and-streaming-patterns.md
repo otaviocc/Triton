@@ -16,7 +16,12 @@ Repositories coordinate between NetworkService and PersistenceService layers, ma
 
 **Decision:**
 
-I adopted a streaming-based caching pattern where repositories use AsyncStream to coordinate continuous data synchronization between network and persistence layers.
+Every repository writes what it fetches from the network into SwiftData, and views read only from SwiftData. Repositories do this in one of two ways:
+
+- **Stream-based (PURLs, Now, Webpage, Pastebin, Wordwrap):** The network service emits every fetched collection through an `AsyncStream`. The repository listens to the stream and persists what arrives. This is the pattern described below.
+- **Direct (Pics, Weblog, Statuslog, AccountUpdate):** The repository's fetch method awaits the network service's result and stores it itself. Statuslog and AccountUpdate also fetch on a timer, every 30 seconds and every hour.
+
+In both styles the cache, the queries and the refresh triggers are the same.
 
 **Key Patterns:**
 
@@ -34,19 +39,33 @@ actor PURLsRepository: PURLsRepositoryProtocol {
         }
     }
 
-    private func startPURLsSync() {
-        streamTask = Task { [weak self] in
-            guard let self else { return }
+    deinit {
+        streamTask?.cancel()
+    }
 
+    private func startPURLsSync() {
+        streamTask = Task { [weak self, networkService] in
             // Listen to network service stream
             for await purls in networkService.purlsStream() {
-                guard !Task.isCancelled else { break }
+                guard !Task.isCancelled, let self else { break }
+
+                guard
+                    await authSessionService.isLoggedIn,
+                    case let .address(current) = await sessionService.address
+                else { continue }
 
                 // Automatically persist incoming data
-                let storablePurls = purls.map { purlResponse in
-                    StorablePURL(address: current, purlResponse: purlResponse)
+                do {
+                    let storablePurls = purls.map { purlResponse in
+                        StorablePURL(
+                            address: current,
+                            purlResponse: purlResponse
+                        )
+                    }
+                    try await persistenceService.storePURLs(purls: storablePurls)
+                } catch {
+                    print("Failed to persist PURLs: \(error)")
                 }
-                try await persistenceService.storePURLs(purls: storablePurls)
             }
         }
     }
@@ -60,24 +79,32 @@ NetworkServices emit data through AsyncStream, enabling reactive updates:
 ```swift
 actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     private let purlsStreamContinuation: AsyncStream<[PURLResponse]>.Continuation
+    private let purlsAsyncStream: AsyncStream<[PURLResponse]>
 
-    func fetchPURLs(for address: String) async throws {
-        let request = OMGAPIFactory.makeAllPURLsRequest(for: address)
-        let response: PURLsResponse = try await client.run(request)
-
-        // Emit through stream for automatic caching
-        continuation.yield(response.response.purls)
+    nonisolated func purlsStream() -> AsyncStream<[PURLResponse]> {
+        purlsAsyncStream
     }
 
-    func purlsStream() -> AsyncStream<[PURLResponse]> {
-        purlsAsyncStream
+    func fetchPURLs(for address: String) async throws {
+        let purls = try await fetchPURLs(address: address)
+
+        // Emit through stream for automatic caching
+        purlsStreamContinuation.yield(purls)
+    }
+
+    func addPURL(address: String, name: String, url: String) async throws {
+        _ = try await createPURL(address: address, name: name, url: url)
+
+        // Fetch again and emit, so the new PURL reaches the cache
+        let purls = try await fetchPURLs(address: address)
+        purlsStreamContinuation.yield(purls)
     }
 }
 ```
 
 ### 3. SwiftData as Cache
 
-PersistenceServices use SwiftData's ModelContainer, which views can query directly:
+PersistenceServices own a SwiftData `ModelContainer`. The repository exposes it, the AppFactory injects it, and views query it directly:
 
 ```swift
 public protocol PURLsRepositoryProtocol: Sendable {
@@ -85,17 +112,34 @@ public protocol PURLsRepositoryProtocol: Sendable {
     // ...
 }
 
-// Views query directly
-@Query(sort: \StorablePURL.name) var purls: [StorablePURL]
+// The list view builds its query from the address and sort order it is given
+struct PURLsListView: View {
+
+    @Query private var purls: [PURL]
+
+    init(
+        address: SelectedAddress,
+        sort: PURLsListSort,
+        viewModel: PURLsListViewModel
+    ) {
+        self.viewModel = viewModel
+
+        _purls = .init(.make(for: address, sortedBy: sort.sortOption))
+    }
+}
 ```
+
+Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. An empty collection deletes every cached item.
 
 **Caching Strategy:**
 
-- **Write-through:** Network fetches automatically persist to Swift Data via streams
+- **Write-through:** Every network fetch is persisted to Swift Data, via the stream or by the repository directly
 - **Read from cache:** Views use SwiftData @Query to read local data
-- **Explicit refresh:** User-triggered or app lifecycle events fetch from network
+- **Explicit refresh:** A list fetches when it appears, and the Refresh command fetches on demand
+- **Polling:** `StatusRepository` fetches when it starts and then every 30 seconds. `AccountUpdateRepository` refreshes the account every hour
 - **No complex merge:** Network data is source of truth, overwrites local
-- **Optimistic updates:** Some operations update UI immediately, then sync
+- **No optimistic updates:** A change reaches the cache only after the server accepted it
+- **Cleared on logout:** Each SwiftData PersistenceService deletes its models when the user signs out
 
 **Benefits of Stream-Based Approach:**
 
@@ -103,7 +147,7 @@ public protocol PURLsRepositoryProtocol: Sendable {
 2. **Decoupled coordination:** Repository doesn't manually call persistence after each network call
 3. **Real-time updates:** UI stays synchronized via SwiftData observation
 4. **Task management:** Stream tasks are managed in repository lifecycle
-5. **Cancellation support:** Streams can be cancelled on repository deinit
+5. **Cancellation support:** The repository cancels its stream task in `deinit`
 
 **Conflict Resolution:**
 
@@ -115,9 +159,9 @@ Current approach: **Server wins** (last-write-wins)
 
 **Cache Invalidation:**
 
-- **Explicit fetch:** Repository `fetchPURLs()` method triggers network call
-- **Lifecycle events:** App foreground, user login trigger refreshes
-- **Mutation operations:** Create/delete operations automatically refresh via stream
+- **Explicit fetch:** Repository `fetchPURLs()` method triggers network call. It returns without fetching when the user is signed out or no address is selected
+- **Create:** The network service fetches the collection again and emits it through the stream
+- **Delete:** The repository deletes the item from the cache directly, after the server confirmed the deletion
 - **No TTL:** Data remains valid until explicitly refreshed
 
 **Consequences:**
@@ -143,10 +187,10 @@ Current approach: **Server wins** (last-write-wins)
 
 **When to Fetch:**
 
-1. **User-initiated:** Pull-to-refresh, explicit button taps
-2. **App lifecycle:** Returning to foreground
-3. **After mutations:** Create/update/delete operations
-4. **Initial load:** First time viewing a feature
+1. **Initial load:** The list view's `.task` fetches when the list appears. `StatusListView` has none and relies on the repository's own fetches
+2. **On a timer:** The Statuslog timeline every 30 seconds, account data every hour
+3. **User-initiated:** The Refresh command (⌘R) calls the focused feature's `FeatureRefreshAction`
+4. **After mutations:** Create operations fetch again, delete operations update the cache directly
 
 **Related Decisions:**
 
@@ -156,4 +200,4 @@ Current approach: **Server wins** (last-write-wins)
 
 **Notes:**
 
-The streaming-based caching pattern provides automatic synchronization with minimal manual coordination. While it requires understanding async streams, it results in clean, reactive code where data flows naturally from network through repositories to local storage and UI.
+Writing every fetch into SwiftData and reading only from SwiftData keeps the UI reactive with little coordination. Where the streaming style is used, it requires understanding async streams, and in return a mutation in the network service reaches the cache without the repository calling persistence after each call.

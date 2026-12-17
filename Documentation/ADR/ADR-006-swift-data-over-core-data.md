@@ -22,39 +22,68 @@ I migrated from Core Data to Swift Data for all persistence in the OMG applicati
 
 **Key Implementation Patterns:**
 
-1. **@Model macro:** Domain models or persistence models marked with @Model
-2. **ModelContainer:** Each feature's environment manages its own ModelContainer
-3. **ModelContext:** Used in PersistenceService implementations for CRUD operations
-4. **Actor isolation:** PersistenceService implementations often use `actor` for thread safety
-5. **Query patterns:** Repository layer queries through PersistenceService protocols
+1. **@Model macro:** Persistence models marked with `@Model`, defined in each feature's PersistenceService target
+2. **ModelContainer:** In the eight features that cache content (Status, PURLs, Now, Webpage, Pastebin, Wordwrap, Weblog, Pics), the PersistenceService factory creates its own named `ModelContainer`. The repository exposes it and the feature environment passes it to the views
+3. **Main context:** PersistenceService implementations write through `container.mainContext` in `@MainActor` methods
+4. **Value types in, models out:** Repositories hand the service `Storable…` structs. Only the service creates `@Model` instances
+5. **Query patterns:** Views read with `@Query`, using `FetchDescriptor` factories that the PersistenceService target provides. Writes go through the PersistenceService protocol
 
 **Example Structure:**
 
 ```swift
 // Model definition
 @Model
-final class StatusEntity {
-    var id: String
-    var content: String
-    var createdAt: Date
+public final class PURL {
 
-    init(id: String, content: String, createdAt: Date) {
-        self.id = id
-        self.content = content
-        self.createdAt = createdAt
+    public private(set) var name: String
+    public private(set) var url: URL
+    public private(set) var hostname: String
+    public private(set) var address: String
+
+    #Unique<PURL>([\.address, \.name])
+
+    public init(
+        name: String,
+        url: URL,
+        address: String
+    ) {
+        self.name = name
+        self.url = url
+        self.address = address
+        hostname = url.host ?? ""
     }
 }
 
 // PersistenceService usage
-actor StatusPersistenceService {
-    private let modelContext: ModelContext
+actor PURLsPersistenceService: PURLsPersistenceServiceProtocol {
 
-    func fetchStatuses() async throws -> [StatusEntity] {
-        let descriptor = FetchDescriptor<StatusEntity>(
-            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+    let container: ModelContainer
+
+    @MainActor
+    func deletePURL(
+        address: String,
+        name: String
+    ) throws {
+        let predicate = #Predicate<PURL> { purl in
+            purl.name == name && purl.address == address
+        }
+
+        try container.mainContext.delete(
+            model: PURL.self,
+            where: predicate
         )
-        return try modelContext.fetch(descriptor)
+
+        try container.mainContext.save()
     }
+}
+
+// Query definition, used by the list view's @Query
+public extension FetchDescriptor where T == PURL {
+
+    static func make(
+        for address: String,
+        sortedBy sort: SortOption
+    ) -> FetchDescriptor<PURL> { ... }
 }
 ```
 
@@ -95,10 +124,12 @@ The migration from Core Data to Swift Data involved:
 
 **Integration with Architecture:**
 
-- **PersistenceService layer:** Each feature has a PersistenceService target that uses Swift Data
+- **PersistenceService layer:** Each feature that caches content has a PersistenceService target that uses Swift Data
 - **Repository coordination:** Repositories coordinate between NetworkService and PersistenceService
-- **ModelContainer management:** Feature environments expose modelContainer for dependency injection
-- **Actor isolation:** PersistenceService implementations use `actor` for safe concurrent access
+- **ModelContainer management:** Feature environments expose `modelContainer`, and the AppFactory injects it with `.modelContainer(_:)`
+- **Isolation:** PersistenceService implementations are `actor` types whose SwiftData operations are `@MainActor` methods on the container's main context
+- **Logout:** Each SwiftData PersistenceService observes logout events and clears its store
+- **Not SwiftData:** `AuthPersistenceService` hands the access token to the auth session service, and `AccountUpdatePersistenceService` stores account data in the session service
 
 **Related Decisions:**
 

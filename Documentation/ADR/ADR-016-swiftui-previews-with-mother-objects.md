@@ -10,7 +10,7 @@ SwiftUI Previews enable rapid UI development by providing live visual feedback w
 
 1. **Realistic data:** Views need properly configured view models and data
 2. **Dependencies:** View models depend on services, repositories, etc.
-3. **Multiple states:** Need to preview different UI states (empty, loaded, error)
+3. **Multiple states:** Need to preview different UI states (empty, with content, logged in or out)
 4. **Maintainability:** Fixture creation should be reusable and consistent
 5. **Simplicity:** Previews should be easy to write
 
@@ -22,7 +22,7 @@ I needed a pattern for creating test fixtures that would:
 
 **Decision:**
 
-I adopted the Mother Object pattern (https://martinfowler.com/bliki/ObjectMother.html) for creating test fixtures used in SwiftUI Previews. Mother Objects are factory classes that create fully-configured test objects with realistic data.
+I adopted the Mother Object pattern (https://martinfowler.com/bliki/ObjectMother.html) for creating the fixtures used in SwiftUI Previews and unit tests. A Mother Object is a namespace of factory methods that return fully configured objects with realistic data.
 
 **Implementation Pattern:**
 
@@ -31,18 +31,21 @@ I adopted the Mother Object pattern (https://martinfowler.com/bliki/ObjectMother
 ```swift
 #if DEBUG
 
-enum SidebarViewModelMother {
-    @MainActor
-    static func makeSidebarViewModel(
-        loggedIn: Bool = false
-    ) -> SidebarViewModel {
-        .init(
-            authSessionService: AuthSessionServiceMother.makeAuthSessionService(
-                loggedIn: loggedIn
+    import AuthSessionServiceInterface
+
+    enum SidebarViewModelMother {
+
+        @MainActor
+        static func makeSidebarViewModel(
+            loggedIn: Bool = false
+        ) -> SidebarViewModel {
+            .init(
+                authSessionService: AuthSessionServiceMother.makeAuthSessionService(
+                    loggedIn: loggedIn
+                )
             )
-        )
+        }
     }
-}
 
 #endif
 ```
@@ -53,8 +56,8 @@ enum SidebarViewModelMother {
 2. **Enum (no cases):** Namespace for factory methods, cannot be instantiated
 3. **Static methods:** All factory methods are static
 4. **Sensible defaults:** Parameters have default values for common cases
-5. **Composable:** Mother Objects can call other Mother Objects
-6. **@MainActor when needed:** For types requiring main thread
+5. **Composable:** Mother Objects call other Mother Objects
+6. **@MainActor when needed:** For view models and SwiftData models
 
 **Usage in Previews:**
 
@@ -82,66 +85,144 @@ enum SidebarViewModelMother {
 
 **Mother Object Patterns:**
 
-### Service Mocks
+### Services and Repositories
+
+The Mother returns the protocol type. The fake that implements it is a private nested type, so nothing outside the Mother can name it.
 
 ```swift
-enum AuthSessionServiceMother {
-    static func makeAuthSessionService(
-        loggedIn: Bool = true
-    ) -> any AuthSessionServiceProtocol {
-        MockAuthSessionService(isLoggedIn: loggedIn)
+enum PURLsRepositoryMother {
+
+    private final class FakePURLsRepository: PURLsRepositoryProtocol {
+
+        var purlsContainer: ModelContainer {
+            persistenceService.container
+        }
+
+        private let persistenceService = PURLsPersistenceServiceFactory()
+            .makePURLsPersistenceService(
+                inMemory: true,
+                authSessionService: AuthSessionServiceMother.makeAuthSessionService()
+            )
+
+        init(count: Int) {
+            Task {
+                await PURL.makePURL(
+                    count: count,
+                    in: purlsContainer
+                )
+            }
+        }
+
+        func fetchPURLs() {}
+        func addPURL(address: String, name: String, url: String) {}
+        func deletePURL(address: String, name: String) async throws {}
+    }
+
+    static func makePURLsRepository(
+        count: Int = 5
+    ) -> any PURLsRepositoryProtocol {
+        FakePURLsRepository(count: count)
     }
 }
 ```
+
+A fake repository owns an in-memory SwiftData container and fills it with fixture models, so a preview can run a real `@Query` against it.
+
+Services that several packages need publish their Mother from the interface target. `AuthSessionServiceMother` and `SessionServiceMother` are `public` and live in `AuthSessionServiceInterface` and `SessionServiceInterface`.
 
 ### View Models
 
 ```swift
-enum StatusViewModelMother {
+enum PURLsListViewModelMother {
+
     @MainActor
-    static func makeStatusViewModel(
-        statuses: [Status] = StatusMother.makeStatuses(),
-        isLoading: Bool = false
-    ) -> StatusViewModel {
+    static func makePURLsListViewModel() -> PURLsListViewModel {
         .init(
-            statuses: statuses,
-            isLoading: isLoading,
-            repository: StatusRepositoryMother.makeRepository()
+            repository: PURLsRepositoryMother.makePURLsRepository(),
+            clipboardService: ClipboardServiceMother.makeClipboardService()
         )
     }
 }
 ```
 
-### Domain Models
+### SwiftData Models
+
+Model fixtures are static methods in an extension on the model, in a `{Model}Mother.swift` file. One variant returns a single model for a row preview. The other inserts a number of models into a container for a list preview.
 
 ```swift
-enum StatusMother {
-    static func makeStatus(
-        content: String = "Test status",
-        createdAt: Date = Date()
-    ) -> Status {
-        Status(
-            id: UUID().uuidString,
-            content: content,
-            createdAt: createdAt
+@MainActor
+extension PURL {
+
+    static func makePURL() -> PURL {
+        PURL(
+            name: "omglol",
+            url: URL(string: "https://home.omg.lol/referred-by/otaviocc")!,
+            address: "otaviocc"
         )
     }
 
-    static func makeStatuses(count: Int = 5) -> [Status] {
-        (0..<count).map { index in
-            makeStatus(content: "Test status \(index + 1)")
+    static func makePURL(
+        count: Int,
+        in container: ModelContainer
+    ) {
+        for index in 0..<count {
+            let purl = PURL(
+                name: "purl\(index)",
+                url: URL(string: "http://subdomain\(index).otavio.lol")!,
+                address: "otaviocc"
+            )
+
+            container.mainContext.insert(purl)
         }
     }
 }
 ```
 
+**Previewing Rows and Lists:**
+
+A row takes its model and the feature's shared list view model:
+
+```swift
+#Preview {
+    PURLView(
+        purl: PURL.makePURL(),
+        viewModel: PURLsListViewModelMother.makePURLsListViewModel()
+    )
+    .frame(width: 420)
+}
+```
+
+A list reads from SwiftData, so its preview injects the fake repository's container:
+
+```swift
+#Preview("With Content") {
+    let repository = PURLsRepositoryMother.makePURLsRepository()
+
+    PURLsListView(
+        address: "otaviocc",
+        sort: .nameAscending,
+        viewModel: PURLsListViewModelMother.makePURLsListViewModel()
+    )
+    .modelContext(repository.purlsContainer.mainContext)
+    .frame(width: 420)
+}
+
+#Preview("Without Content") {
+    let repository = PURLsRepositoryMother.makePURLsRepository(count: 0)
+
+    PURLsListView(
+        address: "otaviocc",
+        sort: .nameAscending,
+        viewModel: PURLsListViewModelMother.makePURLsListViewModel()
+    )
+    .modelContext(repository.purlsContainer.mainContext)
+    .frame(width: 420)
+}
+```
+
 **Coverage:**
 
-Mother Objects are used in **90% of views** for previews, providing:
-- Multiple preview states per view
-- Consistent test data across the application
-- Easy scenario creation (empty, loading, error states)
-- Reduced boilerplate in preview code
+54 of the 71 files that declare a view have at least one preview. The ones without are the feature root views (`PURLsApp`, `StatusApp`, and so on), two of the app target's views, Status's `AddressView`, and a few small `DesignSystem` pieces.
 
 **Benefits of Mother Object Pattern:**
 
@@ -159,16 +240,21 @@ PackageName/
 ├── Sources/
 │   ├── PackageName/
 │   │   └── Fixtures/
-│   │       ├── ViewModelMother.swift
-│   │       ├── ServiceMother.swift
-│   │       └── ModelMother.swift
+│   │       ├── PURLsListViewModelMother.swift   # View model
+│   │       ├── PURLsRepositoryMother.swift      # Fake repository
+│   │       ├── ClipboardServiceMother.swift     # Fake service
+│   │       └── PURLMother.swift                 # Model extension
 ```
+
+Every Mother lives in a `Fixtures/` folder of the target that uses it. A fixture that no preview or test uses is deleted, not kept for later.
 
 **Naming Convention:**
 
-- **File:** `{Type}Mother.swift` (e.g., `StatusViewModelMother.swift`)
-- **Enum:** `{Type}Mother` (e.g., `StatusViewModelMother`)
+- **File:** `{Type}Mother.swift` (e.g., `PURLsListViewModelMother.swift`)
+- **Enum:** `{Type}Mother` (e.g., `PURLsListViewModelMother`)
 - **Methods:** `make{Type}()` with parameters for variation
+- **Model fixtures:** `extension {Model}` with `make{Model}()` methods, in `{Model}Mother.swift`
+- **Fakes:** `Fake{Type}`, private and nested in the Mother
 
 **Consequences:**
 
@@ -195,10 +281,7 @@ PackageName/
 
 **Integration with Testing:**
 
-Mother Objects serve double duty:
-- **Previews:** Visual development and verification
-- **Unit tests:** Provide test fixtures for logic testing
-- **Snapshot tests:** If implemented, use same fixtures
+Unit tests use the same Mothers. `PicsTests` builds its view models from `PicsRepositoryMother`, `PicsAltTextServiceMother`, `SessionServiceMother` and `DataMother`. `WordwrapTests` uses `WordwrapRepositoryMother`, `EntriesListViewModelMother` and `AuthSessionServiceMother`. `AuthSessionServiceTests` uses `KeychainStoreMother`.
 
 **Related Decisions:**
 
@@ -207,4 +290,4 @@ Mother Objects serve double duty:
 
 **Notes:**
 
-The Mother Object pattern provides a clean, reusable approach to creating test fixtures for SwiftUI Previews. By using Mother Objects in 90% of views, the codebase maintains consistent fixture creation while enabling rapid UI development. The pattern's reusability means the same fixtures support both visual development (previews) and automated testing, reducing duplication and maintenance burden.
+The Mother Object pattern provides a clean, reusable approach to creating fixtures for SwiftUI Previews. The same fixtures support both visual development (previews) and automated testing, reducing duplication and maintenance burden.

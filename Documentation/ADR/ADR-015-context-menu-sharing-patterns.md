@@ -6,7 +6,7 @@
 
 **Context:**
 
-Content items throughout the application (PURLs, pictures, weblog entries, pastes) need consistent sharing capabilities. Users should be able to:
+Content items throughout the application (PURLs, pictures, weblog entries, pastes, Wordwrap entries, statuses) need consistent sharing capabilities. Users should be able to:
 
 1. **Copy URLs** in various formats (plain URL, Markdown)
 2. **Share externally** using system share sheet
@@ -25,87 +25,135 @@ I adopted a standardized context menu structure using SwiftUI's native `ShareLin
 
 **Context Menu Structure:**
 
-All content item views follow this consistent ordering:
+Content item views build their menu from the same four groups, in this order, separated by `Divider()`:
 
-1. **Edit/Management actions** (e.g., Edit, Modify)
-2. **Copy options** (URL, Markdown formats)
-3. **Native ShareLink** - System share sheet
-4. **Internal sharing** (Share on Statuslog)
-5. **Delete actions** (destructive, at bottom)
+1. **Edit** (e.g., Edit Paste, Edit Entry)
+2. **Copy options** (URL first, then Markdown formats)
+3. **Open in Browser, native `ShareLink`, Share on Statuslog**
+4. **Delete** (always last)
+
+A group whose actions need a public URL is hidden when the item has none. A view with no edit action starts at group 2. Statuses, Now pages and web pages cannot be deleted from the app, so their menus have no delete group.
 
 **Views with Context Menus:**
 
-- `PURLView` - PURL management with `viewModel.permanentURL`
-- `PictureView` - Picture sharing with `viewModel.somePicsURL`
-- `WeblogEntryView` - Blog post sharing with `viewModel.permanentURL`
-- `PasteView` - Paste sharing with `viewModel.permanentURL` (public pastes only)
+| Row view | Menu struct | Notes |
+|---|---|---|
+| `PURLView` | `PURLContextMenu` | No edit action, starts at the copy group |
+| `PictureView` | `PictureContextMenu` | Open in Browser and Share need `picture.pageURL` |
+| `WeblogEntryView` | `WeblogEntryContextMenu` | Groups 2 and 3 are hidden for drafts |
+| `PasteView` | `PasteContextMenu` | Groups 2 and 3 are hidden for unlisted pastes |
+| `EntryView` (Wordwrap) | `EntryContextMenu` | Copy Text is always shown, URL actions only for public entries |
+| `StatusView` | `StatusContextMenu` | Copy, open and mute actions, no edit or delete |
+| `NowView`, `WebpageView` | `NowContextMenu`, `WebpageContextMenu` | Edit, plus Open in Browser for the current version |
 
-**ShareLink Implementation:**
+**Implementation:**
 
-```swift
-@ViewBuilder
-private func makeShareMenuItem() -> some View {
-    ShareLink(item: viewModel.permanentURL) {
-        Label("Share", systemImage: "square.and.arrow.up")
-    }
-}
-```
+Each menu is a private `View` struct in the row's file, with the items inline in its `body`, and reads `openWindow` and `openURL` from the environment itself as needed.
 
-**Complete Context Menu Example:**
+- The menus of rows that can be deleted (`PURLContextMenu`, `PictureContextMenu`, `WeblogEntryContextMenu`, `PasteContextMenu`, `EntryContextMenu`) take the SwiftData model, the feature's shared list view model and a binding to the row's delete confirmation flag.
+- `StatusContextMenu` takes the model and the list view model.
+- `NowContextMenu` and `WebpageContextMenu` take the model and `isCurrent`.
 
 ```swift
 struct PURLView: View {
-    @State private var viewModel: PURLViewModel
+
+    let purl: PURL
+    let viewModel: PURLsListViewModel
+
+    @State private var showDeleteConfirmation = false
 
     var body: some View {
-        // ... view content ...
-            .contextMenu {
-                // 1. Edit/Management actions
-                Button("Edit") {
-                    viewModel.edit()
-                }
+        HStack(alignment: .top, spacing: 8) {
+            // ... row content ...
+        }
+        .contextMenu {
+            PURLContextMenu(
+                purl: purl,
+                viewModel: viewModel,
+                showDeleteConfirmation: $showDeleteConfirmation
+            )
+        }
+        .deleteConfirmation(isPresented: $showDeleteConfirmation) {
+            viewModel.delete(purl)
+        }
+    }
+}
 
-                Divider()
+private struct PURLContextMenu: View {
 
-                // 2. Copy options
-                Button("Copy URL") {
-                    viewModel.copyURL()
-                }
+    let purl: PURL
+    let viewModel: PURLsListViewModel
 
-                Button("Copy as Markdown") {
-                    viewModel.copyAsMarkdown()
-                }
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
 
-                Divider()
+    var body: some View {
+        // 2. Copy options
+        Button {
+            viewModel.copyPURLToClipboard(of: purl)
+        } label: {
+            Label("Copy PURL", systemImage: "link")
+        }
 
-                // 3. Native ShareLink
-                ShareLink(item: viewModel.permanentURL) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                }
+        Button {
+            viewModel.copyMarkdownToClipboard(of: purl)
+        } label: {
+            Label("Copy as Markdown URL", systemImage: "link")
+        }
 
-                Divider()
+        Divider()
 
-                // 4. Internal sharing
-                Button("Share on Statuslog") {
-                    viewModel.shareOnStatuslog()
-                }
+        // 3. Open, share, share on Statuslog
+        Button {
+            openURL(purl.permanentURL)
+        } label: {
+            Label("Open in Browser", systemImage: "safari")
+        }
 
-                Divider()
+        ShareLink(item: purl.permanentURL) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
 
-                // 5. Delete actions (destructive)
-                Button("Delete", role: .destructive) {
-                    viewModel.delete()
-                }
-            }
+        Button {
+            let url = purl.permanentURL.absoluteString
+
+            openWindow(
+                id: ComposeWindow.id,
+                value: ComposeStatus(
+                    message: "Check out this: [\(url)](\(url))",
+                    emoji: "🔗"
+                )
+            )
+        } label: {
+            Label("Share on Statuslog", systemImage: "message")
+        }
+
+        Divider()
+
+        // 4. Delete
+        Button {
+            showDeleteConfirmation = true
+        } label: {
+            Label("Delete PURL", systemImage: "trash")
+        }
     }
 }
 ```
+
+**Where the Logic Lives:**
+
+- **Copy and delete:** methods on the shared list view model that take the model, such as `PURLsListViewModel.copyPURLToClipboard(of:)` and `delete(_:)`. The view holds no clipboard or deletion logic.
+- **Derived URLs:** an extension on the model in the feature target, such as `PURL.permanentURL`, `Paste.permanentURL` and `SomePicture.pageURL`.
+- **Edit:** the row's double-tap and the menu's Edit item both open the editor window with the model's `editRoute` (for example `Paste.editRoute`), defined in the same extension.
+- **Delete:** the menu item only sets the row's `showDeleteConfirmation` flag. The `deleteConfirmation` modifier from `DesignSystem` shows the dialog, whose Delete button has the destructive role, and the row then calls the view model.
+- **Share on Statuslog:** the menu builds a Markdown message from the item's URL and opens the compose window with `openWindow(id: ComposeWindow.id, value: ComposeStatus(...))`.
 
 **Copy Format Conventions:**
 
 - **Copy URL:** Plain URL string for pasting anywhere
-- **Copy as Markdown:** `[Title](URL)` format for documentation
-- **Copy as Rich Text:** Formatted text with embedded link (when applicable)
+- **Copy as Markdown Link:** `[Title](URL)` format for documentation
+- **Feature-specific formats:** Markdown image for pictures, Markdown code block for pastes, plain text for Wordwrap entries
 
 **ShareLink Benefits:**
 
@@ -131,10 +179,11 @@ struct PURLView: View {
 - **Native feel:** ShareLink provides standard macOS experience
 - **Flexibility:** Multiple copy formats serve different use cases
 - **Maintenance:** Pattern is easy to replicate in new features
+- **Narrow invalidation:** The menu is its own view, so it does not re-run with the row's content
 
 ### Negative
 
-- **Repetition:** Similar code across multiple views (mitigated by view model methods)
+- **Repetition:** Similar menu structs across features (the actions themselves live in the list view models)
 - **Menu length:** Full menu can be lengthy with all options
 
 ### Neutral
@@ -145,23 +194,23 @@ struct PURLView: View {
 **Implementation Guidelines:**
 
 1. **Always include ShareLink** - Provide native system sharing
-2. **Maintain consistent ordering** - Follow the five-section structure
+2. **Maintain consistent ordering** - Follow the four-group structure
 3. **Use dividers** - Separate logical groups of actions
-4. **Destructive actions last** - Delete always at bottom with `.destructive` role
-5. **View model methods** - Keep logic in view model, not view
+4. **Delete last** - Always at the bottom, confirmed through `deleteConfirmation`
+5. **View model methods** - Keep clipboard and deletion logic in the list view model, not the view
+6. **One struct per menu** - A private `View` struct in the row's file, not `make…MenuItem()` methods
 
 **Accessibility:**
 
-- Label text clearly describes action
+- Every item is a `Label` whose text describes the action
 - System icons provide visual recognition
-- Keyboard shortcuts for common actions
-- VoiceOver-friendly labels
+- VoiceOver reads the label text
 
 **Related Decisions:**
 
-- [ADR-014: SwiftUI-First UI Development](ADR-014-swiftui-first-ui-development.md) - ShareLink is SwiftUI-native
+- [ADR-014: SwiftUI-First UI Development](ADR-014-swiftui-first-ui-development.md) - ShareLink is SwiftUI-native, and menus follow the view-struct rule
 - [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Pattern implemented across features
 
 **Notes:**
 
-The standardized context menu pattern with ShareLink provides a consistent, native sharing experience across all content types. By establishing clear conventions for menu structure and actions, new features can easily maintain consistency with existing patterns. The use of SwiftUI's ShareLink ensures the app feels native to macOS while providing powerful sharing capabilities.
+The standardized context menu pattern with ShareLink provides a consistent, native sharing experience across all content types. By establishing clear conventions for menu structure and actions, new features can easily maintain consistency with existing patterns.

@@ -36,7 +36,7 @@ project-level base configuration.
 - The committed `Triton.xcconfig` holds the maintainer's defaults for `TRITON_BUNDLE_PREFIX` and
   `DEVELOPMENT_TEAM`, and leaves `OMGLOL_CLIENT_ID`, `OMGLOL_CLIENT_SECRET`, and
   `OMGLOL_REDIRECT_URI` empty.
-- `PRODUCT_BUNDLE_IDENTIFIER` in both target build configurations references
+- `PRODUCT_BUNDLE_IDENTIFIER` in the target's build settings references
   `$(TRITON_BUNDLE_PREFIX).OMG`. `DEVELOPMENT_TEAM` is removed from the project file entirely
   (including the empty target-level overrides) and now comes only from the xcconfig.
 - The `GenerateOAuthSecrets` build phase writes an `OAuthSecrets` enum into the derived files

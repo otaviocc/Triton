@@ -24,7 +24,7 @@ Each ADR follows this structure:
 Decision to use Swift Package Manager for modularizing the codebase into discrete, maintainable packages with clear dependency boundaries.
 
 ### [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md)
-Establishes the strict layered architecture with one-way dependency flow from Views → ViewModels → Repositories → Services → Foundation Modules.
+Establishes the strict layered architecture with one-way dependency flow from Views → ViewModels → Repositories → Network and Persistence Services → Shared Services → Foundation Modules.
 
 ### [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md)
 Defines how features are organized as complete vertical slices with their own layers, and how they integrate with the main application through AppFactory patterns.
@@ -52,7 +52,7 @@ Use of MicroContainer (DependencyContainer), a custom-built lightweight DI conta
 Use of public protocols to define repository and service contracts, with Sendable conformance for concurrency safety. Only protocols are documented; implementations remain internal.
 
 ### [ADR-010: AppFactory Pattern for Feature Integration](ADR-010-appfactory-pattern-for-feature-integration.md)
-Standardized factory pattern for feature integration with makeAppView(), makeScene(), and makeSettingsView() methods providing consistent entry points for all features.
+Standardized factory pattern for feature integration with makeAppView(), makeScene(), and makeSettingsView() methods providing consistent entry points for all features. The factory builds the feature's view models and hands them to its root view.
 
 ### [ADR-011: Actor Isolation for Repository and Service Concurrency](ADR-011-actor-isolation-for-repository-concurrency.md)
 Use of Swift actors for services and repositories to ensure thread safety and prevent data races while maintaining clean async/await APIs.
@@ -60,26 +60,26 @@ Use of Swift actors for services and repositories to ensure thread safety and pr
 ## Data Flow
 
 ### [ADR-012: DTO-Based Data Flow](ADR-012-dto-based-data-flow.md)
-Use of Data Transfer Objects (DTOs) in the OMGAPI package to represent API contracts, with repositories responsible for mapping DTOs to domain models or persistence models.
+Use of Data Transfer Objects (DTOs) in the OMGAPI package to represent API contracts. Network services map DTOs to their own response models, repositories map those to storable values, and persistence services create the SwiftData models.
 
 ### [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md)
-Stream-based caching pattern where repositories use AsyncStream to coordinate automatic data synchronization between network and SwiftData persistence layers.
+Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, and views read only from SwiftData.
 
 ## UI/UX Patterns
 
 ### [ADR-014: SwiftUI-First UI Development](ADR-014-swiftui-first-ui-development.md)
-Pure SwiftUI approach for all UI development with no AppKit or UIKit usage, leveraging the DesignSystem package for shared components and consistent styling.
+SwiftUI for all UI, with no AppKit or UIKit views, where each view section is its own view struct, leveraging the DesignSystem package for shared components and consistent styling.
 
 ### [ADR-015: Context Menu Sharing Patterns](ADR-015-context-menu-sharing-patterns.md)
-Standardized context menu structure for content items using native ShareLink for external sharing, with consistent ordering of edit, copy, share, and delete actions.
+Standardized context menu structure for content items, built as one view struct per menu, using native ShareLink for external sharing, with consistent ordering of edit, copy, share, and delete actions.
 
 ### [ADR-016: SwiftUI Previews with Mother Objects](ADR-016-swiftui-previews-with-mother-objects.md)
-Use of Mother Object pattern for creating reusable test fixtures that support SwiftUI Previews across 90% of views, enabling rapid UI development with realistic data.
+Use of Mother Object pattern for creating reusable fixtures for SwiftUI Previews and unit tests, enabling rapid UI development with realistic data.
 
 ## Distribution
 
 ### [ADR-017: Direct Distribution Outside App Store](ADR-017-direct-distribution-outside-app-store.md)
-Decision to distribute the application directly through downloadable installers outside the Mac App Store, prioritizing development velocity and cost efficiency while maintaining security through code signing and notarization.
+Decision to distribute the application directly outside the Mac App Store, as a `.zip` on GitHub Releases and a Homebrew cask, prioritizing development velocity and cost efficiency while maintaining security through code signing and notarization.
 
 ## Build Configuration
 
