@@ -59,7 +59,7 @@
             }
 
             if let tags {
-                tags.forEach { viewModel.addTag($0) }
+                tags.forEach { viewModel.tagsViewModel.addTag($0) }
             }
 
             if let isDragging {

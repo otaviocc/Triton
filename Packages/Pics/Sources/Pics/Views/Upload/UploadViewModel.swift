@@ -21,8 +21,8 @@
 // SOFTWARE.
 
 import Accessibility
+import DesignSystem
 import Foundation
-import FoundationExtensions
 import ImageIO
 import Observation
 import PicsAltTextService
@@ -34,14 +34,9 @@ import UniformTypeIdentifiers
 @Observable
 final class UploadViewModel {
 
-    // MARK: - Nested types
-
-    enum TagSelectionError: Error {
-
-        case noSuggestions
-    }
-
     // MARK: - Properties
+
+    let tagsViewModel = ComposerTagsViewModel()
 
     var caption = "" {
         didSet { updateSubmitDisabled() }
@@ -59,11 +54,8 @@ final class UploadViewModel {
 
     private(set) var previewImage: CGImage?
     var selectedAddress = ""
-    var tagInput = ""
     var isDragging = false
     var shouldDismiss = false
-    private(set) var tags: [String] = []
-    private(set) var suggestedTags: [String] = []
     private(set) var addresses: [String] = []
     private(set) var isSubmitDisabled = true
     private(set) var isGeneratingAltText = false
@@ -162,7 +154,7 @@ final class UploadViewModel {
                     caption: caption,
                     alt: altText,
                     isHidden: isHidden,
-                    tags: tags
+                    tags: tagsViewModel.tags
                 )
                 try await repository.fetchPictures()
                 shouldDismiss = true
@@ -190,50 +182,6 @@ final class UploadViewModel {
         }
 
         return imageData != nil
-    }
-
-    func updateTagSuggestions(
-        from existingTags: [String]
-    ) {
-        let trimmedInput = tagInput
-            .slugified()
-            .lowercased()
-
-        guard !trimmedInput.isEmpty else {
-            suggestedTags = []
-            return
-        }
-
-        suggestedTags = existingTags
-            .filter { tag in
-                tag.lowercased().contains(trimmedInput) && !tags.contains(tag)
-            }
-            .prefix(5)
-            .map(\.self)
-    }
-
-    func addTag(_ tag: String) {
-        let trimmedTag = tag.slugified()
-
-        guard !trimmedTag.isEmpty, !tags.contains(trimmedTag) else {
-            tagInput = ""
-            return
-        }
-
-        tags.append(trimmedTag)
-        tagInput = ""
-    }
-
-    func removeTag(_ tag: String) {
-        tags.removeAll { $0 == tag }
-    }
-
-    func selectFirstTagSuggestion() throws(TagSelectionError) {
-        guard let tag = suggestedTags.first else {
-            throw .noSuggestions
-        }
-
-        addTag(tag)
     }
 
     // MARK: - Private
