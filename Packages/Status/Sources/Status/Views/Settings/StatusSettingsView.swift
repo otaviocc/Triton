@@ -30,8 +30,6 @@ struct StatusSettingsView: View {
     // MARK: - Properties
 
     @State private var viewModel: StatusSettingsViewModel
-    @Query(MutedAddress.fetchDescriptor()) private var mutedAddresses: [MutedAddress]
-    @Query(MutedKeyword.fetchDescriptor()) private var mutedKeywords: [MutedKeyword]
 
     // MARK: - Lifecycle
 
@@ -45,100 +43,153 @@ struct StatusSettingsView: View {
 
     var body: some View {
         Form {
-            makeMutedAddressesSection()
-            makeMutedKeywordsSection()
+            MutedAddressesSection(viewModel: viewModel)
+            MutedKeywordsSection(viewModel: viewModel)
         }
         .formStyle(.grouped)
     }
+}
 
-    // MARK: - Private
+// MARK: - MutedAddressesSection
 
-    private func makeMutedAddressesSection() -> some View {
+private struct MutedAddressesSection: View {
+
+    // MARK: - Properties
+
+    @Bindable var viewModel: StatusSettingsViewModel
+
+    @Query(MutedAddress.fetchDescriptor()) private var mutedAddresses: [MutedAddress]
+
+    // MARK: - Public
+
+    var body: some View {
         Section {
-            makeMuteSection(
+            MuteInputRow(
                 placeholder: "Address to mute",
-                inputText: $viewModel.newAddress,
-                emptyMessage: "No muted addresses",
-                items: mutedAddresses,
-                itemText: \.address,
-                addAction: viewModel.muteAddress,
-                removeAction: viewModel.unmuteAddress
-            )
+                text: $viewModel.newAddress
+            ) {
+                viewModel.muteAddress()
+            }
+
+            if mutedAddresses.isEmpty {
+                MutedItemsEmptyRow(message: "No muted addresses")
+            } else {
+                ForEach(mutedAddresses) { mutedAddress in
+                    MutedItemRow(text: mutedAddress.address) {
+                        viewModel.unmuteAddress(mutedAddress.address)
+                    }
+                }
+            }
         } header: {
             Text("Muted Addresses")
         } footer: {
             Text("Status updates from these addresses will not appear in your timeline.")
         }
     }
+}
 
-    private func makeMutedKeywordsSection() -> some View {
+// MARK: - MutedKeywordsSection
+
+private struct MutedKeywordsSection: View {
+
+    // MARK: - Properties
+
+    @Bindable var viewModel: StatusSettingsViewModel
+
+    @Query(MutedKeyword.fetchDescriptor()) private var mutedKeywords: [MutedKeyword]
+
+    // MARK: - Public
+
+    var body: some View {
         Section {
-            makeMuteSection(
+            MuteInputRow(
                 placeholder: "Keyword to mute",
-                inputText: $viewModel.newKeyword,
-                emptyMessage: "No muted keywords",
-                items: mutedKeywords,
-                itemText: \.keyword,
-                addAction: viewModel.muteKeyword,
-                removeAction: viewModel.unmuteKeyword
-            )
+                text: $viewModel.newKeyword
+            ) {
+                viewModel.muteKeyword()
+            }
+
+            if mutedKeywords.isEmpty {
+                MutedItemsEmptyRow(message: "No muted keywords")
+            } else {
+                ForEach(mutedKeywords) { mutedKeyword in
+                    MutedItemRow(text: mutedKeyword.keyword) {
+                        viewModel.unmuteKeyword(mutedKeyword.keyword)
+                    }
+                }
+            }
         } header: {
             Text("Muted Keywords")
         } footer: {
             Text("Status updates containing these keywords will not appear in your timeline.")
         }
     }
+}
 
-    @ViewBuilder
-    private func makeMuteSection<Item: Hashable>(
-        placeholder: String,
-        inputText: Binding<String>,
-        emptyMessage: String,
-        items: [Item],
-        itemText: KeyPath<Item, String>,
-        addAction: @escaping () -> Void,
-        removeAction: @escaping (String) -> Void
-    ) -> some View {
+// MARK: - MuteInputRow
+
+private struct MuteInputRow: View {
+
+    // MARK: - Properties
+
+    let placeholder: LocalizedStringKey
+    @Binding var text: String
+    let action: () -> Void
+
+    // MARK: - Public
+
+    var body: some View {
         HStack {
-            TextField(placeholder, text: inputText)
+            TextField(placeholder, text: $text)
                 .textFieldCard()
-                .onSubmit {
-                    addAction()
-                }
+                .onSubmit(action)
 
-            Button("Add") {
-                addAction()
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(
-                inputText
-                    .wrappedValue
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .isEmpty
-            )
+            Button("Add", action: action)
+                .buttonStyle(.borderedProminent)
+                .disabled(text.allSatisfy(\.isWhitespace))
         }
+    }
+}
 
-        if items.isEmpty {
-            Text(emptyMessage)
-                .foregroundStyle(.secondary)
-                .italic()
-        } else {
-            ForEach(items, id: \.self) { item in
-                let text = item[keyPath: itemText]
-                HStack {
-                    Text(text)
-                    Spacer()
-                    Button {
-                        removeAction(text)
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Unmute \(text)")
-                    .accessibilityLabel("Unmute \(text)")
-                }
+// MARK: - MutedItemsEmptyRow
+
+private struct MutedItemsEmptyRow: View {
+
+    // MARK: - Properties
+
+    let message: LocalizedStringKey
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(message)
+            .foregroundStyle(.secondary)
+            .italic()
+    }
+}
+
+// MARK: - MutedItemRow
+
+private struct MutedItemRow: View {
+
+    // MARK: - Properties
+
+    let text: String
+    let action: () -> Void
+
+    // MARK: - Public
+
+    var body: some View {
+        HStack {
+            Text(text)
+            Spacer()
+            Button(action: action) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
             }
+            .buttonStyle(.plain)
+            .help("Unmute \(text)")
+            .accessibilityLabel("Unmute \(text)")
         }
     }
 }

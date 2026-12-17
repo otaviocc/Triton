@@ -21,103 +21,60 @@
 // SOFTWARE.
 
 import DesignSystem
+import StatusPersistenceService
 import SwiftUI
 
 struct StatusView: View {
 
     // MARK: - Properties
 
+    let status: Status
+    let viewModel: StatusListViewModel
+
     @Environment(\.openURL) private var openURL
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    private let viewModel: StatusViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: StatusViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         HStack(alignment: .top) {
-            makeIconView()
+            Text(status.icon)
+                .font(.system(size: 56))
+                .frame(width: 60, height: 60)
 
             VStack(alignment: .leading, spacing: 4) {
-                AddressView(address: viewModel.address)
-                makeMessageView()
+                AddressView(address: status.username)
 
-                HStack {
-                    makeClockView()
-                    Spacer()
-                    makeReplyView()
-                }
+                StatusMessage(
+                    message: viewModel.attributedMessage(for: status)
+                )
+
+                StatusFooter(
+                    date: Date(timeIntervalSince1970: status.timestamp),
+                    hasReply: status.externalURL != nil
+                )
             }
         }
         .frame(
             maxWidth: .infinity,
             alignment: .leading
         )
-        .card(viewModel.backgroundColorID)
+        .card(Int(status.timestamp))
         .contextMenu {
             makeContextualMenu()
         }
     }
 
-    private func makeIconView() -> some View {
-        Text(viewModel.icon)
-            .font(.system(size: 56))
-            .frame(width: 60, height: 60)
-    }
-
-    private func makeMessageView() -> some View {
-        Text(viewModel.attributedMessage)
-            .font(.body)
-            .foregroundStyle(.black)
-    }
-
-    private func makeClockView() -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "clock")
-                .foregroundStyle(.black)
-                .font(.subheadline)
-                .accessibilityHidden(true)
-
-            Text(
-                .currentDate,
-                format: .reference(
-                    to: viewModel.date,
-                    maxFieldCount: 1,
-                    thresholdField: .year
-                )
-            )
-            .font(.subheadline)
-            .foregroundStyle(.black)
-        }
-    }
-
-    @ViewBuilder
-    private func makeReplyView() -> some View {
-        if viewModel.replyURL != nil {
-            Image(systemName: "message")
-                .foregroundStyle(.black)
-                .font(.subheadline)
-                .accessibilityLabel("Has reply")
-        }
-    }
+    // MARK: - Private
 
     @ViewBuilder
     private func makeContextualMenu() -> some View {
         makeCopyStatusURLToClipboard()
-        if viewModel.replyURL != nil {
+        if status.externalURL != nil {
             makeCopyReplyURLToClipboard()
         }
         Divider()
         makeOpenInBrowserItem()
-        if viewModel.replyURL != nil {
+        if status.externalURL != nil {
             makeOpenReplyInBrowserItem()
         }
         Divider()
@@ -126,7 +83,7 @@ struct StatusView: View {
 
     private func makeOpenInBrowserItem() -> some View {
         Button {
-            openURL(viewModel.statusURL)
+            openURL(status.statusURL)
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
@@ -134,7 +91,7 @@ struct StatusView: View {
 
     @ViewBuilder
     private func makeOpenReplyInBrowserItem() -> some View {
-        if let replyURL = viewModel.replyURL {
+        if let replyURL = status.externalURL {
             Button {
                 openURL(replyURL)
             } label: {
@@ -145,10 +102,10 @@ struct StatusView: View {
 
     private func makeMuteAddressItem() -> some View {
         Button {
-            viewModel.muteAddress()
+            viewModel.muteAddress(of: status)
         } label: {
             Label(
-                "Mute All @\(viewModel.address)'s Posts",
+                "Mute All @\(status.username)'s Posts",
                 systemImage: "speaker.slash.fill"
             )
         }
@@ -156,7 +113,7 @@ struct StatusView: View {
 
     private func makeCopyStatusURLToClipboard() -> some View {
         Button {
-            viewModel.copyStatusURLToClipboard()
+            viewModel.copyStatusURLToClipboard(of: status)
         } label: {
             Label("Copy Status URL", systemImage: "link")
         }
@@ -164,9 +121,69 @@ struct StatusView: View {
 
     private func makeCopyReplyURLToClipboard() -> some View {
         Button {
-            viewModel.copyReplyURLToClipboard()
+            viewModel.copyReplyURLToClipboard(of: status)
         } label: {
             Label("Copy Reply URL", systemImage: "link")
+        }
+    }
+}
+
+// MARK: - StatusMessage
+
+private struct StatusMessage: View {
+
+    // MARK: - Properties
+
+    let message: AttributedString
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(message)
+            .font(.body)
+            .foregroundStyle(.black)
+    }
+}
+
+// MARK: - StatusFooter
+
+private struct StatusFooter: View {
+
+    // MARK: - Properties
+
+    let date: Date
+    let hasReply: Bool
+
+    // MARK: - Public
+
+    var body: some View {
+        HStack {
+            HStack(spacing: 4) {
+                Image(systemName: "clock")
+                    .foregroundStyle(.black)
+                    .font(.subheadline)
+                    .accessibilityHidden(true)
+
+                Text(
+                    .currentDate,
+                    format: .reference(
+                        to: date,
+                        maxFieldCount: 1,
+                        thresholdField: .year
+                    )
+                )
+                .font(.subheadline)
+                .foregroundStyle(.black)
+            }
+
+            Spacer()
+
+            if hasReply {
+                Image(systemName: "message")
+                    .foregroundStyle(.black)
+                    .font(.subheadline)
+                    .accessibilityLabel("Has reply")
+            }
         }
     }
 }
@@ -177,7 +194,8 @@ struct StatusView: View {
 
     #Preview {
         StatusView(
-            viewModel: StatusViewModelMother.makeStatusViewModel()
+            status: Status.makeStatus(),
+            viewModel: StatusListViewModelMother.makeStatusListViewModel()
         )
         .frame(width: 420)
     }

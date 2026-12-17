@@ -22,6 +22,7 @@
 
 #if DEBUG
 
+    import Foundation
     import StatusPersistenceService
     import SwiftData
 
@@ -29,6 +30,17 @@
     extension Status {
 
         // MARK: - Public
+
+        static func makeStatus() -> Status {
+            Status(
+                username: "otaviocc",
+                statusID: "1",
+                timestamp: 1.0,
+                icon: "👨‍💻",
+                content: "Coding.",
+                externalURL: URL(string: "https://social.lol/@otaviocc")
+            )
+        }
 
         static func makeStatus(
             count: Int,

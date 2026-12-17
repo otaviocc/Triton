@@ -26,21 +26,9 @@ struct AddressView: View {
 
     // MARK: - Properties
 
+    let address: String
+
     @State private var isPopoverPresented = false
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    private let address: String
-    private var formattedAddress: String {
-        "@\(address)"
-    }
-
-    // MARK: - Lifecycle
-
-    init(
-        address: String
-    ) {
-        self.address = address
-    }
 
     // MARK: - Public
 
@@ -48,7 +36,7 @@ struct AddressView: View {
         Button {
             isPopoverPresented = true
         } label: {
-            Text(formattedAddress)
+            Text("@\(address)")
                 .font(.headline)
                 .foregroundStyle(.black)
         }
@@ -58,11 +46,7 @@ struct AddressView: View {
             isPresented: $isPopoverPresented,
             arrowEdge: .bottom
         ) {
-            ProfileView(
-                viewModel: viewModelFactory.makeProfileViewModel(
-                    address: address
-                )
-            )
+            ProfileView(address: address)
         }
     }
 }

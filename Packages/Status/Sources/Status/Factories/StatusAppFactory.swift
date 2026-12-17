@@ -78,13 +78,12 @@ public final class StatusAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeStatusAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         StatusApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeStatusAppViewModel(),
+            listViewModel: viewModelFactory.makeStatusListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 

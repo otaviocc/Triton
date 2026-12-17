@@ -28,31 +28,39 @@ struct ProfileView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: ProfileViewModel
-    @Environment(\.openURL) private var openURL
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: ProfileViewModel
-    ) {
-        self.viewModel = viewModel
-    }
+    let address: String
 
     // MARK: - Public
 
     var body: some View {
         HStack(alignment: .center) {
-            AvatarView(address: viewModel.address)
+            AvatarView(address: address)
 
             VStack(alignment: .leading) {
-                Text(viewModel.formattedAddress)
+                Text("@\(address)")
                     .font(.headline)
 
                 HStack(alignment: .center, spacing: 8) {
-                    makeWebpageView()
-                    makeNowPageView()
-                    makeWeblogView()
+                    ProfileLinkButton(
+                        title: "Webpage",
+                        systemImage: "safari",
+                        helpText: "Open webpage in browser",
+                        url: URL(webpageFor: address)
+                    )
+
+                    ProfileLinkButton(
+                        title: "Now Page",
+                        systemImage: "clock",
+                        helpText: "Open now page in browser",
+                        url: URL(nowPageFor: address)
+                    )
+
+                    ProfileLinkButton(
+                        title: "Weblog",
+                        systemImage: "text.below.photo",
+                        helpText: "Open weblog in browser",
+                        url: URL(weblogFor: address)
+                    )
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.accentColor)
@@ -61,45 +69,30 @@ struct ProfileView: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    // MARK: - Private
+// MARK: - ProfileLinkButton
 
-    @ViewBuilder
-    private func makeWebpageView() -> some View {
-        let url = URL(webpageFor: viewModel.address)
+private struct ProfileLinkButton: View {
 
+    // MARK: - Properties
+
+    let title: LocalizedStringKey
+    let systemImage: String
+    let helpText: LocalizedStringKey
+    let url: URL
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openURL(url)
         } label: {
-            Label("Webpage", systemImage: "safari")
+            Label(title, systemImage: systemImage)
         }
-        .help("Open webpage in browser")
-        .labelStyle(.distanced)
-    }
-
-    @ViewBuilder
-    private func makeNowPageView() -> some View {
-        let url = URL(nowPageFor: viewModel.address)
-
-        Button {
-            openURL(url)
-        } label: {
-            Label("Now Page", systemImage: "clock")
-        }
-        .help("Open now page in browser")
-        .labelStyle(.distanced)
-    }
-
-    @ViewBuilder
-    private func makeWeblogView() -> some View {
-        let url = URL(weblogFor: viewModel.address)
-
-        Button {
-            openURL(url)
-        } label: {
-            Label("Weblog", systemImage: "text.below.photo")
-        }
-        .help("Open weblog in browser")
+        .help(helpText)
         .labelStyle(.distanced)
     }
 }
@@ -109,12 +102,8 @@ struct ProfileView: View {
 #if DEBUG
 
     #Preview {
-        ProfileView(
-            viewModel: .init(
-                address: "otaviocc"
-            )
-        )
-        .frame(width: 400)
+        ProfileView(address: "otaviocc")
+            .frame(width: 400)
     }
 
 #endif

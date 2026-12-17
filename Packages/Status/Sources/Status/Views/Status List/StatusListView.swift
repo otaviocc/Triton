@@ -33,11 +33,16 @@ struct StatusListView: View {
     @Query private var mutedAddresses: [MutedAddress]
     @Query private var mutedKeywords: [MutedKeyword]
 
+    private let viewModel: StatusListViewModel
+
     // MARK: - Lifecycle
 
     init(
-        filter: StatusListFilter
+        filter: StatusListFilter,
+        viewModel: StatusListViewModel
     ) {
+        self.viewModel = viewModel
+
         _statuses = .init(.makeFiltered(by: filter.dateFilter))
     }
 
@@ -58,34 +63,19 @@ struct StatusListView: View {
     // MARK: - Public
 
     var body: some View {
+        let statuses = filteredStatuses
+
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(filteredStatuses, id: \.id) { status in
-                    StatusContainer(status: status)
+                ForEach(statuses) { status in
+                    StatusView(
+                        status: status,
+                        viewModel: viewModel
+                    )
                 }
             }
             .padding(8)
         }
-    }
-}
-
-// MARK: - Private
-
-private struct StatusContainer: View {
-
-    // MARK: - Properties
-
-    let status: Status
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    // MARK: - Public
-
-    var body: some View {
-        let viewModel = viewModelFactory.makeStatusViewModel(
-            status: status
-        )
-
-        StatusView(viewModel: viewModel)
     }
 }
 
@@ -95,12 +85,11 @@ private struct StatusContainer: View {
 
     #Preview {
         let repository = StatusRepositoryMother.makeStatusRepository()
-        let environment = StatusEnvironmentMother.makeStatusEnvironment()
 
         StatusListView(
-            filter: .all
+            filter: .all,
+            viewModel: StatusListViewModelMother.makeStatusListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.statusesContainer)
         .frame(width: 360)
     }
