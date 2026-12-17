@@ -21,33 +21,31 @@
 // SOFTWARE.
 
 import DesignSystem
+import FoundationExtensions
 import Route
 import SwiftUI
+import WebpagePersistenceService
 
 struct WebpageView: View {
 
     // MARK: - Properties
 
+    let webpage: Webpage
+    let isCurrent: Bool
+
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private var viewModel: WebpageViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: WebpageViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         HStack {
-            Text(viewModel.publishedDate)
+            Text(
+                Date(timeIntervalSince1970: webpage.timestamp),
+                format: Date.FormatStyle(date: .abbreviated, time: .shortened)
+            )
 
-            if viewModel.isCurrent {
+            if isCurrent {
                 Spacer()
                 Text("Published")
                     .textCase(.uppercase)
@@ -71,7 +69,7 @@ struct WebpageView: View {
     @ViewBuilder
     private func makeContextualMenu() -> some View {
         makeOpenEditorMenuItem()
-        if viewModel.isCurrent {
+        if isCurrent {
             makeOpenInBrowserMenuItem()
         }
     }
@@ -86,7 +84,7 @@ struct WebpageView: View {
 
     private func makeOpenInBrowserMenuItem() -> some View {
         Button {
-            openURL(URL(webpageFor: viewModel.address))
+            openURL(URL(webpageFor: webpage.address))
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
@@ -96,8 +94,8 @@ struct WebpageView: View {
         openWindow(
             id: EditWebpageWindow.id,
             value: EditWebpage(
-                address: viewModel.address,
-                content: viewModel.markdown
+                address: webpage.address,
+                content: webpage.markdown
             )
         )
     }
@@ -109,7 +107,8 @@ struct WebpageView: View {
 
     #Preview {
         WebpageView(
-            viewModel: WebpageViewModelMother.makeWebpageViewModel()
+            webpage: Webpage.makeWebpage(),
+            isCurrent: true
         )
     }
 

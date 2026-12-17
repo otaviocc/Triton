@@ -75,13 +75,12 @@ public final class WebpageAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .webpageAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         WebpageApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.webpageAppViewModel(),
+            listViewModel: viewModelFactory.makeWebpageListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 

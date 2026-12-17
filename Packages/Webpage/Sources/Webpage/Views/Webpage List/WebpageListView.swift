@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import SessionServiceInterface
 import SwiftData
 import SwiftUI
 import WebpagePersistenceService
@@ -29,17 +30,19 @@ struct WebpageListView: View {
 
     // MARK: - Properties
 
-    @State private var viewModel: WebpageListViewModel
     @Query private var webpages: [Webpage]
+
+    private let viewModel: WebpageListViewModel
 
     // MARK: - Lifecycle
 
     init(
+        address: SelectedAddress,
         viewModel: WebpageListViewModel
     ) {
         self.viewModel = viewModel
 
-        _webpages = .init(viewModel.fetchDescriptor())
+        _webpages = .init(.make(for: address, limit: 3))
     }
 
     // MARK: - Public
@@ -49,21 +52,30 @@ struct WebpageListView: View {
             if webpages.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.webpage)
             } else {
-                makeListView()
+                WebpagesList(webpages: webpages)
             }
         }
         .task {
             try? await viewModel.fetchWebpages()
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - WebpagesList
 
-    private func makeListView() -> some View {
+private struct WebpagesList: View {
+
+    // MARK: - Properties
+
+    let webpages: [Webpage]
+
+    // MARK: - Public
+
+    var body: some View {
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(webpages, id: \.id) { webpage in
-                    WebpageContainer(
+                ForEach(webpages) { webpage in
+                    WebpageView(
                         webpage: webpage,
                         isCurrent: webpage == webpages.first
                     )
@@ -74,57 +86,27 @@ struct WebpageListView: View {
     }
 }
 
-// MARK: - Private
-
-private struct WebpageContainer: View {
-
-    // MARK: - Properties
-
-    let webpage: Webpage
-    let isCurrent: Bool
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    // MARK: - Public
-
-    var body: some View {
-        let viewModel = viewModelFactory.makeWebpageViewModel(
-            webpage: webpage,
-            isCurrent: isCurrent
-        )
-
-        WebpageView(viewModel: viewModel)
-    }
-}
-
 // MARK: - Preview
 
 #if DEBUG
 
     #Preview("With Content") {
         let repository = WebpageRepositoryMother.makeWebpageRepository()
-        let environment = WebpageEnvironmentMother.makeWebpageEnvironment()
 
         WebpageListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc",
+            viewModel: WebpageListViewModelMother.makeWebpageListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.webpageContainer.mainContext)
     }
 
     #Preview("Without Content") {
         let repository = WebpageRepositoryMother.makeWebpageRepository(count: 0)
-        let environment = WebpageEnvironmentMother.makeWebpageEnvironment()
 
         WebpageListView(
-            viewModel: .init(
-                address: "otaviocc",
-                repository: repository
-            )
+            address: "otaviocc",
+            viewModel: WebpageListViewModelMother.makeWebpageListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.webpageContainer.mainContext)
     }
 
