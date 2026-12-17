@@ -58,10 +58,32 @@ struct TritonScene: Scene {
             MainWindow.name,
             id: MainWindow.id
         ) {
-            NavigationSplitView(
-                sidebar: { makeSidebarView() },
-                detail: { makeDetailView() }
-            )
+            NavigationSplitView {
+                environment.sidebarAppFactory
+                    .makeAppView(selection: $selection)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        NetworkActivityBar(
+                            monitor: environment.networkActivityMonitor
+                        )
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 10)
+                    }
+                #if os(macOS)
+                    .navigationSplitViewColumnWidth(
+                        min: 150,
+                        ideal: 150,
+                        max: 200
+                    )
+                #endif
+            } detail: {
+                DetailView(
+                    environment: environment,
+                    selectedFeature: $selection
+                )
+                #if os(macOS)
+                .frame(minWidth: 320, idealWidth: 480)
+                #endif
+            }
             #if os(macOS)
             .navigationTitle("Triton")
             #endif
@@ -78,36 +100,5 @@ struct TritonScene: Scene {
             }
         }
         .commandsRemoved()
-    }
-
-    // MARK: - Private
-
-    private func makeSidebarView() -> some View {
-        environment.sidebarAppFactory
-            .makeAppView(selection: $selection)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                NetworkActivityBar(
-                    monitor: environment.networkActivityMonitor
-                )
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
-            }
-        #if os(macOS)
-            .navigationSplitViewColumnWidth(
-                min: 150,
-                ideal: 150,
-                max: 200
-            )
-        #endif
-    }
-
-    private func makeDetailView() -> some View {
-        DetailView(
-            environment: environment,
-            selectedFeature: $selection
-        )
-        #if os(macOS)
-        .frame(minWidth: 320, idealWidth: 480)
-        #endif
     }
 }
