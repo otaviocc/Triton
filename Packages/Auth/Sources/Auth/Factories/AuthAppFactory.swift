@@ -73,12 +73,12 @@ public final class AuthAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeAuthAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         AuthApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeAuthAppViewModel(),
+            loginViewModel: viewModelFactory.makeLoginViewModel(),
+            logoutViewModel: viewModelFactory.makeLogoutViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
     }
 }
