@@ -56,7 +56,7 @@ private struct MutedAddressesSection: View {
 
     // MARK: - Properties
 
-    @Bindable var viewModel: StatusSettingsViewModel
+    let viewModel: StatusSettingsViewModel
 
     @Query(MutedAddress.fetchDescriptor()) private var mutedAddresses: [MutedAddress]
 
@@ -65,19 +65,19 @@ private struct MutedAddressesSection: View {
     var body: some View {
         Section {
             MuteInputRow(
-                placeholder: "Address to mute",
-                text: $viewModel.newAddress
-            ) {
-                viewModel.muteAddress()
-            }
+                kind: .address,
+                viewModel: viewModel
+            )
 
             if mutedAddresses.isEmpty {
                 MutedItemsEmptyRow(message: "No muted addresses")
             } else {
                 ForEach(mutedAddresses) { mutedAddress in
-                    MutedItemRow(text: mutedAddress.address) {
-                        viewModel.unmuteAddress(mutedAddress.address)
-                    }
+                    MutedItemRow(
+                        kind: .address,
+                        text: mutedAddress.address,
+                        viewModel: viewModel
+                    )
                 }
             }
         } header: {
@@ -94,7 +94,7 @@ private struct MutedKeywordsSection: View {
 
     // MARK: - Properties
 
-    @Bindable var viewModel: StatusSettingsViewModel
+    let viewModel: StatusSettingsViewModel
 
     @Query(MutedKeyword.fetchDescriptor()) private var mutedKeywords: [MutedKeyword]
 
@@ -103,19 +103,19 @@ private struct MutedKeywordsSection: View {
     var body: some View {
         Section {
             MuteInputRow(
-                placeholder: "Keyword to mute",
-                text: $viewModel.newKeyword
-            ) {
-                viewModel.muteKeyword()
-            }
+                kind: .keyword,
+                viewModel: viewModel
+            )
 
             if mutedKeywords.isEmpty {
                 MutedItemsEmptyRow(message: "No muted keywords")
             } else {
                 ForEach(mutedKeywords) { mutedKeyword in
-                    MutedItemRow(text: mutedKeyword.keyword) {
-                        viewModel.unmuteKeyword(mutedKeyword.keyword)
-                    }
+                    MutedItemRow(
+                        kind: .keyword,
+                        text: mutedKeyword.keyword,
+                        viewModel: viewModel
+                    )
                 }
             }
         } header: {
@@ -126,27 +126,60 @@ private struct MutedKeywordsSection: View {
     }
 }
 
+// MARK: - MuteKind
+
+private enum MuteKind {
+
+    case address
+    case keyword
+}
+
 // MARK: - MuteInputRow
 
 private struct MuteInputRow: View {
 
     // MARK: - Properties
 
-    let placeholder: LocalizedStringKey
-    @Binding var text: String
-    let action: () -> Void
+    let kind: MuteKind
+
+    @Bindable var viewModel: StatusSettingsViewModel
+
+    // MARK: - Computed Properties
+
+    private var placeholder: LocalizedStringKey {
+        switch kind {
+        case .address: "Address to mute"
+        case .keyword: "Keyword to mute"
+        }
+    }
+
+    private var text: Binding<String> {
+        switch kind {
+        case .address: $viewModel.newAddress
+        case .keyword: $viewModel.newKeyword
+        }
+    }
 
     // MARK: - Public
 
     var body: some View {
         HStack {
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: text)
                 .textFieldCard()
-                .onSubmit(action)
+                .onSubmit(mute)
 
-            Button("Add", action: action)
+            Button("Add", action: mute)
                 .buttonStyle(.borderedProminent)
-                .disabled(text.allSatisfy(\.isWhitespace))
+                .disabled(text.wrappedValue.allSatisfy(\.isWhitespace))
+        }
+    }
+
+    // MARK: - Private
+
+    private func mute() {
+        switch kind {
+        case .address: viewModel.muteAddress()
+        case .keyword: viewModel.muteKeyword()
         }
     }
 }
@@ -174,8 +207,9 @@ private struct MutedItemRow: View {
 
     // MARK: - Properties
 
+    let kind: MuteKind
     let text: String
-    let action: () -> Void
+    let viewModel: StatusSettingsViewModel
 
     // MARK: - Public
 
@@ -183,13 +217,22 @@ private struct MutedItemRow: View {
         HStack {
             Text(text)
             Spacer()
-            Button(action: action) {
+            Button(action: unmute) {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
             .help("Unmute \(text)")
             .accessibilityLabel("Unmute \(text)")
+        }
+    }
+
+    // MARK: - Private
+
+    private func unmute() {
+        switch kind {
+        case .address: viewModel.unmuteAddress(text)
+        case .keyword: viewModel.unmuteKeyword(text)
         }
     }
 }
