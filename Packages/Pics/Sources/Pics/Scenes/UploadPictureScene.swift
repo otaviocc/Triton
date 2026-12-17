@@ -45,26 +45,16 @@ struct UploadPictureScene: Scene {
             id: UploadPictureWindow.id,
             for: UploadPicture.self
         ) { _ in
-            makeUploadPictureView()
+            UploadView(
+                viewModel: environment.viewModelFactory.makeUploadViewModel()
+            )
+            .frame(minWidth: 640, idealWidth: 640, maxWidth: 800)
+            .modelContainer(environment.modelContainer)
         }
         .windowResizability(.contentSize)
         #if os(macOS)
             .keyboardShortcut("p", modifiers: [.shift, .command])
             .defaultPosition(.center)
         #endif
-    }
-
-    // MARK: - Private
-
-    @ViewBuilder
-    private func makeUploadPictureView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeUploadViewModel()
-
-        UploadView(
-            viewModel: viewModel
-        )
-        .frame(minWidth: 640, idealWidth: 640, maxWidth: 800)
-        .modelContainer(environment.modelContainer)
     }
 }

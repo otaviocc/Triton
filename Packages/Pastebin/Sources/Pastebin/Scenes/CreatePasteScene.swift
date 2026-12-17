@@ -45,25 +45,15 @@ struct CreatePasteScene: Scene {
             id: CreatePasteWindow.id,
             for: CreatePaste.self
         ) { _ in
-            makeCreatePasteView()
+            CreatePasteView(
+                viewModel: environment.viewModelFactory.makeCreatePasteViewModel()
+            )
+            .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
         }
         .windowResizability(.contentSize)
         #if os(macOS)
             .keyboardShortcut("v", modifiers: [.shift, .command])
             .defaultPosition(.center)
         #endif
-    }
-
-    // MARK: - Private
-
-    @ViewBuilder
-    private func makeCreatePasteView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeCreatePasteViewModel()
-
-        CreatePasteView(
-            viewModel: viewModel
-        )
-        .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
     }
 }

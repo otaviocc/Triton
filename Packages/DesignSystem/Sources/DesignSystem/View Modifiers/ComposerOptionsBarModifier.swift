@@ -72,29 +72,42 @@ private struct ComposerOptionsBarModifier<Options: View, Accessory: View>: ViewM
     ) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                makeBarView()
+                ViewThatFits(in: .horizontal) {
+                    ComposerOptionsBarContent(
+                        options: options,
+                        accessory: accessory,
+                        showsAccessory: true
+                    )
+                    ComposerOptionsBarContent(
+                        options: options,
+                        accessory: accessory,
+                        showsAccessory: false
+                    )
+                }
+                .toggleStyle(.chip)
+                .padding(.horizontal, ComposerMetrics.margin)
+                .padding(.vertical, 8)
+                .background(.bar)
+                .overlay(alignment: .top) {
+                    Divider()
+                }
             }
     }
+}
 
-    // MARK: - Private
+// MARK: - ComposerOptionsBarContent
 
-    private func makeBarView() -> some View {
-        ViewThatFits(in: .horizontal) {
-            makeBarContentView(showsAccessory: true)
-            makeBarContentView(showsAccessory: false)
-        }
-        .toggleStyle(.chip)
-        .padding(.horizontal, ComposerMetrics.margin)
-        .padding(.vertical, 8)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Divider()
-        }
-    }
+private struct ComposerOptionsBarContent<Options: View, Accessory: View>: View {
 
-    private func makeBarContentView(
-        showsAccessory: Bool
-    ) -> some View {
+    // MARK: - Properties
+
+    let options: Options
+    let accessory: Accessory
+    let showsAccessory: Bool
+
+    // MARK: - Public
+
+    var body: some View {
         HStack(spacing: 8) {
             options
 

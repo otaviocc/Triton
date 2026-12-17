@@ -58,22 +58,30 @@ public struct ComposerTextEditor: View {
             .safeAreaPadding([.horizontal, .bottom], ComposerMetrics.margin)
             .padding(.top, ComposerMetrics.margin)
             .overlay(alignment: .topLeading) {
-                makePromptView()
+                if let prompt, text.wrappedValue.isEmpty {
+                    ComposerPrompt(prompt: prompt)
+                }
             }
     }
+}
 
-    // MARK: - Private
+// MARK: - ComposerPrompt
 
-    @ViewBuilder
-    private func makePromptView() -> some View {
-        if let prompt, text.wrappedValue.isEmpty {
-            Text(prompt)
-                .foregroundStyle(.tertiary)
-                .padding(.leading, ComposerMetrics.margin + ComposerMetrics.textInset.width)
-                .padding(.top, ComposerMetrics.margin + ComposerMetrics.textInset.height)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+private struct ComposerPrompt: View {
+
+    // MARK: - Properties
+
+    let prompt: String
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(prompt)
+            .foregroundStyle(.tertiary)
+            .padding(.leading, ComposerMetrics.margin + ComposerMetrics.textInset.width)
+            .padding(.top, ComposerMetrics.margin + ComposerMetrics.textInset.height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

@@ -45,25 +45,15 @@ struct CreateWordwrapEntryScene: Scene {
             id: CreateWordwrapEntryWindow.id,
             for: CreateWordwrapEntry.self
         ) { _ in
-            makeCreateEntryView()
+            CreateEntryView(
+                viewModel: environment.viewModelFactory.makeCreateEntryViewModel()
+            )
+            .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
         }
         .windowResizability(.contentSize)
         #if os(macOS)
             .keyboardShortcut("e", modifiers: [.shift, .command])
             .defaultPosition(.center)
         #endif
-    }
-
-    // MARK: - Private
-
-    @ViewBuilder
-    private func makeCreateEntryView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeCreateEntryViewModel()
-
-        CreateEntryView(
-            viewModel: viewModel
-        )
-        .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
     }
 }
