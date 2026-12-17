@@ -37,91 +37,103 @@ public struct WordwrapApp: View {
 
     @AppStorage(EntriesListSort.key) private var sort: EntriesListSort = .createdNewest
     @State private var viewModel: WordwrapAppViewModel
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
+    @State private var listViewModel: EntriesListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: WordwrapAppViewModel
+        viewModel: WordwrapAppViewModel,
+        listViewModel: EntriesListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     public var body: some View {
-        makeEntriesView()
-            .toolbar {
-                makeToolbarContent()
+        Group {
+            switch viewModel.address {
+            case .notSet:
+                ContentUnavailableViewFactory.makeSignedOutFeature(.wordwrap)
+            case let .address(current):
+                EntriesListView(
+                    address: current,
+                    sort: sort,
+                    viewModel: listViewModel
+                )
             }
-            .focusedSceneValue(\.refreshAction, makeRefreshAction())
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                SelectionToolbarItem(
+                    options: EntriesListSort.allCases,
+                    selection: $sort,
+                    itemLabel: { $0.localizedTitle },
+                    style: SortSelectionToolbarItemStyle(),
+                    helpText: "Sort entries"
+                )
+            }
+
+            ToolbarItem(placement: .automatic) {
+                ControlGroup {
+                    if case let .address(current) = viewModel.address {
+                        OpenWordwrapButton(address: current)
+                    }
+
+                    NewEntryButton(isDisabled: viewModel.disableAddButton)
+                } label: {
+                    Label("Wordwrap Actions", systemImage: "square.and.pencil")
+                }
+            }
+        }
+        .focusedSceneValue(\.refreshAction, makeRefreshAction())
     }
 
     // MARK: - Private
-
-    @ViewBuilder
-    private func makeEntriesView() -> some View {
-        switch viewModel.address {
-        case .notSet:
-            ContentUnavailableViewFactory.makeSignedOutFeature(.wordwrap)
-        case let .address(current):
-            makeEntriesListView(address: current)
-        }
-    }
-
-    private func makeEntriesListView(
-        address: SelectedAddress
-    ) -> some View {
-        EntriesListView(
-            address: address,
-            sort: sort
-        )
-    }
 
     private func makeRefreshAction() -> FeatureRefreshAction? {
         guard !viewModel.isLoading else { return nil }
 
         return FeatureRefreshAction(viewModel)
     }
+}
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            SelectionToolbarItem(
-                options: EntriesListSort.allCases,
-                selection: $sort,
-                itemLabel: { $0.localizedTitle },
-                style: SortSelectionToolbarItemStyle(),
-                helpText: "Sort entries"
-            )
-        }
+// MARK: - OpenWordwrapButton
 
-        ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                makeWordwrapToolbarItem()
-                makeCreateNewEntryToolbarItem()
-            } label: {
-                Label("Wordwrap Actions", systemImage: "square.and.pencil")
-            }
+private struct OpenWordwrapButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
+        Button {
+            openURL(URL(wordwrapFor: address))
+        } label: {
+            Label("Open Wordwrap", systemImage: "safari")
         }
+        .help("Open Wordwrap")
     }
+}
 
-    @ViewBuilder
-    private func makeWordwrapToolbarItem() -> some View {
-        if case let .address(current) = viewModel.address {
-            let wordwrapURL = URL(wordwrapFor: current)
+// MARK: - NewEntryButton
 
-            Button {
-                openURL(wordwrapURL)
-            } label: {
-                Label("Open Wordwrap", systemImage: "safari")
-            }
-            .help("Open Wordwrap")
-        }
-    }
+private struct NewEntryButton: View {
 
-    private func makeCreateNewEntryToolbarItem() -> some View {
+    // MARK: - Properties
+
+    let isDisabled: Bool
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(id: CreateWordwrapEntryWindow.id)
         } label: {
@@ -129,6 +141,6 @@ public struct WordwrapApp: View {
         }
         .help("Create new entry")
         .keyboardShortcut("n", modifiers: .command)
-        .disabled(viewModel.disableAddButton)
+        .disabled(isDisabled)
     }
 }

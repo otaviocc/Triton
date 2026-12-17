@@ -30,12 +30,19 @@ final class EditEntryViewModel {
 
     // MARK: - Properties
 
-    var text: String
+    var text: String {
+        didSet { updateSubmitDisabled() }
+    }
+
     var isPublished: Bool
     var allowsReplies: Bool
     var crossPostsToMastodon: Bool
     var shouldDismiss = false
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     let entry: String
     let created: Date
@@ -43,12 +50,6 @@ final class EditEntryViewModel {
     private let address: String
     private let isCrossPostedToMastodon: Bool
     private let repository: any WordwrapRepositoryProtocol
-
-    // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     // MARK: - Lifecycle
 
@@ -72,6 +73,8 @@ final class EditEntryViewModel {
         self.repository = repository
 
         crossPostsToMastodon = isCrossPostedToMastodon
+
+        updateSubmitDisabled()
     }
 
     // MARK: - Public
@@ -102,5 +105,11 @@ final class EditEntryViewModel {
                 // Error handled by defer
             }
         }
+    }
+
+    // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || text.allSatisfy(\.isWhitespace)
     }
 }

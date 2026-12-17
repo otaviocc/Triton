@@ -23,122 +23,61 @@
 import DesignSystem
 import Route
 import SwiftUI
+import WordwrapPersistenceService
 
 struct EntryView: View {
 
     // MARK: - Properties
 
+    let entry: WordwrapEntry
+    let showsDate: Bool
+    let viewModel: EntriesListViewModel
+
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private let viewModel: EntryViewModel
-    private let showsDate: Bool
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: EntryViewModel,
-        showsDate: Bool
-    ) {
-        self.viewModel = viewModel
-        self.showsDate = showsDate
-    }
 
     // MARK: - Public
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            makeDateView()
-            makeCardView()
+            EntryDateColumn(
+                date: entry.createdDate,
+                showsDate: showsDate
+            )
+
+            VStack(alignment: .leading, spacing: 4) {
+                EntryHeader(
+                    date: entry.createdDate,
+                    isCrossPostedToMastodon: entry.isCrossPostedToMastodon,
+                    allowsReplies: entry.allowReplies,
+                    isPublished: entry.published
+                )
+
+                Text(entry.text)
+                    .truncationMode(.tail)
+                    .lineLimit(10)
+                    .foregroundStyle(.primary)
+            }
+            .frame(
+                maxWidth: .infinity,
+                alignment: .leading
+            )
+            .card(.omgBackground)
+            .onTapGesture(count: 2) {
+                openEditor()
+            }
+            .contextMenu {
+                makeContextualMenu()
+            }
+            .deleteConfirmation(isPresented: $showDeleteConfirmation) {
+                viewModel.delete(entry)
+            }
         }
         .accessibilityElement(children: .combine)
     }
 
     // MARK: - Private
-
-    private func makeDateView() -> some View {
-        VStack(spacing: 0) {
-            if showsDate {
-                Text(viewModel.created, format: .dateTime.day())
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-
-                Text(viewModel.created, format: .dateTime.month(.abbreviated))
-                    .font(.caption)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
-
-                Text(viewModel.created, format: .dateTime.year())
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .frame(width: 52, alignment: .top)
-        .accessibilityHidden(true)
-    }
-
-    private func makeCardView() -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            makeHeaderView()
-            makeContentView()
-        }
-        .frame(
-            maxWidth: .infinity,
-            alignment: .leading
-        )
-        .card(.omgBackground)
-        .onTapGesture(count: 2) {
-            openEditor()
-        }
-        .contextMenu {
-            makeContextualMenu()
-        }
-        .deleteConfirmation(isPresented: $showDeleteConfirmation) {
-            viewModel.delete()
-        }
-    }
-
-    private func makeHeaderView() -> some View {
-        HStack(alignment: .center) {
-            Text(viewModel.created, format: .dateTime.hour().minute())
-                .textCase(.uppercase)
-                .accessibilityLabel(
-                    Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
-                )
-
-            if viewModel.isCrossPostedToMastodon {
-                Image(systemName: "arrow.triangle.branch")
-                    .help("Cross-posted to Mastodon")
-                    .accessibilityLabel("Cross-posted to Mastodon")
-            }
-
-            if viewModel.allowReplies {
-                Image(systemName: "bubble.left")
-                    .help("Replies allowed")
-                    .accessibilityLabel("Replies allowed")
-            }
-
-            if !viewModel.published {
-                Spacer()
-
-                Text("Draft")
-                    .textCase(.uppercase)
-                    .foregroundStyle(.accentColor)
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    private func makeContentView() -> some View {
-        Text(viewModel.text)
-            .truncationMode(.tail)
-            .lineLimit(10)
-            .foregroundStyle(.primary)
-    }
 
     @ViewBuilder
     private func makeContextualMenu() -> some View {
@@ -146,7 +85,7 @@ struct EntryView: View {
         Divider()
         makeCopyTextMenuItem()
 
-        if viewModel.isPublic, let url = viewModel.permanentURL {
+        if entry.isPublic, let url = entry.permanentURL {
             makeCopyEntryURLMenuItem()
             makeCopyMarkdownLinkMenuItem()
             Divider()
@@ -169,7 +108,7 @@ struct EntryView: View {
 
     private func makeCopyTextMenuItem() -> some View {
         Button {
-            viewModel.copyTextToClipboard()
+            viewModel.copyTextToClipboard(of: entry)
         } label: {
             Label("Copy Text", systemImage: "doc.on.doc")
         }
@@ -177,7 +116,7 @@ struct EntryView: View {
 
     private func makeCopyEntryURLMenuItem() -> some View {
         Button {
-            viewModel.copyEntryURLToClipboard()
+            viewModel.copyEntryURLToClipboard(of: entry)
         } label: {
             Label("Copy Entry URL", systemImage: "link")
         }
@@ -185,7 +124,7 @@ struct EntryView: View {
 
     private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownLinkToClipboard()
+            viewModel.copyMarkdownLinkToClipboard(of: entry)
         } label: {
             Label("Copy as Markdown Link", systemImage: "doc.text")
         }
@@ -239,15 +178,96 @@ struct EntryView: View {
         openWindow(
             id: EditWordwrapEntryWindow.id,
             value: EditWordwrapEntry(
-                address: viewModel.address,
-                entry: viewModel.entry,
-                created: viewModel.created,
-                text: viewModel.text,
-                isPublished: viewModel.published,
-                allowsReplies: viewModel.allowReplies,
-                isCrossPostedToMastodon: viewModel.isCrossPostedToMastodon
+                address: entry.address,
+                entry: entry.entry,
+                created: entry.createdDate,
+                text: entry.text,
+                isPublished: entry.published,
+                allowsReplies: entry.allowReplies,
+                isCrossPostedToMastodon: entry.isCrossPostedToMastodon
             )
         )
+    }
+}
+
+// MARK: - EntryDateColumn
+
+private struct EntryDateColumn: View {
+
+    // MARK: - Properties
+
+    let date: Date
+    let showsDate: Bool
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if showsDate {
+                Text(date, format: .dateTime.day())
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+
+                Text(date, format: .dateTime.month(.abbreviated))
+                    .font(.caption)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.secondary)
+
+                Text(date, format: .dateTime.year())
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(width: 52, alignment: .top)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - EntryHeader
+
+private struct EntryHeader: View {
+
+    // MARK: - Properties
+
+    let date: Date
+    let isCrossPostedToMastodon: Bool
+    let allowsReplies: Bool
+    let isPublished: Bool
+
+    // MARK: - Public
+
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(date, format: .dateTime.hour().minute())
+                .textCase(.uppercase)
+                .accessibilityLabel(
+                    Text(date, format: .dateTime.day().month().year().hour().minute())
+                )
+
+            if isCrossPostedToMastodon {
+                Image(systemName: "arrow.triangle.branch")
+                    .help("Cross-posted to Mastodon")
+                    .accessibilityLabel("Cross-posted to Mastodon")
+            }
+
+            if allowsReplies {
+                Image(systemName: "bubble.left")
+                    .help("Replies allowed")
+                    .accessibilityLabel("Replies allowed")
+            }
+
+            if !isPublished {
+                Spacer()
+
+                Text("Draft")
+                    .textCase(.uppercase)
+                    .foregroundStyle(.accentColor)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }
 
@@ -257,26 +277,27 @@ struct EntryView: View {
 
     #Preview("Published") {
         EntryView(
-            viewModel: EntryViewModelMother.makeEntryViewModel(),
-            showsDate: true
+            entry: WordwrapEntry.makeEntry(),
+            showsDate: true,
+            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
         )
         .frame(width: 420)
     }
 
     #Preview("Draft") {
         EntryView(
-            viewModel: EntryViewModelMother.makeEntryViewModel(
-                published: false
-            ),
-            showsDate: true
+            entry: WordwrapEntry.makeEntry(published: false),
+            showsDate: true,
+            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
         )
         .frame(width: 420)
     }
 
     #Preview("Same Day") {
         EntryView(
-            viewModel: EntryViewModelMother.makeEntryViewModel(),
-            showsDate: false
+            entry: WordwrapEntry.makeEntry(),
+            showsDate: false,
+            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
         )
         .frame(width: 420)
     }

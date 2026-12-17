@@ -29,7 +29,8 @@
         @MainActor
         static func makeEntriesListViewModel() -> EntriesListViewModel {
             .init(
-                repository: WordwrapRepositoryMother.makeWordwrapRepository()
+                repository: WordwrapRepositoryMother.makeWordwrapRepository(),
+                clipboardService: ClipboardServiceMother.makeClipboardService()
             )
         }
     }

@@ -77,13 +77,12 @@ public final class WordwrapAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeWordwrapAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         WordwrapApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeWordwrapAppViewModel(),
+            listViewModel: viewModelFactory.makeEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 
