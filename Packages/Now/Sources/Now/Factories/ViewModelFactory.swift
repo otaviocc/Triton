@@ -21,7 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -69,18 +68,4 @@ final class ViewModelFactory: Sendable {
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

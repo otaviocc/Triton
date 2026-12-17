@@ -37,13 +37,16 @@ struct NowApp: View {
     // MARK: - Properties
 
     @State private var viewModel: NowAppViewModel
+    @State private var listViewModel: NowListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: NowAppViewModel
+        viewModel: NowAppViewModel,
+        listViewModel: NowListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
@@ -53,28 +56,31 @@ struct NowApp: View {
         case .notSet:
             ContentUnavailableViewFactory.makeSignedOutFeature(.nowPage)
         case let .address(current):
-            NowListView(address: current)
-                .toolbar {
-                    ToolbarItem(placement: .automatic) {
-                        NowGardenButton()
+            NowListView(
+                address: current,
+                viewModel: listViewModel
+            )
+            .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    NowGardenButton()
+                }
+
+                #if os(macOS)
+                    if #available(macOS 26.0, *) {
+                        ToolbarSpacer(.fixed)
                     }
+                #endif
 
-                    #if os(macOS)
-                        if #available(macOS 26.0, *) {
-                            ToolbarSpacer(.fixed)
-                        }
-                    #endif
-
-                    ToolbarItem(placement: .automatic) {
-                        ControlGroup {
-                            NowOpenPageButton(address: current)
-                            NowShareButton(address: current)
-                        } label: {
-                            Label("Now Page Actions", systemImage: "clock")
-                        }
+                ToolbarItem(placement: .automatic) {
+                    ControlGroup {
+                        NowOpenPageButton(address: current)
+                        NowShareButton(address: current)
+                    } label: {
+                        Label("Now Page Actions", systemImage: "clock")
                     }
                 }
-                .focusedSceneValue(\.refreshAction, makeRefreshAction())
+            }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 

@@ -76,13 +76,12 @@ public final class NowAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeNowAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         NowApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeNowAppViewModel(),
+            listViewModel: viewModelFactory.makeNowListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 
