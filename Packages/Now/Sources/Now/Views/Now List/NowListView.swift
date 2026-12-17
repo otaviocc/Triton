@@ -31,21 +31,23 @@ struct NowListView: View {
     // MARK: - Properties
 
     @Query private var nowPages: [Now]
-    @Environment(\.viewModelFactory) private var viewModelFactory
+
+    private let viewModel: NowListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        address: SelectedAddress
+        address: SelectedAddress,
+        viewModel: NowListViewModel
     ) {
+        self.viewModel = viewModel
+
         _nowPages = .init(.make(for: address, limit: 3))
     }
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makeNowListViewModel()
-
         Group {
             if nowPages.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.nowPage)
@@ -91,23 +93,21 @@ private struct NowPagesList: View {
 
     #Preview("With Content") {
         let repository = NowRepositoryMother.makeNowRepository()
-        let environment = NowEnvironmentMother.makeNowEnvironment()
 
         NowListView(
-            address: "otaviocc"
+            address: "otaviocc",
+            viewModel: NowListViewModelMother.makeNowListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.nowContainer)
     }
 
     #Preview("Without Content") {
         let repository = NowRepositoryMother.makeNowRepository(count: 0)
-        let environment = NowEnvironmentMother.makeNowEnvironment()
 
         NowListView(
-            address: "otaviocc"
+            address: "otaviocc",
+            viewModel: NowListViewModelMother.makeNowListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.nowContainer)
     }
 
