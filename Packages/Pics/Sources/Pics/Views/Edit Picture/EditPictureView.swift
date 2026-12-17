@@ -59,7 +59,7 @@ struct EditPictureView: View {
 
             Divider()
 
-            EditPictureTagsRow(viewModel: viewModel)
+            EditPictureTagsRow(viewModel: viewModel.tagsViewModel)
         }
         .toolbar(id: "pics.edit") {
             if viewModel.shouldShowProgress {
@@ -93,63 +93,17 @@ private struct EditPictureTagsRow: View {
 
     // MARK: - Properties
 
-    @Bindable var viewModel: EditPictureViewModel
+    let viewModel: ComposerTagsViewModel
 
     @Query(SomeTag.fetchDescriptor()) private var existingTags: [SomeTag]
 
     // MARK: - Public
 
     var body: some View {
-        ComposerRow("Tags") {
-            VStack(alignment: .leading, spacing: 8) {
-                TextField("Add tag", text: $viewModel.tagInput)
-                    .autocorrectionDisabled(true)
-                    .textFieldStyle(.plain)
-                    .font(.body.monospaced())
-                    .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
-                    .onSubmit {
-                        withAnimation {
-                            viewModel.addTag(viewModel.tagInput)
-                        }
-                    }
-                    .onChange(of: viewModel.tagInput) {
-                        viewModel.updateTagSuggestions(from: existingTags.map(\.title))
-                    }
-                    .onKeyPress(.tab) {
-                        do {
-                            try viewModel.selectFirstTagSuggestion()
-                            return .handled
-                        } catch {
-                            return .ignored
-                        }
-                    }
-
-                if !viewModel.suggestedTags.isEmpty {
-                    TagListView(
-                        tags: viewModel.suggestedTags,
-                        helpText: { "Add existing tag '\($0)'" },
-                        action: { tag in
-                            withAnimation {
-                                viewModel.addTag(tag)
-                            }
-                        }
-                    )
-                }
-
-                if !viewModel.tags.isEmpty {
-                    TagListView(
-                        tags: viewModel.tags,
-                        style: .remove,
-                        helpText: { "Remove tag '\($0)'" },
-                        action: { tag in
-                            withAnimation {
-                                viewModel.removeTag(tag)
-                            }
-                        }
-                    )
-                }
-            }
-        }
+        ComposerTagsRow(
+            viewModel: viewModel,
+            existingTags: existingTags.map(\.title)
+        )
     }
 }
 
