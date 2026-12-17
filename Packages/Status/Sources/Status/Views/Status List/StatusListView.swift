@@ -32,6 +32,7 @@ struct StatusListView: View {
     @Query private var statuses: [Status]
     @Query private var mutedAddresses: [MutedAddress]
     @Query private var mutedKeywords: [MutedKeyword]
+    @State private var visibleStatuses: [Status] = []
 
     private let viewModel: StatusListViewModel
 
@@ -46,28 +47,12 @@ struct StatusListView: View {
         _statuses = .init(.makeFiltered(by: filter.dateFilter))
     }
 
-    // MARK: - Computed Properties
-
-    private var filteredStatuses: [Status] {
-        let addressSet = Set(mutedAddresses.map(\.address))
-        let keywords = mutedKeywords.map(\.keyword)
-
-        return statuses.filter {
-            !$0.shouldFilter(
-                mutedAddresses: addressSet,
-                mutedKeywords: keywords
-            )
-        }
-    }
-
     // MARK: - Public
 
     var body: some View {
-        let statuses = filteredStatuses
-
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(statuses) { status in
+                ForEach(visibleStatuses) { status in
                     StatusView(
                         status: status,
                         viewModel: viewModel
@@ -75,6 +60,29 @@ struct StatusListView: View {
                 }
             }
             .padding(8)
+        }
+        .onChange(of: statuses, initial: true) {
+            updateVisibleStatuses()
+        }
+        .onChange(of: mutedAddresses) {
+            updateVisibleStatuses()
+        }
+        .onChange(of: mutedKeywords) {
+            updateVisibleStatuses()
+        }
+    }
+
+    // MARK: - Private
+
+    private func updateVisibleStatuses() {
+        let addressSet = Set(mutedAddresses.map(\.address))
+        let keywords = mutedKeywords.map(\.keyword)
+
+        visibleStatuses = statuses.filter {
+            !$0.shouldFilter(
+                mutedAddresses: addressSet,
+                mutedKeywords: keywords
+            )
         }
     }
 }
