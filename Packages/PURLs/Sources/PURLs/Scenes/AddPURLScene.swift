@@ -45,25 +45,15 @@ struct AddPURLScene: Scene {
             id: AddPURLWindow.id,
             for: AddPURL.self
         ) { _ in
-            makeAddPURLView()
+            AddPURLView(
+                viewModel: environment.viewModelFactory.makeAddPURLViewModel()
+            )
+            .frame(width: 420)
         }
         .windowResizability(.contentSize)
         #if os(macOS)
             .keyboardShortcut("u", modifiers: [.shift, .command])
             .defaultPosition(.center)
         #endif
-    }
-
-    // MARK: - Private
-
-    @ViewBuilder
-    private func makeAddPURLView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeAddPURLViewModel()
-
-        AddPURLView(
-            viewModel: viewModel
-        )
-        .frame(width: 420)
     }
 }
