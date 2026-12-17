@@ -23,31 +23,32 @@
 import DesignSystem
 import Route
 import SwiftUI
+import WeblogPersistenceService
 
 struct WeblogEntryView: View {
 
     // MARK: - Properties
 
+    let entry: WeblogEntry
+    let viewModel: WeblogEntriesListViewModel
+
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
-
-    private let viewModel: WeblogEntryViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        viewModel: WeblogEntryViewModel
-    ) {
-        self.viewModel = viewModel
-    }
 
     // MARK: - Public
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            makeHeaderView()
-            makeContentView()
+            WeblogEntryHeader(
+                date: entry.publishedDate,
+                status: entry.isLive ? nil : entry.status
+            )
+
+            Text(entry.title)
+                .truncationMode(.tail)
+                .lineLimit(2)
+                .foregroundStyle(.primary)
         }
         .frame(
             maxWidth: .infinity,
@@ -61,50 +62,23 @@ struct WeblogEntryView: View {
             makeContextualMenu()
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
-            viewModel.delete()
+            viewModel.delete(entry)
         }
     }
 
     // MARK: - Private
 
-    private func makeHeaderView() -> some View {
-        HStack(alignment: .center, spacing: 4) {
-            Image(systemName: "clock")
-                .accessibilityHidden(true)
-
-            Text(viewModel.formattedDate)
-                .textCase(.uppercase)
-
-            if viewModel.showStatus {
-                Spacer()
-
-                Text(viewModel.status)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.accentColor)
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    private func makeContentView() -> some View {
-        Text(viewModel.title)
-            .truncationMode(.tail)
-            .lineLimit(2)
-            .foregroundStyle(.primary)
-    }
-
     @ViewBuilder
     private func makeContextualMenu() -> some View {
         makeEditEntryMenuItem()
 
-        if !viewModel.isDraft {
+        if !entry.isDraft {
             Divider()
             makeCopyEntryURLMenuItem()
             makeCopyMarkdownLinkMenuItem()
         }
 
-        if !viewModel.isDraft {
+        if !entry.isDraft {
             Divider()
             makeOpenInBrowserMenuItem()
             makeShareMenuItem()
@@ -125,7 +99,7 @@ struct WeblogEntryView: View {
 
     private func makeCopyEntryURLMenuItem() -> some View {
         Button {
-            viewModel.copyEntryURLToClipboard()
+            viewModel.copyEntryURLToClipboard(of: entry)
         } label: {
             Label("Copy Entry URL", systemImage: "link")
         }
@@ -133,7 +107,7 @@ struct WeblogEntryView: View {
 
     private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
-            viewModel.copyMarkdownLinkToClipboard()
+            viewModel.copyMarkdownLinkToClipboard(of: entry)
         } label: {
             Label("Copy as Markdown Link", systemImage: "link")
         }
@@ -141,22 +115,22 @@ struct WeblogEntryView: View {
 
     private func makeOpenInBrowserMenuItem() -> some View {
         Button {
-            openURL(viewModel.permanentURL)
+            openURL(entry.permanentURL)
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
     }
 
     private func makeShareMenuItem() -> some View {
-        ShareLink(item: viewModel.permanentURL) {
+        ShareLink(item: entry.permanentURL) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
     }
 
     @ViewBuilder
     private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = viewModel.permanentURL.absoluteString
-        let message = "Check out my blog post: [\(viewModel.title)](\(url))"
+        let url = entry.permanentURL.absoluteString
+        let message = "Check out my blog post: [\(entry.title)](\(url))"
 
         Button {
             openWindow(
@@ -183,14 +157,46 @@ struct WeblogEntryView: View {
         openWindow(
             id: EditWeblogEntryWindow.id,
             value: EditWeblogEntry(
-                address: viewModel.address,
-                body: viewModel.body,
-                date: viewModel.publishedDate,
-                entryID: viewModel.id,
-                status: viewModel.status,
-                tags: viewModel.tags
+                address: entry.address,
+                body: entry.body,
+                date: entry.publishedDate,
+                entryID: entry.id,
+                status: entry.status,
+                tags: entry.tags ?? []
             )
         )
+    }
+}
+
+// MARK: - WeblogEntryHeader
+
+private struct WeblogEntryHeader: View {
+
+    // MARK: - Properties
+
+    let date: Date
+    let status: String?
+
+    // MARK: - Public
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Image(systemName: "clock")
+                .accessibilityHidden(true)
+
+            Text(date, format: Date.FormatStyle(date: .abbreviated, time: .omitted))
+                .textCase(.uppercase)
+
+            if let status {
+                Spacer()
+
+                Text(status)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.accentColor)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }
 
@@ -200,18 +206,16 @@ struct WeblogEntryView: View {
 
     #Preview("Is Draft") {
         WeblogEntryView(
-            viewModel: WeblogEntryViewModelMother.makeWeblogEntryViewModel(
-                isDraft: true
-            )
+            entry: WeblogEntry.makeWeblogEntry(isDraft: true),
+            viewModel: WeblogEntriesListViewModelMother.makeWeblogEntriesListViewModel()
         )
         .frame(width: 420)
     }
 
     #Preview("Is Published") {
         WeblogEntryView(
-            viewModel: WeblogEntryViewModelMother.makeWeblogEntryViewModel(
-                isDraft: false
-            )
+            entry: WeblogEntry.makeWeblogEntry(isDraft: false),
+            viewModel: WeblogEntriesListViewModelMother.makeWeblogEntriesListViewModel()
         )
         .frame(width: 420)
     }

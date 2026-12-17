@@ -38,7 +38,10 @@ final class EditorViewModel {
 
     // MARK: - Properties
 
-    var body: String
+    var body: String {
+        didSet { updateSubmitDisabled() }
+    }
+
     var entryID: String?
     var date: Date
     var status: WeblogEntryStatus
@@ -46,16 +49,16 @@ final class EditorViewModel {
     var shouldDismiss = false
     private(set) var tags: [String] = []
     private(set) var suggestedTags: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let address: String
     private let repository: any WeblogRepositoryProtocol
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     var isTextEditorDisabled: Bool {
         isSubmitting
@@ -83,6 +86,8 @@ final class EditorViewModel {
         self.status = status
         self.tags = tags
         self.repository = repository
+
+        updateSubmitDisabled()
     }
 
     // MARK: - Public
@@ -151,5 +156,11 @@ final class EditorViewModel {
         }
 
         addTag(tag)
+    }
+
+    // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || body.allSatisfy(\.isWhitespace)
     }
 }
