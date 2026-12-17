@@ -24,7 +24,6 @@ import AuthRepository
 import Foundation
 import MicroContainer
 import OMGAPI
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -63,18 +62,4 @@ final class ViewModelFactory: Sendable {
             repository: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

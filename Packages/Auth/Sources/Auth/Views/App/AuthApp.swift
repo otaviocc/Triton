@@ -27,32 +27,33 @@ import SwiftUI
 /// `AuthApp` is the root view that manages the authentication flow, displaying
 /// either the login view when the user is not authenticated or the logout view
 /// when authenticated. It coordinates the authentication state and view transitions.
-public struct AuthApp: View {
+struct AuthApp: View {
 
     // MARK: - Properties
 
     @State private var viewModel: AuthAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    @State private var loginViewModel: LoginViewModel
+    @State private var logoutViewModel: LogoutViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: AuthAppViewModel
+        viewModel: AuthAppViewModel,
+        loginViewModel: LoginViewModel,
+        logoutViewModel: LogoutViewModel
     ) {
         self.viewModel = viewModel
+        self.loginViewModel = loginViewModel
+        self.logoutViewModel = logoutViewModel
     }
 
     // MARK: - Public
 
-    public var body: some View {
+    var body: some View {
         if viewModel.isLoggedIn {
-            LogoutView(
-                viewModel: viewModelFactory.makeLogoutViewModel()
-            )
+            LogoutView(viewModel: logoutViewModel)
         } else {
-            LoginView(
-                viewModel: viewModelFactory.makeLoginViewModel()
-            )
+            LoginView(viewModel: loginViewModel)
         }
     }
 }
