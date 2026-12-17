@@ -31,27 +31,32 @@ struct WeblogEntriesListView: View {
     // MARK: - Properties
 
     @Query private var entries: [WeblogEntry]
-    @Environment(\.viewModelFactory) private var viewModelFactory
+
+    private let viewModel: WeblogEntriesListViewModel
 
     // MARK: - Lifecycle
 
     init(
         address: SelectedAddress,
-        sort: WeblogEntriesListSort
+        sort: WeblogEntriesListSort,
+        viewModel: WeblogEntriesListViewModel
     ) {
+        self.viewModel = viewModel
+
         _entries = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makeWeblogEntriesListViewModel()
-
         Group {
             if entries.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.weblog)
             } else {
-                makeEntriesView()
+                WeblogEntriesList(
+                    entries: entries,
+                    viewModel: viewModel
+                )
             }
         }
         .scrollContentBackground(.hidden)
@@ -59,38 +64,31 @@ struct WeblogEntriesListView: View {
             try? await viewModel.fetchWeblogEntries()
         }
     }
-
-    // MARK: - Private
-
-    private func makeEntriesView() -> some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(entries, id: \.id) { entry in
-                    WeblogEntryContainer(entry: entry)
-                }
-            }
-            .padding(8)
-        }
-    }
 }
 
-// MARK: - Private
+// MARK: - WeblogEntriesList
 
-private struct WeblogEntryContainer: View {
+private struct WeblogEntriesList: View {
 
     // MARK: - Properties
 
-    let entry: WeblogEntry
-    @Environment(\.viewModelFactory) private var viewModelFactory
+    let entries: [WeblogEntry]
+    let viewModel: WeblogEntriesListViewModel
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makeWeblogEntryViewModel(
-            entry: entry
-        )
-
-        WeblogEntryView(viewModel: viewModel)
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(entries) { entry in
+                    WeblogEntryView(
+                        entry: entry,
+                        viewModel: viewModel
+                    )
+                }
+            }
+            .padding(8)
+        }
     }
 }
 
@@ -100,37 +98,34 @@ private struct WeblogEntryContainer: View {
 
     #Preview("With Content (Date Descending)") {
         let repository = WeblogRepositoryMother.makeWeblogRepository()
-        let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
             address: "otaviocc",
-            sort: .publishedDateDescending
+            sort: .publishedDateDescending,
+            viewModel: WeblogEntriesListViewModelMother.makeWeblogEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)
     }
 
     #Preview("With Content (Date Ascending)") {
         let repository = WeblogRepositoryMother.makeWeblogRepository()
-        let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
             address: "otaviocc",
-            sort: .publishedDateAscending
+            sort: .publishedDateAscending,
+            viewModel: WeblogEntriesListViewModelMother.makeWeblogEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)
     }
 
     #Preview("Without Content") {
         let repository = WeblogRepositoryMother.makeWeblogRepository(count: 0)
-        let environment = WeblogEnvironmentMother.makeWeblogEnvironment()
 
         WeblogEntriesListView(
             address: "otaviocc",
-            sort: .publishedDateAscending
+            sort: .publishedDateAscending,
+            viewModel: WeblogEntriesListViewModelMother.makeWeblogEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContext(repository.entriesContainer.mainContext)
     }
 

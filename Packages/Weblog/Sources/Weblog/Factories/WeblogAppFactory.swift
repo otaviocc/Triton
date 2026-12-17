@@ -79,13 +79,12 @@ public final class WeblogAppFactory {
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeWeblogAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
         WeblogApp(
-            viewModel: viewModel
+            viewModel: viewModelFactory.makeWeblogAppViewModel(),
+            listViewModel: viewModelFactory.makeWeblogEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(environment.modelContainer)
     }
 

@@ -37,81 +37,124 @@ struct WeblogApp: View {
 
     @AppStorage(WeblogEntriesListSort.key) private var sort: WeblogEntriesListSort = .publishedDateDescending
     @State private var viewModel: WeblogAppViewModel
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
+    @State private var listViewModel: WeblogEntriesListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: WeblogAppViewModel
+        viewModel: WeblogAppViewModel,
+        listViewModel: WeblogEntriesListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     var body: some View {
-        makeWeblogView()
-    }
-
-    // MARK: - Public
-
-    @ViewBuilder
-    private func makeWeblogView() -> some View {
         switch viewModel.address {
         case .notSet:
             ContentUnavailableViewFactory.makeSignedOutFeature(.weblog)
         case let .address(current):
-            makeWeblogListView(
-                address: current
+            WeblogEntriesListView(
+                address: current,
+                sort: sort,
+                viewModel: listViewModel
             )
             .toolbar {
-                makeToolbarContent(address: current)
+                ToolbarItem(placement: .automatic) {
+                    WeblogConfigurationButton(address: current)
+                }
+
+                ToolbarItem(placement: .automatic) {
+                    SelectionToolbarItem(
+                        options: WeblogEntriesListSort.allCases,
+                        selection: $sort,
+                        itemLabel: { $0.localizedTitle },
+                        style: SortSelectionToolbarItemStyle(),
+                        helpText: "Sort entries"
+                    )
+                }
+
+                ToolbarItem(placement: .automatic) {
+                    ControlGroup {
+                        OpenWeblogButton(address: current)
+                        NewWeblogEntryButton(address: current)
+                    } label: {
+                        Label("Weblog Actions", systemImage: "square.and.pencil")
+                    }
+                }
             }
             .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
-    private func makeWeblogListView(
-        address: SelectedAddress
-    ) -> some View {
-        WeblogEntriesListView(
-            address: address,
-            sort: sort
-        )
+    // MARK: - Private
+
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
+
+        return FeatureRefreshAction(viewModel)
     }
+}
 
-    @ViewBuilder
-    private func makeWeblogConfigurationToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
-        let configurationURL = URL(weblogConfigurationFor: address)
+// MARK: - WeblogConfigurationButton
 
+private struct WeblogConfigurationButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openURL(configurationURL)
+            openURL(URL(weblogConfigurationFor: address))
         } label: {
             Label("Configuration", systemImage: "gearshape")
         }
         .help("Open Weblog configuration")
     }
+}
 
-    @ViewBuilder
-    private func makeWeblogToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
-        let weblogURL = URL(weblogFor: address)
+// MARK: - OpenWeblogButton
 
+private struct OpenWeblogButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openURL(weblogURL)
+            openURL(URL(weblogFor: address))
         } label: {
             Label("Open Weblog", systemImage: "safari")
         }
         .help("Open Weblog")
     }
+}
 
-    private func makeAddEntryToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
+// MARK: - NewWeblogEntryButton
+
+private struct NewWeblogEntryButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(
                 id: EditWeblogEntryWindow.id,
@@ -129,41 +172,5 @@ struct WeblogApp: View {
         }
         .help("Create new weblog entry")
         .keyboardShortcut("n", modifiers: .command)
-    }
-
-    private func makeRefreshAction() -> FeatureRefreshAction? {
-        guard !viewModel.isLoading else { return nil }
-
-        return FeatureRefreshAction(viewModel)
-    }
-
-    @ToolbarContentBuilder
-    private func makeToolbarContent(
-        address: SelectedAddress
-    ) -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            makeWeblogConfigurationToolbarItem(
-                address: address
-            )
-        }
-
-        ToolbarItem(placement: .automatic) {
-            SelectionToolbarItem(
-                options: WeblogEntriesListSort.allCases,
-                selection: $sort,
-                itemLabel: { $0.localizedTitle },
-                style: SortSelectionToolbarItemStyle(),
-                helpText: "Sort entries"
-            )
-        }
-
-        ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                makeWeblogToolbarItem(address: address)
-                makeAddEntryToolbarItem(address: address)
-            } label: {
-                Label("Weblog Actions", systemImage: "square.and.pencil")
-            }
-        }
     }
 }

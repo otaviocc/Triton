@@ -22,8 +22,6 @@
 
 import Foundation
 import MicroContainer
-import SwiftUI
-import WeblogPersistenceService
 
 final class ViewModelFactory: Sendable {
 
@@ -51,27 +49,10 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeWeblogEntryViewModel(
-        entry: WeblogEntry
-    ) -> WeblogEntryViewModel {
-        .init(
-            id: entry.id,
-            title: entry.title,
-            body: entry.body,
-            status: entry.status,
-            timestamp: entry.date,
-            address: entry.address,
-            location: entry.location,
-            tags: entry.tags ?? [],
-            repository: container.resolve(),
-            clipboardService: container.resolve()
-        )
-    }
-
-    @MainActor
     func makeWeblogEntriesListViewModel() -> WeblogEntriesListViewModel {
         .init(
-            repository: container.resolve()
+            repository: container.resolve(),
+            clipboardService: container.resolve()
         )
     }
 
@@ -94,18 +75,4 @@ final class ViewModelFactory: Sendable {
             repository: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

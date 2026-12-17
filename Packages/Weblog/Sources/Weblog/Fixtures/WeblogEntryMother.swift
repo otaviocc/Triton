@@ -31,6 +31,20 @@
         // MARK: - Public
 
         static func makeWeblogEntry(
+            isDraft: Bool
+        ) -> WeblogEntry {
+            WeblogEntry(
+                id: "blogpostID",
+                title: "This is a test",
+                body: "This is just a test post. ",
+                date: 12_312_312,
+                status: isDraft ? "draft" : "live",
+                location: "/2022/12/my-weblog-post",
+                address: "otaviocc"
+            )
+        }
+
+        static func makeWeblogEntry(
             count: Int,
             in container: ModelContainer
         ) {

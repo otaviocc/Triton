@@ -20,7 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import ClipboardService
 import Foundation
+import FoundationExtensions
+import WeblogPersistenceService
 import WeblogRepository
 
 @MainActor
@@ -29,18 +32,51 @@ final class WeblogEntriesListViewModel {
     // MARK: - Properties
 
     private let repository: any WeblogRepositoryProtocol
+    private let clipboardService: ClipboardServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
-        repository: any WeblogRepositoryProtocol
+        repository: any WeblogRepositoryProtocol,
+        clipboardService: ClipboardServiceProtocol
     ) {
         self.repository = repository
+        self.clipboardService = clipboardService
     }
 
     // MARK: - Public
 
     func fetchWeblogEntries() async throws {
         try await repository.fetchEntries()
+    }
+
+    func copyEntryURLToClipboard(
+        of entry: WeblogEntry
+    ) {
+        clipboardService.copy(entry.permanentURL.absoluteString)
+    }
+
+    func copyMarkdownLinkToClipboard(
+        of entry: WeblogEntry
+    ) {
+        let markdownLink = entry.permanentURL.markdownFormatted(
+            title: entry.title
+        )
+
+        clipboardService.copy(markdownLink)
+    }
+
+    func delete(
+        _ entry: WeblogEntry
+    ) {
+        let address = entry.address
+        let entryID = entry.id
+
+        Task { [repository] in
+            try? await repository.deleteEntry(
+                address: address,
+                entryID: entryID
+            )
+        }
     }
 }

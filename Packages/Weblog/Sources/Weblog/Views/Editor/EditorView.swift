@@ -32,13 +32,6 @@ struct EditorView: View {
 
     @State private var viewModel: EditorViewModel
     @Environment(\.dismiss) private var dismiss
-    @Query(WeblogTag.fetchDescriptor()) private var existingTags: [WeblogTag]
-
-    // MARK: - Computed Properties
-
-    private var existingTagTitles: [String] {
-        existingTags.map(\.title)
-    }
 
     // MARK: - Lifecycle
 
@@ -52,14 +45,35 @@ struct EditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            makeScheduleView()
+            EditorScheduleRow(viewModel: viewModel)
+
             Divider()
-            makeTagsView()
+
+            EditorTagsRow(viewModel: viewModel)
+
             Divider()
-            makeComposeView()
+
+            ComposerTextEditor("Entry body", text: $viewModel.body)
+                .disabled(viewModel.isTextEditorDisabled)
+                .font(.body.monospaced())
+                .frame(minHeight: 240)
         }
         .toolbar(id: "weblog.editor") {
-            makeToolbarContent()
+            if viewModel.shouldShowProgress {
+                ToolbarItem(
+                    id: "weblog.editor.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            }
+
+            ToolbarItem(
+                id: "weblog.editor.publish",
+                placement: .automatic
+            ) {
+                EditorPublishButton(viewModel: viewModel)
+            }
         }
         .navigationTitle("")
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -68,20 +82,35 @@ struct EditorView: View {
             }
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - EditorScheduleRow
 
-    private func makeComposeView() -> some View {
-        ComposerTextEditor("Entry body", text: $viewModel.body)
-            .disabled(viewModel.isTextEditorDisabled)
-            .font(.body.monospaced())
-            .frame(minHeight: 240)
-    }
+private struct EditorScheduleRow: View {
 
-    private func makeScheduleView() -> some View {
+    // MARK: - Properties
+
+    @Bindable var viewModel: EditorViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         ComposerRow("Date") {
-            makeDatePicker()
-            makeTimePicker()
+            DatePicker(
+                "Date",
+                selection: $viewModel.date,
+                displayedComponents: [.date]
+            )
+            .labelsHidden()
+            .help("Select publication date")
+
+            DatePicker(
+                "Time",
+                selection: $viewModel.date,
+                displayedComponents: [.hourAndMinute]
+            )
+            .labelsHidden()
+            .help("Select publication time")
 
             Spacer()
 
@@ -89,112 +118,100 @@ struct EditorView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
-            makeStatusPicker()
+            Picker(
+                selection: $viewModel.status,
+                content: {
+                    ForEach(WeblogEntryStatus.allCases) { status in
+                        Text(status.displayName)
+                    }
+                },
+                label: { Text("Status") }
+            )
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .help("Select publication visibility")
         }
     }
+}
 
-    private func makeDatePicker() -> some View {
-        DatePicker(
-            "Date",
-            selection: $viewModel.date,
-            displayedComponents: [.date]
-        )
-        .labelsHidden()
-        .help("Select publication date")
-    }
+// MARK: - EditorTagsRow
 
-    private func makeTimePicker() -> some View {
-        DatePicker(
-            "Time",
-            selection: $viewModel.date,
-            displayedComponents: [.hourAndMinute]
-        )
-        .labelsHidden()
-        .help("Select publication time")
-    }
+private struct EditorTagsRow: View {
 
-    private func makeStatusPicker() -> some View {
-        Picker(
-            selection: $viewModel.status,
-            content: {
-                ForEach(WeblogEntryStatus.allCases) { status in
-                    Text(status.displayName)
-                }
-            },
-            label: { Text("Status") }
-        )
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .fixedSize()
-        .help("Select publication visibility")
-    }
+    // MARK: - Properties
 
-    private func makeTagsView() -> some View {
+    @Bindable var viewModel: EditorViewModel
+
+    @Query(WeblogTag.fetchDescriptor()) private var existingTags: [WeblogTag]
+
+    // MARK: - Public
+
+    var body: some View {
         ComposerRow("Tags") {
             VStack(alignment: .leading, spacing: 8) {
-                makeTagInputView()
-                makeTagSuggestionsView()
-                makeSelectedTagsView()
-            }
-        }
-    }
-
-    private func makeTagInputView() -> some View {
-        TextField("Add tag", text: $viewModel.tagInput, prompt: Text("Type a tag and press Return"))
-            .textFieldStyle(.plain)
-            .autocorrectionDisabled(true)
-            .font(.body.monospaced())
-            .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
-            .onSubmit {
-                withAnimation {
-                    viewModel.addTag(viewModel.tagInput)
-                }
-            }
-            .onChange(of: viewModel.tagInput) {
-                viewModel.updateTagSuggestions(from: existingTagTitles)
-            }
-            .onKeyPress(.tab) {
-                do {
-                    try viewModel.selectFirstTagSuggestion()
-                    return .handled
-                } catch {
-                    return .ignored
-                }
-            }
-    }
-
-    @ViewBuilder
-    private func makeTagSuggestionsView() -> some View {
-        if !viewModel.suggestedTags.isEmpty {
-            TagListView(
-                tags: viewModel.suggestedTags,
-                helpText: { "Add existing tag '\($0)'" },
-                action: { tag in
-                    withAnimation {
-                        viewModel.addTag(tag)
+                TextField("Add tag", text: $viewModel.tagInput, prompt: Text("Type a tag and press Return"))
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled(true)
+                    .font(.body.monospaced())
+                    .help("Enter a tag and press the return key to add it, or press tab to select the first suggestion")
+                    .onSubmit {
+                        withAnimation {
+                            viewModel.addTag(viewModel.tagInput)
+                        }
                     }
-                }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func makeSelectedTagsView() -> some View {
-        if !viewModel.tags.isEmpty {
-            TagListView(
-                tags: viewModel.tags,
-                style: .remove,
-                helpText: { "Remove tag '\($0)'" },
-                action: { tag in
-                    withAnimation {
-                        viewModel.removeTag(tag)
+                    .onChange(of: viewModel.tagInput) {
+                        viewModel.updateTagSuggestions(from: existingTags.map(\.title))
                     }
+                    .onKeyPress(.tab) {
+                        do {
+                            try viewModel.selectFirstTagSuggestion()
+                            return .handled
+                        } catch {
+                            return .ignored
+                        }
+                    }
+
+                if !viewModel.suggestedTags.isEmpty {
+                    TagListView(
+                        tags: viewModel.suggestedTags,
+                        helpText: { "Add existing tag '\($0)'" },
+                        action: { tag in
+                            withAnimation {
+                                viewModel.addTag(tag)
+                            }
+                        }
+                    )
                 }
-            )
+
+                if !viewModel.tags.isEmpty {
+                    TagListView(
+                        tags: viewModel.tags,
+                        style: .remove,
+                        helpText: { "Remove tag '\($0)'" },
+                        action: { tag in
+                            withAnimation {
+                                viewModel.removeTag(tag)
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
+}
 
-    private func makePublishToolbarItem() -> some View {
+// MARK: - EditorPublishButton
+
+private struct EditorPublishButton: View {
+
+    // MARK: - Properties
+
+    let viewModel: EditorViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.publishWeblogEntry()
         } label: {
@@ -203,25 +220,6 @@ struct EditorView: View {
         .help("Publish weblog entry")
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(viewModel.isSubmitDisabled)
-    }
-
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.shouldShowProgress {
-            ToolbarItem(
-                id: "weblog.editor.progress",
-                placement: .automatic
-            ) {
-                ProgressToolbarItem()
-            }
-        }
-
-        ToolbarItem(
-            id: "weblog.editor.publish",
-            placement: .automatic
-        ) {
-            makePublishToolbarItem()
-        }
     }
 }
 
