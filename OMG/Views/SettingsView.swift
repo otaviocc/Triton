@@ -53,11 +53,11 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("Statuslog", systemImage: "message") {
-                makeStatusSettingsView()
+                environment.statusAppFactory.makeSettingsView()
             }
 
             Tab("Pics", systemImage: "photo") {
-                makePicsSettingsView()
+                environment.picsAppFactory.makeSettingsView()
             }
 
             Tab("Tip Jar", systemImage: "cup.and.saucer.fill") {
@@ -65,20 +65,6 @@ struct SettingsView: View {
             }
         }
         .frame(width: 480)
-    }
-
-    // MARK: - Private
-
-    private func makeStatusSettingsView() -> some View {
-        environment
-            .statusAppFactory
-            .makeSettingsView()
-    }
-
-    private func makePicsSettingsView() -> some View {
-        environment
-            .picsAppFactory
-            .makeSettingsView()
     }
 }
 

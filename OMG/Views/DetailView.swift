@@ -37,107 +37,36 @@ struct DetailView: View {
 
     // MARK: - Properties
 
-    private let environment: any TritonEnvironmentProtocol
-    private var selectedFeature: Binding<RouteFeature?>
+    let environment: any TritonEnvironmentProtocol
 
-    // MARK: - Lifecycle
-
-    init(
-        environment: any TritonEnvironmentProtocol,
-        selectedFeature: Binding<RouteFeature?>
-    ) {
-        self.environment = environment
-        self.selectedFeature = selectedFeature
-    }
+    @Binding var selectedFeature: RouteFeature?
 
     // MARK: - Public
 
     var body: some View {
-        switch selectedFeature.wrappedValue {
+        switch selectedFeature {
         case .statuslog:
-            makeStatusView()
+            environment.statusAppFactory.makeAppView()
         case .purls:
-            makePURLsView()
+            environment.purlsAppFactory.makeAppView()
         case .account:
-            makeCurrentAccountView()
+            environment.accountAppFactory.makeAppView()
         case .auth:
-            makeAuthView()
+            environment.authAppFactory.makeAppView()
         case .nowPage:
-            makeNowView()
+            environment.nowAppFactory.makeAppView()
         case .webpage:
-            makeWebpageView()
+            environment.webpageAppFactory.makeAppView()
         case .pastebin:
-            makePastebinView()
+            environment.pastebinAppFactory.makeAppView()
         case .wordwrap:
-            makeWordwrapView()
+            environment.wordwrapAppFactory.makeAppView()
         case .weblog:
-            makeWeblogAppView()
+            environment.weblogAppFactory.makeAppView()
         case .somePics:
-            makePicsAppView()
+            environment.picsAppFactory.makeAppView()
         default:
             ContentUnavailableViewFactory.makeNotImplementedView()
         }
-    }
-
-    // MARK: - Private
-
-    private func makeCurrentAccountView() -> some View {
-        environment
-            .accountAppFactory
-            .makeAppView()
-    }
-
-    private func makeStatusView() -> some View {
-        environment
-            .statusAppFactory
-            .makeAppView()
-    }
-
-    private func makeAuthView() -> some View {
-        environment
-            .authAppFactory
-            .makeAppView()
-    }
-
-    private func makeNowView() -> some View {
-        environment
-            .nowAppFactory
-            .makeAppView()
-    }
-
-    private func makePURLsView() -> some View {
-        environment
-            .purlsAppFactory
-            .makeAppView()
-    }
-
-    private func makeWebpageView() -> some View {
-        environment
-            .webpageAppFactory
-            .makeAppView()
-    }
-
-    private func makePastebinView() -> some View {
-        environment
-            .pastebinAppFactory
-            .makeAppView()
-    }
-
-    private func makeWordwrapView() -> some View {
-        environment
-            .wordwrapAppFactory
-            .makeAppView()
-    }
-
-    private func makeWeblogAppView() -> some View {
-        environment
-            .weblogAppFactory
-            .makeAppView()
-    }
-
-    private func makePicsAppView() -> some View {
-        environment
-            .picsAppFactory
-            .makeAppView()
     }
 }
