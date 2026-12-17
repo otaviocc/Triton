@@ -34,7 +34,6 @@ struct PasteView: View {
 
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -54,118 +53,97 @@ struct PasteView: View {
         .card(.omgBackground)
         .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
-            openEditor()
+            openWindow(id: EditPasteWindow.id, value: paste.editRoute)
         }
         .contextMenu {
-            makeContextualMenu()
+            PasteContextMenu(
+                paste: paste,
+                viewModel: viewModel,
+                showDeleteConfirmation: $showDeleteConfirmation
+            )
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
             viewModel.delete(paste)
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - PasteContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeEditPasteMenuItem()
-        Divider()
+private struct PasteContextMenu: View {
 
-        if paste.listed {
-            makeCopyPasteURLMenuItem()
-            makeCopyMarkdownLinkMenuItem()
-            makeCopyMarkdownCodeBlockMenuItem()
-            Divider()
-            makeOpenInBrowserMenuItem()
-            makeShareMenuItem()
-            makeShareOnStatuslogMenuItem()
-            Divider()
-        }
+    // MARK: - Properties
 
-        makeDeletePasteMenuItem()
-    }
+    let paste: Paste
+    let viewModel: PastesListViewModel
 
-    private func makeEditPasteMenuItem() -> some View {
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditPasteWindow.id, value: paste.editRoute)
         } label: {
             Label("Edit Paste", systemImage: "pencil")
         }
-    }
 
-    private func makeCopyPasteURLMenuItem() -> some View {
-        Button {
-            viewModel.copyURLToClipboard(of: paste)
-        } label: {
-            Label("Copy Paste URL", systemImage: "link")
-        }
-    }
+        Divider()
 
-    private func makeCopyMarkdownLinkMenuItem() -> some View {
-        Button {
-            viewModel.copyMarkdownLinkToClipboard(of: paste)
-        } label: {
-            Label("Copy as Markdown Link", systemImage: "doc.text")
-        }
-    }
+        if paste.listed {
+            Button {
+                viewModel.copyURLToClipboard(of: paste)
+            } label: {
+                Label("Copy Paste URL", systemImage: "link")
+            }
 
-    private func makeCopyMarkdownCodeBlockMenuItem() -> some View {
-        Button {
-            viewModel.copyMarkdownCodeBlockToClipboard(of: paste)
-        } label: {
-            Label("Copy as Markdown Code Block", systemImage: "apple.terminal")
-        }
-    }
+            Button {
+                viewModel.copyMarkdownLinkToClipboard(of: paste)
+            } label: {
+                Label("Copy as Markdown Link", systemImage: "doc.text")
+            }
 
-    private func makeOpenInBrowserMenuItem() -> some View {
-        Button {
-            openURL(paste.permanentURL)
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
-        }
-    }
+            Button {
+                viewModel.copyMarkdownCodeBlockToClipboard(of: paste)
+            } label: {
+                Label("Copy as Markdown Code Block", systemImage: "apple.terminal")
+            }
 
-    private func makeShareMenuItem() -> some View {
-        ShareLink(item: paste.permanentURL) {
-            Label("Share", systemImage: "square.and.arrow.up")
-        }
-    }
+            Divider()
 
-    @ViewBuilder
-    private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = paste.permanentURL.absoluteString
-        let message = "Check out this: [\(paste.title)](\(url))"
+            Button {
+                openURL(paste.permanentURL)
+            } label: {
+                Label("Open in Browser", systemImage: "safari")
+            }
 
-        Button {
-            openWindow(
-                id: ComposeWindow.id,
-                value: ComposeStatus(
-                    message: message
+            ShareLink(item: paste.permanentURL) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+
+            Button {
+                let url = paste.permanentURL.absoluteString
+
+                openWindow(
+                    id: ComposeWindow.id,
+                    value: ComposeStatus(
+                        message: "Check out this: [\(paste.title)](\(url))"
+                    )
                 )
-            )
-        } label: {
-            Label("Share on Statuslog", systemImage: "message")
-        }
-    }
+            } label: {
+                Label("Share on Statuslog", systemImage: "message")
+            }
 
-    private func makeDeletePasteMenuItem() -> some View {
+            Divider()
+        }
+
         Button {
             showDeleteConfirmation = true
         } label: {
             Label("Delete Paste", systemImage: "trash")
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditPasteWindow.id,
-            value: EditPaste(
-                address: paste.address,
-                title: paste.title,
-                content: paste.content,
-                isListed: paste.listed
-            )
-        )
     }
 }
 

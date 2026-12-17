@@ -33,7 +33,6 @@ struct NowView: View {
     let isCurrent: Bool
 
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -56,48 +55,45 @@ struct NowView: View {
         .card(.omgBackground)
         .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
-            openEditor()
+            openWindow(id: EditNowPageWindow.id, value: nowPage.editRoute)
         }
         .contextMenu {
-            makeContextualMenu()
+            NowContextMenu(
+                nowPage: nowPage,
+                isCurrent: isCurrent
+            )
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - NowContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeOpenEditorMenuItem()
-        if isCurrent {
-            makeOpenInBrowserMenuItem()
-        }
-    }
+private struct NowContextMenu: View {
 
-    private func makeOpenEditorMenuItem() -> some View {
+    // MARK: - Properties
+
+    let nowPage: Now
+    let isCurrent: Bool
+
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditNowPageWindow.id, value: nowPage.editRoute)
         } label: {
             Label("Edit Now Page", systemImage: "pencil")
         }
-    }
 
-    private func makeOpenInBrowserMenuItem() -> some View {
-        Button {
-            openURL(URL(nowPageFor: nowPage.address))
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
+        if isCurrent {
+            Button {
+                openURL(URL(nowPageFor: nowPage.address))
+            } label: {
+                Label("Open in Browser", systemImage: "safari")
+            }
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditNowPageWindow.id,
-            value: EditNowPage(
-                address: nowPage.address,
-                content: nowPage.markdown,
-                isListed: nowPage.listed
-            )
-        )
     }
 }
 

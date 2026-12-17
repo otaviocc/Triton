@@ -23,6 +23,7 @@
 import Foundation
 import FoundationExtensions
 import PicsPersistenceService
+import Route
 
 extension SomePicture {
 
@@ -40,5 +41,15 @@ extension SomePicture {
 
     var markdownImage: String? {
         photoURL?.markdownFormatted(title: alt, isImage: true)
+    }
+
+    var editRoute: EditPicture {
+        EditPicture(
+            address: address,
+            pictureID: id,
+            caption: caption,
+            altText: alt,
+            tags: tags
+        )
     }
 }

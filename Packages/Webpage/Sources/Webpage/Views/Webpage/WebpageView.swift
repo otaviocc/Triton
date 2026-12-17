@@ -34,7 +34,6 @@ struct WebpageView: View {
     let isCurrent: Bool
 
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -57,47 +56,45 @@ struct WebpageView: View {
         .card(.omgBackground)
         .accessibilityElement(children: .combine)
         .onTapGesture(count: 2) {
-            openEditor()
+            openWindow(id: EditWebpageWindow.id, value: webpage.editRoute)
         }
         .contextMenu {
-            makeContextualMenu()
+            WebpageContextMenu(
+                webpage: webpage,
+                isCurrent: isCurrent
+            )
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - WebpageContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeOpenEditorMenuItem()
-        if isCurrent {
-            makeOpenInBrowserMenuItem()
-        }
-    }
+private struct WebpageContextMenu: View {
 
-    private func makeOpenEditorMenuItem() -> some View {
+    // MARK: - Properties
+
+    let webpage: Webpage
+    let isCurrent: Bool
+
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditWebpageWindow.id, value: webpage.editRoute)
         } label: {
             Label("Edit Web Page", systemImage: "pencil")
         }
-    }
 
-    private func makeOpenInBrowserMenuItem() -> some View {
-        Button {
-            openURL(URL(webpageFor: webpage.address))
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
+        if isCurrent {
+            Button {
+                openURL(URL(webpageFor: webpage.address))
+            } label: {
+                Label("Open in Browser", systemImage: "safari")
+            }
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditWebpageWindow.id,
-            value: EditWebpage(
-                address: webpage.address,
-                content: webpage.markdown
-            )
-        )
     }
 }
 

@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import Foundation
+import Route
 import WordwrapPersistenceService
 
 extension WordwrapEntry {
@@ -39,5 +40,17 @@ extension WordwrapEntry {
 
     var isCrossPostedToMastodon: Bool {
         mastodonURL.flatMap(URL.init(string:)) != nil
+    }
+
+    var editRoute: EditWordwrapEntry {
+        EditWordwrapEntry(
+            address: address,
+            entry: entry,
+            created: createdDate,
+            text: text,
+            isPublished: published,
+            allowsReplies: allowReplies,
+            isCrossPostedToMastodon: isCrossPostedToMastodon
+        )
     }
 }

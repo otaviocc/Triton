@@ -35,7 +35,6 @@ struct EntryView: View {
 
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -65,10 +64,14 @@ struct EntryView: View {
             )
             .card(.omgBackground)
             .onTapGesture(count: 2) {
-                openEditor()
+                openWindow(id: EditWordwrapEntryWindow.id, value: entry.editRoute)
             }
             .contextMenu {
-                makeContextualMenu()
+                EntryContextMenu(
+                    entry: entry,
+                    viewModel: viewModel,
+                    showDeleteConfirmation: $showDeleteConfirmation
+                )
             }
             .deleteConfirmation(isPresented: $showDeleteConfirmation) {
                 viewModel.delete(entry)
@@ -76,117 +79,82 @@ struct EntryView: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    // MARK: - Private
+// MARK: - EntryContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeEditEntryMenuItem()
-        Divider()
-        makeCopyTextMenuItem()
+private struct EntryContextMenu: View {
 
-        if entry.isPublic, let url = entry.permanentURL {
-            makeCopyEntryURLMenuItem()
-            makeCopyMarkdownLinkMenuItem()
-            Divider()
-            makeOpenInBrowserMenuItem(url: url)
-            makeShareMenuItem(url: url)
-            makeShareOnStatuslogMenuItem(url: url)
-        }
+    // MARK: - Properties
 
-        Divider()
-        makeDeleteEntryMenuItem()
-    }
+    let entry: WordwrapEntry
+    let viewModel: EntriesListViewModel
 
-    private func makeEditEntryMenuItem() -> some View {
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditWordwrapEntryWindow.id, value: entry.editRoute)
         } label: {
             Label("Edit Entry", systemImage: "pencil")
         }
-    }
 
-    private func makeCopyTextMenuItem() -> some View {
+        Divider()
+
         Button {
             viewModel.copyTextToClipboard(of: entry)
         } label: {
             Label("Copy Text", systemImage: "doc.on.doc")
         }
-    }
 
-    private func makeCopyEntryURLMenuItem() -> some View {
-        Button {
-            viewModel.copyEntryURLToClipboard(of: entry)
-        } label: {
-            Label("Copy Entry URL", systemImage: "link")
-        }
-    }
+        if entry.isPublic, let url = entry.permanentURL {
+            Button {
+                viewModel.copyEntryURLToClipboard(of: entry)
+            } label: {
+                Label("Copy Entry URL", systemImage: "link")
+            }
 
-    private func makeCopyMarkdownLinkMenuItem() -> some View {
-        Button {
-            viewModel.copyMarkdownLinkToClipboard(of: entry)
-        } label: {
-            Label("Copy as Markdown Link", systemImage: "doc.text")
-        }
-    }
+            Button {
+                viewModel.copyMarkdownLinkToClipboard(of: entry)
+            } label: {
+                Label("Copy as Markdown Link", systemImage: "doc.text")
+            }
 
-    private func makeOpenInBrowserMenuItem(
-        url: URL
-    ) -> some View {
-        Button {
-            openURL(url)
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
-        }
-    }
+            Divider()
 
-    private func makeShareMenuItem(
-        url: URL
-    ) -> some View {
-        ShareLink(item: url) {
-            Label("Share", systemImage: "square.and.arrow.up")
-        }
-    }
+            Button {
+                openURL(url)
+            } label: {
+                Label("Open in Browser", systemImage: "safari")
+            }
 
-    @ViewBuilder
-    private func makeShareOnStatuslogMenuItem(
-        url: URL
-    ) -> some View {
-        let message = "Check out this: [Wordwrap entry](\(url.absoluteString))"
+            ShareLink(item: url) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
 
-        Button {
-            openWindow(
-                id: ComposeWindow.id,
-                value: ComposeStatus(
-                    message: message
+            Button {
+                openWindow(
+                    id: ComposeWindow.id,
+                    value: ComposeStatus(
+                        message: "Check out this: [Wordwrap entry](\(url.absoluteString))"
+                    )
                 )
-            )
-        } label: {
-            Label("Share on Statuslog", systemImage: "message")
+            } label: {
+                Label("Share on Statuslog", systemImage: "message")
+            }
         }
-    }
 
-    private func makeDeleteEntryMenuItem() -> some View {
+        Divider()
+
         Button {
             showDeleteConfirmation = true
         } label: {
             Label("Delete Entry", systemImage: "trash")
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditWordwrapEntryWindow.id,
-            value: EditWordwrapEntry(
-                address: entry.address,
-                entry: entry.entry,
-                created: entry.createdDate,
-                text: entry.text,
-                isPublished: entry.published,
-                allowsReplies: entry.allowReplies,
-                isCrossPostedToMastodon: entry.isCrossPostedToMastodon
-            )
-        )
     }
 }
 
