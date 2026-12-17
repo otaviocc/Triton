@@ -20,27 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import Observation
+import Foundation
+import FoundationExtensions
+import StatusPersistenceService
 
-@MainActor
-@Observable
-final class ProfileViewModel {
+extension Status {
 
-    // MARK: - Properties
-
-    let address: String
-
-    // MARK: - Computed Properties
-
-    var formattedAddress: String {
-        "@\(address)"
-    }
-
-    // MARK: - Lifecycle
-
-    init(
-        address: String
-    ) {
-        self.address = address
+    var statusURL: URL {
+        URL(statusID: statusID, for: username)
     }
 }

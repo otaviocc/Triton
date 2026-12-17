@@ -21,9 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import StatusPersistenceService
-import StatusRepository
-import SwiftUI
 
 final class ViewModelFactory: Sendable {
 
@@ -42,22 +39,10 @@ final class ViewModelFactory: Sendable {
     // MARK: - Public
 
     @MainActor
-    func makeStatusViewModel(
-        status: Status
-    ) -> StatusViewModel {
+    func makeStatusListViewModel() -> StatusListViewModel {
         .init(
-            status: status,
             repository: container.resolve(),
             clipboardService: container.resolve()
-        )
-    }
-
-    @MainActor
-    func makeProfileViewModel(
-        address: String
-    ) -> ProfileViewModel {
-        .init(
-            address: address
         )
     }
 
@@ -88,18 +73,4 @@ final class ViewModelFactory: Sendable {
             repository: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

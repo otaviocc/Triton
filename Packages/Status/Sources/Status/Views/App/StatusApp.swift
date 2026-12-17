@@ -35,46 +35,55 @@ public struct StatusApp: View {
 
     @AppStorage(StatusListFilter.key) private var filter: StatusListFilter = .all
     @State private var viewModel: StatusAppViewModel
-    @Environment(\.openWindow) private var openWindow
+    @State private var listViewModel: StatusListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: StatusAppViewModel
+        viewModel: StatusAppViewModel,
+        listViewModel: StatusListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
 
     public var body: some View {
         StatusListView(
-            filter: filter
+            filter: filter,
+            viewModel: listViewModel
         )
         .toolbar {
-            makeToolbarContent()
+            ToolbarItem(placement: .automatic) {
+                SelectionToolbarItem(
+                    options: StatusListFilter.allCases,
+                    selection: $filter,
+                    itemLabel: { label in label.localizedTitle },
+                    style: FilterSelectionToolbarItemStyle()
+                )
+            }
+
+            ToolbarItem(placement: .automatic) {
+                ComposeStatusButton(isDisabled: viewModel.disableComposeButton)
+            }
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - ComposeStatusButton
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            SelectionToolbarItem(
-                options: StatusListFilter.allCases,
-                selection: $filter,
-                itemLabel: { label in label.localizedTitle },
-                style: FilterSelectionToolbarItemStyle()
-            )
-        }
+private struct ComposeStatusButton: View {
 
-        ToolbarItem(placement: .automatic) {
-            makeCreateNewStatusToolbarItem()
-        }
-    }
+    // MARK: - Properties
 
-    private func makeCreateNewStatusToolbarItem() -> some View {
+    let isDisabled: Bool
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openWindow(
                 id: ComposeWindow.id,
@@ -87,6 +96,6 @@ public struct StatusApp: View {
         }
         .help("Compose new status")
         .keyboardShortcut("n", modifiers: .command)
-        .disabled(viewModel.disableComposeButton)
+        .disabled(isDisabled)
     }
 }

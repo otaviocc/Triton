@@ -27,7 +27,6 @@ struct PostStatusView: View {
 
     // MARK: - Properties
 
-    @State private var isPopoverPresented = false
     @State private var viewModel: PostStatusViewModel
     @Environment(\.dismiss) private var dismiss
 
@@ -43,14 +42,35 @@ struct PostStatusView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            makeEmojiView()
-            makeEditorView()
+            PostStatusEmojiButton(viewModel: viewModel)
+
+            ComposerTextEditor("Status message", text: $viewModel.content)
+                .frame(minHeight: 84, idealHeight: 84)
+                .font(.body.monospaced())
         }
         .composerAccessoryBar {
-            ComposerCountView(viewModel.content.count, singular: "character", plural: "characters")
+            PostStatusCharacterCount(viewModel: viewModel)
         }
         .toolbar(id: "status.post") {
-            makeToolbarContent()
+            if viewModel.showAddressesPicker {
+                ToolbarItem(
+                    id: "status.post.address",
+                    placement: .automatic
+                ) {
+                    AddressPickerToolbarItem(
+                        addresses: viewModel.addresses,
+                        selection: $viewModel.selectedAddress,
+                        helpText: "Select posting address"
+                    )
+                }
+            }
+
+            ToolbarItem(
+                id: "status.post.submit",
+                placement: .automatic
+            ) {
+                PostStatusButton(viewModel: viewModel)
+            }
         }
         .navigationTitle("")
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -59,10 +79,21 @@ struct PostStatusView: View {
             }
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - PostStatusEmojiButton
 
-    private func makeEmojiView() -> some View {
+private struct PostStatusEmojiButton: View {
+
+    // MARK: - Properties
+
+    @Bindable var viewModel: PostStatusViewModel
+
+    @State private var isPopoverPresented = false
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             isPopoverPresented = true
         } label: {
@@ -79,40 +110,41 @@ struct PostStatusView: View {
             isPresented: $isPopoverPresented,
             arrowEdge: .bottom
         ) {
-            makeEmojiPickerView()
+            EmojiPickerView(
+                binding: $viewModel.emoji,
+                isPresented: $isPopoverPresented
+            )
+            .frame(width: 300, height: 300)
         }
     }
+}
 
-    private func makeEditorView() -> some View {
-        ComposerTextEditor("Status message", text: $viewModel.content)
-            .frame(minHeight: 84, idealHeight: 84)
-            .font(.body.monospaced())
+// MARK: - PostStatusCharacterCount
+
+private struct PostStatusCharacterCount: View {
+
+    // MARK: - Properties
+
+    let viewModel: PostStatusViewModel
+
+    // MARK: - Public
+
+    var body: some View {
+        ComposerCountView(viewModel.content.count, singular: "character", plural: "characters")
     }
+}
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.showAddressesPicker {
-            ToolbarItem(
-                id: "status.post.address",
-                placement: .automatic
-            ) {
-                AddressPickerToolbarItem(
-                    addresses: viewModel.addresses,
-                    selection: $viewModel.selectedAddress,
-                    helpText: "Select posting address"
-                )
-            }
-        }
+// MARK: - PostStatusButton
 
-        ToolbarItem(
-            id: "status.post.submit",
-            placement: .automatic
-        ) {
-            makePostStatusUpdateToolbarItem()
-        }
-    }
+private struct PostStatusButton: View {
 
-    private func makePostStatusUpdateToolbarItem() -> some View {
+    // MARK: - Properties
+
+    let viewModel: PostStatusViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.postStatus()
         } label: {
@@ -121,14 +153,6 @@ struct PostStatusView: View {
         .help("Post status update")
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(viewModel.isSubmitDisabled)
-    }
-
-    private func makeEmojiPickerView() -> some View {
-        EmojiPickerView(
-            binding: $viewModel.emoji,
-            isPresented: $isPopoverPresented
-        )
-        .frame(width: 300, height: 300)
     }
 }
 

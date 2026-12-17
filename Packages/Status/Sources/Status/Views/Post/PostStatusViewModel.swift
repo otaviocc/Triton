@@ -31,12 +31,19 @@ final class PostStatusViewModel {
 
     // MARK: - Properties
 
-    var content: String
+    var content: String {
+        didSet { updateSubmitDisabled() }
+    }
+
     var emoji: String
     var selectedAddress = ""
     var shouldDismiss = false
     private(set) var addresses: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let repository: StatusRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -44,10 +51,6 @@ final class PostStatusViewModel {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -71,6 +74,7 @@ final class PostStatusViewModel {
         }
 
         observeSessionChanges()
+        updateSubmitDisabled()
     }
 
     deinit {
@@ -100,6 +104,10 @@ final class PostStatusViewModel {
     }
 
     // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || content.allSatisfy(\.isWhitespace)
+    }
 
     private func observeSessionChanges() {
         observationTask = Task { [weak self, sessionService] in
