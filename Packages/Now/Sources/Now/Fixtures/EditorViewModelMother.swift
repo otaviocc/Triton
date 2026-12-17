@@ -34,8 +34,7 @@
             .init(
                 address: "alice",
                 isListed: true,
-                repository: NowRepositoryMother.makeNowRepository(),
-                sessionService: SessionServiceMother.makeSessionService()
+                repository: NowRepositoryMother.makeNowRepository()
             )
         }
     }

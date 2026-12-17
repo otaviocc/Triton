@@ -78,7 +78,7 @@ public final class WebpageAppFactory {
         let viewModelFactory = environment.viewModelFactory
 
         WebpageApp(
-            viewModel: viewModelFactory.webpageAppViewModel(),
+            viewModel: viewModelFactory.makeWebpageAppViewModel(),
             listViewModel: viewModelFactory.makeWebpageListViewModel()
         )
         .modelContainer(environment.modelContainer)

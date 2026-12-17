@@ -39,7 +39,7 @@ final class ViewModelFactory: Sendable {
     // MARK: - Public
 
     @MainActor
-    func webpageAppViewModel() -> WebpageAppViewModel {
+    func makeWebpageAppViewModel() -> WebpageAppViewModel {
         .init(
             authSessionService: container.resolve(),
             sessionService: container.resolve(),
@@ -62,8 +62,7 @@ final class ViewModelFactory: Sendable {
         .init(
             address: address,
             content: content,
-            repository: container.resolve(),
-            sessionService: container.resolve()
+            repository: container.resolve()
         )
     }
 }

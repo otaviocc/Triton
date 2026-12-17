@@ -33,8 +33,7 @@
         static func makeEditorViewModel() -> EditorViewModel {
             .init(
                 address: "alice",
-                repository: WebpageRepositoryMother.makeWebpageRepository(),
-                sessionService: SessionServiceMother.makeSessionService()
+                repository: WebpageRepositoryMother.makeWebpageRepository()
             )
         }
     }

@@ -23,7 +23,6 @@
 import Foundation
 import NowRepository
 import Observation
-import SessionServiceInterface
 
 @MainActor
 @Observable
@@ -46,7 +45,6 @@ final class EditorViewModel {
 
     private let address: String
     private let repository: any NowRepositoryProtocol
-    private let sessionService: any SessionServiceProtocol
 
     // MARK: - Lifecycle
 
@@ -54,14 +52,12 @@ final class EditorViewModel {
         address: String,
         content: String = "",
         isListed: Bool,
-        repository: any NowRepositoryProtocol,
-        sessionService: any SessionServiceProtocol
+        repository: any NowRepositoryProtocol
     ) {
         self.address = address
         self.content = content
         self.isListed = isListed
         self.repository = repository
-        self.sessionService = sessionService
 
         updateSubmitDisabled()
     }

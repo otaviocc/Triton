@@ -30,7 +30,7 @@ import SwiftUI
 /// `PastebinApp` is the root view that displays the list of pastes with sorting
 /// capabilities. It provides access to creating new pastes, editing existing ones,
 /// and managing paste visibility in the public directory.
-public struct PastebinApp: View {
+struct PastebinApp: View {
 
     // MARK: - Properties
 
@@ -50,7 +50,7 @@ public struct PastebinApp: View {
 
     // MARK: - Public
 
-    public var body: some View {
+    var body: some View {
         Group {
             switch viewModel.address {
             case .notSet:

@@ -31,7 +31,7 @@ import SwiftUI
 /// `WordwrapApp` is the root view that displays the list of entries with sorting
 /// capabilities. It provides access to creating new entries, editing existing ones,
 /// and choosing whether entries are published or kept as drafts.
-public struct WordwrapApp: View {
+struct WordwrapApp: View {
 
     // MARK: - Properties
 
@@ -51,7 +51,7 @@ public struct WordwrapApp: View {
 
     // MARK: - Public
 
-    public var body: some View {
+    var body: some View {
         Group {
             switch viewModel.address {
             case .notSet:
