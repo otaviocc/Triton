@@ -21,9 +21,6 @@
 // SOFTWARE.
 
 import MicroContainer
-import SessionServiceInterface
-import SwiftUI
-import WebpagePersistenceService
 
 final class ViewModelFactory: Sendable {
 
@@ -51,24 +48,8 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeWebpageViewModel(
-        webpage: Webpage,
-        isCurrent: Bool
-    ) -> WebpageViewModel {
+    func makeWebpageListViewModel() -> WebpageListViewModel {
         .init(
-            markdown: webpage.markdown,
-            timestamp: webpage.timestamp,
-            address: webpage.address,
-            isCurrent: isCurrent
-        )
-    }
-
-    @MainActor
-    func makeWebpageListViewModel(
-        address: SelectedAddress
-    ) -> WebpageListViewModel {
-        .init(
-            address: address,
             repository: container.resolve()
         )
     }
@@ -85,18 +66,4 @@ final class ViewModelFactory: Sendable {
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

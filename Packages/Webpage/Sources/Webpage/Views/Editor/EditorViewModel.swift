@@ -32,19 +32,20 @@ final class EditorViewModel {
     // MARK: - Properties
 
     let viewTitle = "Web Page"
-    var content: String
+    var content: String {
+        didSet { updateSubmitDisabled() }
+    }
+
     var shouldDismiss = false
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let address: String
     private let repository: any WebpageRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
-
-    // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     // MARK: - Lifecycle
 
@@ -58,6 +59,8 @@ final class EditorViewModel {
         self.content = content
         self.repository = repository
         self.sessionService = sessionService
+
+        updateSubmitDisabled()
     }
 
     // MARK: - Public
@@ -78,5 +81,11 @@ final class EditorViewModel {
                 // Error handled by defer
             }
         }
+    }
+
+    // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || content.allSatisfy(\.isWhitespace)
     }
 }

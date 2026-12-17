@@ -30,6 +30,14 @@
 
         // MARK: - Public
 
+        static func makeWebpage() -> Webpage {
+            Webpage(
+                address: "otaviocc",
+                markdown: "Foo",
+                timestamp: 12_312_312
+            )
+        }
+
         static func makeWebpage(
             count: Int,
             in container: ModelContainer

@@ -36,16 +36,16 @@ struct WebpageApp: View {
     // MARK: - Properties
 
     @State private var viewModel: WebpageAppViewModel
-    @Environment(\.viewModelFactory) private var viewModelFactory
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
+    @State private var listViewModel: WebpageListViewModel
 
     // MARK: - Lifecycle
 
     init(
-        viewModel: WebpageAppViewModel
+        viewModel: WebpageAppViewModel,
+        listViewModel: WebpageListViewModel
     ) {
         self.viewModel = viewModel
+        self.listViewModel = listViewModel
     }
 
     // MARK: - Public
@@ -55,42 +55,46 @@ struct WebpageApp: View {
         case .notSet:
             ContentUnavailableViewFactory.makeSignedOutFeature(.webpage)
         case let .address(current):
-            makeWebpageListView(
-                address: current
+            WebpageListView(
+                address: current,
+                viewModel: listViewModel
             )
+            .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    ControlGroup {
+                        OpenWebpageButton(address: current)
+                        ShareWebpageButton(address: current)
+                    } label: {
+                        Label("Webpage Actions", systemImage: "safari")
+                    }
+                }
+            }
+            .focusedSceneValue(\.refreshAction, makeRefreshAction())
         }
     }
 
     // MARK: - Private
 
-    private func makeWebpageListView(
-        address: SelectedAddress
-    ) -> some View {
-        WebpageListView(
-            viewModel: viewModelFactory.makeWebpageListViewModel(
-                address: address
-            )
-        )
-        .toolbar {
-            makeToolbarContent(address: address)
-        }
-        .focusedSceneValue(\.refreshAction, makeRefreshAction())
-    }
+    private func makeRefreshAction() -> FeatureRefreshAction? {
+        guard !viewModel.isLoading else { return nil }
 
-    private func makeShareToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
-        Button {
-            openComposeWindow(address: address)
-        } label: {
-            Label("Share", systemImage: "message")
-        }
-        .help("Share webpage")
+        return FeatureRefreshAction(viewModel)
     }
+}
 
-    private func makeWebpageToolbarItem(
-        address: SelectedAddress
-    ) -> some View {
+// MARK: - OpenWebpageButton
+
+private struct OpenWebpageButton: View {
+
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             openURL(URL(webpageFor: address))
         } label: {
@@ -98,43 +102,34 @@ struct WebpageApp: View {
         }
         .help("Open webpage")
     }
+}
 
-    private func makeRefreshAction() -> FeatureRefreshAction? {
-        guard !viewModel.isLoading else { return nil }
+// MARK: - ShareWebpageButton
 
-        return FeatureRefreshAction(viewModel)
-    }
+private struct ShareWebpageButton: View {
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent(
-        address: SelectedAddress
-    ) -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) {
-            ControlGroup {
-                makeWebpageToolbarItem(
-                    address: address
+    // MARK: - Properties
+
+    let address: SelectedAddress
+
+    @Environment(\.openWindow) private var openWindow
+
+    // MARK: - Public
+
+    var body: some View {
+        Button {
+            let url = URL(webpageFor: address).absoluteString
+
+            openWindow(
+                id: ComposeWindow.id,
+                value: ComposeStatus(
+                    message: "Check out my [webpage](\(url))",
+                    emoji: "🔗"
                 )
-                makeShareToolbarItem(
-                    address: address
-                )
-            } label: {
-                Label("Webpage Actions", systemImage: "safari")
-            }
-        }
-    }
-
-    private func openComposeWindow(
-        address: SelectedAddress
-    ) {
-        let url = URL(webpageFor: address).absoluteString
-        let message = "Check out my [webpage](\(url))"
-
-        openWindow(
-            id: ComposeWindow.id,
-            value: ComposeStatus(
-                message: message,
-                emoji: "🔗"
             )
-        )
+        } label: {
+            Label("Share", systemImage: "message")
+        }
+        .help("Share webpage")
     }
 }

@@ -41,9 +41,25 @@ struct EditorView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
+        ComposerTextEditor("Web page content", text: $viewModel.content)
+            .font(.body.monospaced())
+            .disabled(viewModel.isSubmitting)
             .toolbar(id: "webpage.editor") {
-                makeToolbarContent()
+                if viewModel.isSubmitting {
+                    ToolbarItem(
+                        id: "webpage.editor.progress",
+                        placement: .automatic
+                    ) {
+                        ProgressToolbarItem()
+                    }
+                }
+
+                ToolbarItem(
+                    id: "webpage.editor.publish",
+                    placement: .automatic
+                ) {
+                    EditorPublishButton(viewModel: viewModel)
+                }
             }
             .navigationTitle(viewModel.viewTitle)
             .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
@@ -52,35 +68,19 @@ struct EditorView: View {
                 }
             }
     }
+}
 
-    // MARK: - Private
+// MARK: - EditorPublishButton
 
-    private func makeEditorView() -> some View {
-        ComposerTextEditor("Web page content", text: $viewModel.content)
-            .font(.body.monospaced())
-            .disabled(viewModel.isSubmitting)
-    }
+private struct EditorPublishButton: View {
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
-            ToolbarItem(
-                id: "webpage.editor.progress",
-                placement: .automatic
-            ) {
-                ProgressToolbarItem()
-            }
-        }
+    // MARK: - Properties
 
-        ToolbarItem(
-            id: "webpage.editor.publish",
-            placement: .automatic
-        ) {
-            makePublishToolbarItem()
-        }
-    }
+    let viewModel: EditorViewModel
 
-    private func makePublishToolbarItem() -> some View {
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.publishWebpage()
         } label: {
