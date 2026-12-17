@@ -22,6 +22,7 @@
 
 #if DEBUG
 
+    import Foundation
     import SwiftData
     import WordwrapPersistenceService
 
@@ -60,10 +61,15 @@
                 """
             ]
 
+            let now = Date.now
+
             for index in 0..<count {
-                let timestamp = 123_123_123
-                    + Double(index / 3) * 86400
-                    + Double(index % 3) * 3600
+                let day = Calendar.current.date(
+                    byAdding: .day,
+                    value: -(index / 2),
+                    to: now
+                ) ?? now
+                let timestamp = day.timeIntervalSince1970 - Double(index % 2) * 60
 
                 let entry = WordwrapEntry(
                     entry: "2026-11-26_09301\(index)",

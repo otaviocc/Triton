@@ -75,6 +75,8 @@ private struct EntriesList: View {
     let entries: [WordwrapEntry]
     let viewModel: EntriesListViewModel
 
+    @State private var stats = EntriesStats(timestamps: [])
+
     // MARK: - Public
 
     var body: some View {
@@ -84,6 +86,8 @@ private struct EntriesList: View {
 
         ScrollView {
             LazyVStack(spacing: 8) {
+                EntriesStatsHeader(stats: stats)
+
                 ForEach(Array(zip(entries, dayStarts)), id: \.0.id) { entry, showsDate in
                     EntryView(
                         entry: entry,
@@ -93,6 +97,9 @@ private struct EntriesList: View {
                 }
             }
             .padding(8)
+        }
+        .onChange(of: entries, initial: true) {
+            stats = EntriesStats(timestamps: entries.map(\.created))
         }
     }
 }
