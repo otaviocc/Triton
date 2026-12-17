@@ -54,10 +54,13 @@ public protocol PicsPersistenceServiceProtocol: AnyObject, Sendable {
     /// pictures available on the remote server, removing any pictures that may have been
     /// deleted remotely since the last sync.
     ///
-    /// - Parameter pictures: An array of `StorablePicture` objects to store locally.
+    /// - Parameters:
+    ///   - address: The address the pictures were fetched for. Only this address's cached pictures are pruned.
+    ///   - pictures: An array of `StorablePicture` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors during storage operations.
     @MainActor
     func storePictures(
+        address: String,
         pictures: [StorablePicture]
     ) throws
 
@@ -103,10 +106,11 @@ actor PicsPersistenceService: PicsPersistenceServiceProtocol {
 
     @MainActor
     func storePictures(
+        address: String,
         pictures: [StorablePicture]
     ) throws {
         try storePictures(pictures)
-        try removeDeletedPictures(pictures)
+        try removeDeletedPictures(address: address, pictures)
     }
 
     @MainActor
@@ -153,18 +157,20 @@ actor PicsPersistenceService: PicsPersistenceServiceProtocol {
 
     @MainActor
     private func removeDeletedPictures(
+        address: String,
         _ pictures: [StorablePicture]
     ) throws {
         let predicate: Predicate<SomePicture>
 
         if pictures.isEmpty {
-            predicate = #Predicate<SomePicture> { _ in true }
+            predicate = #Predicate<SomePicture> { picture in
+                picture.address == address
+            }
         } else {
-            let addresses = pictures.map(\.address)
             let entryIDs = pictures.map(\.id)
 
             predicate = #Predicate<SomePicture> { picture in
-                addresses.contains(picture.address) && !entryIDs.contains(picture.id)
+                picture.address == address && !entryIDs.contains(picture.id)
             }
         }
 

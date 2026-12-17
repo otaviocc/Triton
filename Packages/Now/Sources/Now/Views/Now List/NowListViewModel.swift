@@ -21,10 +21,8 @@
 // SOFTWARE.
 
 import NowRepository
-import Observation
 
 @MainActor
-@Observable
 final class NowListViewModel {
 
     // MARK: - Properties

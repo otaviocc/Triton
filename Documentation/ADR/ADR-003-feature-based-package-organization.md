@@ -46,7 +46,7 @@ Each feature package exposes a minimal public API through its `AppFactory`:
 2. `makeScene()` - Returns the feature's window scenes as `some Scene` (when it has any)
 3. `makeSettingsView()` - Creates settings views (Status and Pics)
 
-Everything else in the feature target (views, including the root `…App` view, scenes, view models, the environment) is internal to the package. The one exception is `StatusWindow` in Status, a public enum that nothing else references. The layer targets expose their protocol, a factory protocol with its implementation, and the model types the layer above needs.
+Everything else in the feature target (views, including the root `…App` view, scenes, view models, the environment) is internal to the package. The layer targets expose their protocol, a factory protocol with its implementation, and the model types the layer above needs.
 
 **Feature Environment:**
 

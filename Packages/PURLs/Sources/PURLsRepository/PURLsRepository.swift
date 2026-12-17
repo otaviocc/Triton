@@ -209,7 +209,7 @@ actor PURLsRepository: PURLsRepositoryProtocol {
                             purlResponse: purlResponse
                         )
                     }
-                    try await persistenceService.storePURLs(purls: storablePurls)
+                    try await persistenceService.storePURLs(address: current, purls: storablePurls)
                 } catch {
                     print("Failed to persist PURLs: \(error)")
                 }

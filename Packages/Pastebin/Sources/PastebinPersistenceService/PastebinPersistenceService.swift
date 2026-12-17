@@ -54,10 +54,13 @@ public protocol PastebinPersistenceServiceProtocol: AnyObject, Sendable {
     /// pastes available on the remote server, removing any pastes that may have been
     /// deleted remotely since the last sync.
     ///
-    /// - Parameter pastes: An array of `StorablePaste` objects to store locally.
+    /// - Parameters:
+    ///   - address: The address the pastes were fetched for. Only this address's cached pastes are pruned.
+    ///   - pastes: An array of `StorablePaste` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors during storage operations.
     @MainActor
     func storePastes(
+        address: String,
         pastes: [StorablePaste]
     ) throws
 
@@ -106,10 +109,11 @@ actor PastebinPersistenceService: PastebinPersistenceServiceProtocol {
 
     @MainActor
     func storePastes(
+        address: String,
         pastes: [StorablePaste]
     ) throws {
         try storePastes(pastes)
-        try removeDeletedPastes(pastes)
+        try removeDeletedPastes(address: address, pastes)
     }
 
     @MainActor
@@ -164,18 +168,20 @@ actor PastebinPersistenceService: PastebinPersistenceServiceProtocol {
 
     @MainActor
     private func removeDeletedPastes(
+        address: String,
         _ pastes: [StorablePaste]
     ) throws {
         let predicate: Predicate<Paste>
 
         if pastes.isEmpty {
-            predicate = #Predicate<Paste> { _ in true }
+            predicate = #Predicate<Paste> { paste in
+                paste.address == address
+            }
         } else {
-            let addresses = pastes.map(\.address)
             let titles = pastes.map(\.title)
 
             predicate = #Predicate<Paste> { paste in
-                addresses.contains(paste.address) && !titles.contains(paste.title)
+                paste.address == address && !titles.contains(paste.title)
             }
         }
 

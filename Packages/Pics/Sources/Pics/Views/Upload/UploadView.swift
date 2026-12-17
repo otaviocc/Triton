@@ -264,9 +264,10 @@ private struct UploadEditor: View {
                 .help("Add descriptive alt text for accessibility")
                 .safeAreaInset(edge: .trailing, alignment: .bottom, spacing: 0) {
                     if viewModel.canGenerateAltText {
-                        GenerateAltTextButton(isGenerating: viewModel.isGeneratingAltText) {
-                            viewModel.generateAltText()
-                        }
+                        GenerateAltTextButton(
+                            isGenerating: viewModel.isGeneratingAltText,
+                            viewModel: viewModel
+                        )
                         .disabled(viewModel.isGenerateAltTextDisabled)
                     }
                 }

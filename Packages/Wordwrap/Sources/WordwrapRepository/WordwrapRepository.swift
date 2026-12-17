@@ -272,7 +272,7 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
                             entryResponse: entryResponse
                         )
                     }
-                    try await persistenceService.storeEntries(entries: storableEntries)
+                    try await persistenceService.storeEntries(address: current, entries: storableEntries)
                 } catch {
                     print("Failed to persist entries: \(error)")
                 }

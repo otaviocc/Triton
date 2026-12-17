@@ -54,10 +54,13 @@ public protocol WordwrapPersistenceServiceProtocol: AnyObject, Sendable {
     /// entries available on the remote server, removing any entries that may have been
     /// deleted remotely since the last sync.
     ///
-    /// - Parameter entries: An array of `StorableWordwrapEntry` objects to store locally.
+    /// - Parameters:
+    ///   - address: The address the entries were fetched for. Only this address's cached entries are pruned.
+    ///   - entries: An array of `StorableWordwrapEntry` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors during storage operations.
     @MainActor
     func storeEntries(
+        address: String,
         entries: [StorableWordwrapEntry]
     ) throws
 
@@ -106,10 +109,11 @@ actor WordwrapPersistenceService: WordwrapPersistenceServiceProtocol {
 
     @MainActor
     func storeEntries(
+        address: String,
         entries: [StorableWordwrapEntry]
     ) throws {
         try storeEntries(entries)
-        try removeDeletedEntries(entries)
+        try removeDeletedEntries(address: address, entries)
     }
 
     @MainActor
@@ -164,18 +168,20 @@ actor WordwrapPersistenceService: WordwrapPersistenceServiceProtocol {
 
     @MainActor
     private func removeDeletedEntries(
+        address: String,
         _ entries: [StorableWordwrapEntry]
     ) throws {
         let predicate: Predicate<WordwrapEntry>
 
         if entries.isEmpty {
-            predicate = #Predicate<WordwrapEntry> { _ in true }
+            predicate = #Predicate<WordwrapEntry> { model in
+                model.address == address
+            }
         } else {
-            let addresses = entries.map(\.address)
             let identifiers = entries.map(\.entry)
 
             predicate = #Predicate<WordwrapEntry> { model in
-                addresses.contains(model.address) && !identifiers.contains(model.entry)
+                model.address == address && !identifiers.contains(model.entry)
             }
         }
 
