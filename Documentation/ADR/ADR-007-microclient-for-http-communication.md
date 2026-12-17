@@ -26,32 +26,47 @@ I chose to build and use MicroClient as the HTTP communication library for the O
 
 **Key Implementation Patterns:**
 
-1. **OMGAPIFactory:** Central factory for creating HTTP requests using MicroClient's `NetworkRequest`
-2. **Request/Response models:** DTOs defined in OMGAPI package
-3. **NetworkService layer:** Each feature's NetworkService uses MicroClient
-4. **Async/await:** All network calls use async/await for clean asynchronous code
-5. **Interceptors:** Authentication and common headers handled via MicroClient interceptors
+1. **OMGAPIFactory:** Builds the configured MicroClient `NetworkClient` for the omg.lol API (base URL, coders, logger, interceptors)
+2. **Request factories:** One type per feature in the OMGAPI package (`PURLsRequestFactory`, `StatusRequestFactory`, and so on) creates typed `NetworkRequest` values. They are enums, except `AuthRequestFactory`, a struct that holds the OAuth configuration
+3. **Request/Response models:** DTOs defined in OMGAPI package
+4. **NetworkService layer:** Each feature's NetworkService runs requests through `NetworkClientProtocol`
+5. **Async/await:** All network calls use async/await for clean asynchronous code
+6. **Interceptors:** `BearerAuthorizationInterceptor` adds the access token, read through a token provider closure
+7. **Activity tracking:** The app wraps the client in `ActivityTrackingNetworkClient`, which reports in-flight requests to `NetworkActivityMonitor` for the sidebar's activity bar
 
 **Example Usage:**
 
 ```swift
-// In OMGAPIFactory - creates typed requests
-extension OMGAPIFactory {
-    static func makeAllStatusesRequest() -> NetworkRequest<VoidRequest, StatuslogResponse> {
+// In OMGAPI - a request factory creates typed requests
+public enum PURLsRequestFactory {
+
+    public static func makeAllPURLsRequest(
+        address: String
+    ) -> NetworkRequest<VoidRequest, PURLsResponse> {
         .init(
-            path: "/statuslog",
+            path: "/address/\(address)/purls",
             method: .get
         )
     }
 }
 
 // In NetworkService - executes requests
-actor StatusNetworkService {
-    private let client: MicroClient
+actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 
-    func fetchStatuses() async throws -> StatuslogResponse {
-        let request = OMGAPIFactory.makeAllStatusesRequest()
-        return try await client.run(request)
+    private let networkClient: NetworkClientProtocol
+
+    private func fetchPURLs(
+        address: String
+    ) async throws -> [PURLResponse] {
+        let request = PURLsRequestFactory.makeAllPURLsRequest(
+            address: address
+        )
+
+        let response = try await networkClient.run(
+            request
+        )
+
+        return response.value.response.purls.map(PURLResponse.init)
     }
 }
 ```
@@ -81,16 +96,16 @@ actor StatusNetworkService {
 
 **Integration with Architecture:**
 
-- **OMGAPI package:** Contains OMGAPIFactory and all request/response DTOs
+- **OMGAPI package:** Contains OMGAPIFactory, the request factories and all request/response DTOs
 - **NetworkService layer:** Each feature's NetworkService depends on OMGAPI and uses MicroClient
 - **Repository coordination:** Repositories consume NetworkService protocols
-- **Error handling:** Network errors handled at repository boundary, mapped to domain errors
+- **Error handling:** Network errors propagate as thrown errors through the repository to the view model
 
 **Related Decisions:**
 
 - [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md) - MicroClient used in NetworkService layer
 - [ADR-004: Migration from Combine to Async/Await](ADR-004-migration-from-combine-to-async-await.md) - MicroClient built with async/await support
-- [ADR-012: DTO-Based Data Flow](../Data-Flow/ADR-012-dto-based-data-flow.md) - Request/response models in OMGAPI
+- [ADR-012: DTO-Based Data Flow](ADR-012-dto-based-data-flow.md) - Request/response models in OMGAPI
 
 **Notes:**
 

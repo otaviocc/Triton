@@ -44,32 +44,51 @@ final class StatusViewModel: ObservableObject {
 ```
 
 **After (Observation):**
+
+The Combine example above is a sketch of the old shape. This is a current view model, shortened:
+
 ```swift
+@MainActor
 @Observable
-final class StatusViewModel {
-    var statuses: [Status] = []
-    var isLoading = false
+final class PURLsAppViewModel {
 
-    func loadStatuses() async {
-        isLoading = true
-        defer { isLoading = false }
+    private(set) var address: Address = .notSet
+    private(set) var disableAddButton = true
+    private(set) var isLoading = false
 
-        do {
-            statuses = try await repository.fetchStatuses()
-        } catch {
-            // handle error
+    private let sessionService: any SessionServiceProtocol
+    private let repository: any PURLsRepositoryProtocol
+
+    @ObservationIgnored private var observationTask: Task<Void, Never>?
+
+    func fetchPURLs() {
+        Task { [weak self] in
+            guard let self else { return }
+
+            isLoading = true
+
+            defer {
+                Task { [weak self] in
+                    self?.isLoading = false
+                }
+            }
+
+            try? await repository.fetchPURLs()
         }
     }
 }
 ```
 
-**Use of @ObservationIgnored:**
+The view model does not hold the PURLs themselves. List views read them from SwiftData with `@Query` (see ADR-013).
 
-Properties marked with @ObservationIgnored don't trigger view updates:
-- Dependencies (repositories, services) injected via initializer
-- Computed properties
-- Internal state that doesn't affect UI
-- Constants and configuration
+**Conventions:**
+
+- **`@MainActor @Observable final class`:** Every view model that holds UI state.
+- **`private(set)` state:** Views read state and call methods. Only properties bound to controls, such as text fields, are settable.
+- **Dependencies are `private let`:** Observation does not track constants, so they need no annotation.
+- **`@ObservationIgnored`:** Used for stored `var`s that must not trigger view updates. These are mostly `Task` handles, plus a few private caches and flags the view never reads.
+- **Stored, not computed, derived state:** A value derived from several properties, such as an editor's `isSubmitDisabled`, is a stored property updated in `didSet`. A view that reads it re-runs only when the result changes.
+- **Not everything is `@Observable`:** A view model with no UI state is a plain `@MainActor final class`. The shared list view models, such as `PURLsListViewModel`, only hold dependencies and row actions. `NowListViewModel` is the one that is still marked `@Observable`.
 
 **Consequences:**
 

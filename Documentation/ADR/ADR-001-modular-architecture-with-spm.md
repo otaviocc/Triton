@@ -14,15 +14,15 @@ When designing the OMG application architecture, I wanted to establish a solid f
 
 **Decision:**
 
-I chose Swift Package Manager as the foundation for a modular architecture, organizing the codebase into discrete packages within a `Packages/` directory from the outset. Each package represents either a feature domain (Auth, Status, Account, etc.) or infrastructure concern (OMGAPI, DesignSystem, SessionService, etc.).
+I chose Swift Package Manager as the foundation for a modular architecture, organizing the codebase into discrete packages within a `Packages/` directory from the outset. Each of the 20 packages represents either a feature domain (Auth, Status, Account, etc.) or infrastructure concern (OMGAPI, DesignSystem, SessionService, etc.).
 
 Key principles of this SPM-based architecture:
 
 1. **Local packages:** All packages reside in `Packages/` directory within the repository, not as external dependencies
 2. **Explicit dependencies:** Each `Package.swift` declares its dependencies, making relationships clear and enforceable
-3. **Target-based layering:** Within packages, I use multiple targets (main module, Service, Repository, NetworkService, PersistenceService) to enforce layer boundaries
-4. **Public API surfaces:** Packages expose only necessary APIs; internal implementation details remain private
-5. **Independent testing:** Each package has its own test target, enabling isolated unit testing
+3. **Target-based layering:** Within feature packages, I use multiple targets (main module, Repository, NetworkService, PersistenceService, and a Service target where a feature needs one) to enforce layer boundaries
+4. **Public API surfaces:** Packages expose only necessary APIs; implementation details stay internal
+5. **Independent testing:** Packages with logic to test have their own test targets, enabling isolated unit testing. Account, AccountUpdate, DesignSystem and Route have none
 6. **Shared utilities first:** Foundation packages (FoundationExtensions, Utilities) have no feature dependencies
 
 **Consequences:**

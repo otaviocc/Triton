@@ -21,13 +21,15 @@ I adopted a DTO (Data Transfer Object) based approach where data flows through d
 ```
 Network API
     ↓
-DTOs (OMGAPI package) ← Codable, API-shaped structures
+DTOs (OMGAPI package) ← Decodable, API-shaped structures
     ↓
-Repository ← Maps DTOs to domain models or persistence models
+NetworkService ← Maps DTOs to its own response models
     ↓
-Domain Models / Persistence Models ← SwiftData @Model or view-friendly structs
+Repository ← Maps response models to Storable values
     ↓
-ViewModels / Views
+PersistenceService ← Creates SwiftData @Model objects from Storable values
+    ↓
+Views ← Read @Model objects with @Query
 ```
 
 **Layer Responsibilities:**
@@ -36,21 +38,20 @@ ViewModels / Views
    - Contains all request and response models
    - Matches API structure exactly (Codable)
    - Marked `Sendable` for concurrency safety
-   - Public, shared across features
+   - Public. The response DTOs are used only by NetworkService targets
 
 2. **NetworkService Layer**
-   - Fetches data from API
-   - Decodes responses into DTOs
-   - No mapping logic - returns DTOs as-is
+   - Fetches data from API and decodes responses into DTOs
+   - Maps each DTO to a response model the target defines itself, such as `PURLResponse`
+   - Keeps OMGAPI types out of the layers above, so the repository does not depend on the API shape
 
 3. **Repository Layer**
-   - Maps DTOs to domain/persistence models
-   - Applies business logic during transformation
-   - Coordinates between network DTOs and local storage
+   - Maps response models to `Storable…` value types, adding what the response lacks, such as the current address
+   - Coordinates between the network stream and local storage
 
 4. **PersistenceService Layer**
-   - Stores/retrieves domain or DTO representations
-   - Uses SwiftData @Model types for persistence
+   - Defines the `Storable…` structs and the `@Model` types
+   - Creates the `@Model` objects and saves them. No other layer creates one, apart from preview fixtures
 
 **Example Flow:**
 
@@ -59,8 +60,10 @@ ViewModels / Views
 public struct PURLsResponse: Decodable, Sendable {
     public let request: RequestResponse
     public let response: Response
+}
 
-    public struct Response: Decodable, Sendable {
+public extension PURLsResponse {
+    struct Response: Decodable, Sendable {
         public let message: String
         public let purls: [PURLResponse]
     }
@@ -74,54 +77,67 @@ public extension PURLsResponse.Response {
     }
 }
 
-// 2. NetworkService returns DTOs
+// 2. NetworkService maps the DTO to its own response model
+public struct PURLResponse: Identifiable, Equatable, Sendable {
+    public let name: String
+    public let url: URL
+
+    public var id: String {
+        name
+    }
+}
+
 actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     func fetchPURLs(for address: String) async throws {
-        let request = OMGAPIFactory.makeAllPURLsRequest(for: address)
-        let response: PURLsResponse = try await client.run(request)
-        // Emit DTOs through stream
-        continuation.yield(response.response.purls)
+        let request = PURLsRequestFactory.makeAllPURLsRequest(address: address)
+        let response = try await networkClient.run(request)
+        let purls = response.value.response.purls.map(PURLResponse.init)
+
+        // Emit response models through the stream
+        purlsStreamContinuation.yield(purls)
     }
 }
 
-// 3. Repository maps to persistence model
-actor PURLsRepository: PURLsRepositoryProtocol {
-    private func startPURLsSync() {
-        for await purls in networkService.purlsStream() {
-            let storablePurls = purls.map { purlResponse in
-                StorablePURL(
-                    address: current,
-                    purlResponse: purlResponse  // Map DTO to @Model
-                )
-            }
-            try await persistenceService.storePURLs(purls: storablePurls)
-        }
+// 3. Repository maps to a Storable value
+extension StorablePURL {
+    init(
+        address: String,
+        purlResponse: PURLResponse
+    ) {
+        self.init(
+            name: purlResponse.name,
+            url: purlResponse.url,
+            address: address
+        )
     }
 }
 
-// 4. SwiftData persistence model
+// 4. PersistenceService creates the SwiftData model
+@MainActor
+private func storePURL(
+    purl: StorablePURL
+) throws {
+    let model = PURL.makePURL(storablePURL: purl)
+    container.mainContext.insert(model)
+    try container.mainContext.save()
+}
+
 @Model
-final class StorablePURL {
-    var address: String
-    var name: String
-    var url: URL
-    var counter: Int?
-
-    init(address: String, purlResponse: PURLResponse) {
-        self.address = address
-        self.name = purlResponse.name
-        self.url = purlResponse.url
-        self.counter = purlResponse.counter
-    }
+public final class PURL {
+    public private(set) var name: String
+    public private(set) var url: URL
+    public private(set) var hostname: String
+    public private(set) var address: String
 }
 ```
 
 **Mapping Patterns:**
 
-- **DTO → @Model:** Repository maps during persistence operations
-- **@Model → View Models:** SwiftData queries provide models directly to views
-- **DTO → Domain Structs:** Some features use lightweight structs instead of @Model
-- **No direct DTO to View:** Views never see DTOs, only domain models
+- **DTO → response model:** A private initializer in the NetworkService target
+- **Response model → Storable value:** An initializer in the Repository target
+- **Storable value → @Model:** A factory method in the PersistenceService target
+- **@Model → Views:** SwiftData queries provide models directly to views. Values a view derives from a model, such as a permanent URL, are extensions on the model in the feature target
+- **No direct DTO to View:** Views never see DTOs
 
 **Consequences:**
 
@@ -136,7 +152,7 @@ final class StorablePURL {
 
 ### Negative
 
-- **Mapping boilerplate:** Need code to transform between representations
+- **Mapping boilerplate:** Three small mappings per entity
 - **Multiple representations:** Same data exists in different forms
 - **Memory overhead:** Temporary DTO objects during transformation
 
@@ -160,4 +176,4 @@ Alternatives considered:
 
 **Notes:**
 
-The DTO-based approach provides clean separation between API contracts and domain models. While it requires mapping code, the benefits of decoupling and type safety outweigh the boilerplate cost. The OMGAPI package serves as the single source of truth for API data structures.
+The DTO-based approach provides clean separation between API contracts and domain models. While it requires mapping code, the benefits of decoupling and type safety outweigh the boilerplate cost. The OMGAPI package serves as the single source of truth for API data structures, and only the NetworkService targets use its response types.

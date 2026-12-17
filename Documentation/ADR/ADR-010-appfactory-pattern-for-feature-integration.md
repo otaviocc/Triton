@@ -12,15 +12,15 @@ With a modular architecture where each feature is a separate package, I needed a
 2. **Dependency injection:** Features need various dependencies from the main app
 3. **Multiple entry points:** Features may provide main views, scenes, and settings views
 4. **SwiftUI integration:** Need to provide both views and scenes (WindowGroup, etc.)
-5. **Testability:** Integration points should be mockable
+5. **Testability:** Dependencies should be injectable
 
 **Decision:**
 
-I adopted the AppFactory pattern where each feature package exposes a single public factory class with three standardized methods:
+I adopted the AppFactory pattern where each feature package exposes a single public factory class with up to three standardized methods:
 
-1. **`makeAppView()`** - Creates the main feature view for display in the sidebar or main content area
-2. **`makeScene()`** - Returns window scenes (WindowGroup) private to the module
-3. **`makeSettingsView()`** - Creates settings views when applicable (optional)
+1. **`makeAppView()`** - Creates the main feature view for display in the main content area
+2. **`makeScene()`** - Returns the feature's window scenes (WindowGroup), which stay internal to the module
+3. **`makeSettingsView()`** - Creates the feature's settings view
 
 Factories receive dependencies via their initializer and internally manage a feature-specific Environment that handles further dependency resolution.
 
@@ -28,29 +28,33 @@ Factories receive dependencies via their initializer and internally manage a fea
 
 ```swift
 public final class StatusAppFactory {
+
     private let environment: StatusEnvironment
 
     public init(
         sessionService: any SessionServiceProtocol,
         authSessionService: any AuthSessionServiceProtocol,
-        networkClient: NetworkClientProtocol
+        networkClient: NetworkClientProtocol,
+        clipboardService: any ClipboardServiceProtocol
     ) {
         environment = .init(
             sessionService: sessionService,
             authSessionService: authSessionService,
-            networkClient: networkClient
+            networkClient: networkClient,
+            clipboardService: clipboardService
         )
     }
 
     @MainActor
     @ViewBuilder
     public func makeAppView() -> some View {
-        let viewModel = environment.viewModelFactory
-            .makeStatusAppViewModel()
+        let viewModelFactory = environment.viewModelFactory
 
-        StatusApp(viewModel: viewModel)
-            .environment(\.viewModelFactory, environment.viewModelFactory)
-            .modelContainer(environment.modelContainer)
+        StatusApp(
+            viewModel: viewModelFactory.makeStatusAppViewModel(),
+            listViewModel: viewModelFactory.makeStatusListViewModel()
+        )
+        .modelContainer(environment.modelContainer)
     }
 
     @MainActor
@@ -59,8 +63,10 @@ public final class StatusAppFactory {
         let viewModel = environment.viewModelFactory
             .makeStatusSettingsViewModel()
 
-        StatusSettingsView(viewModel: viewModel)
-            .modelContainer(environment.modelContainer)
+        StatusSettingsView(
+            viewModel: viewModel
+        )
+        .modelContainer(environment.modelContainer)
     }
 
     @MainActor
@@ -70,15 +76,39 @@ public final class StatusAppFactory {
 }
 ```
 
+**View Models Are Built in the Factory:**
+
+`makeAppView()` builds every view model the feature's root view needs and passes them to its initializer. The root view (`StatusApp`, internal to the package) holds them in `@State` and hands them down to its child views.
+
+- A list feature gets two view models: the app view model (address, loading state, toolbar state) and one list view model that all rows share.
+- Views do not build view models in `body`, and they do not read a view model factory from the SwiftUI environment. No feature defines a `viewModelFactory` environment key.
+- In the features that store data in SwiftData, the factory injects the container with `.modelContainer(environment.modelContainer)`, so views can use `@Query`.
+- Window scenes are the exception: a scene such as `ComposeStatusScene` receives the feature `Environment` and builds its editor view model from `environment.viewModelFactory` when the window opens.
+
+**Which Features Expose What:**
+
+| Factory | `makeAppView()` | `makeScene()` | `makeSettingsView()` |
+|---|---|---|---|
+| `StatusAppFactory`, `PicsAppFactory` | yes | yes | yes |
+| `PURLsAppFactory`, `NowAppFactory`, `WebpageAppFactory`, `WeblogAppFactory`, `PastebinAppFactory`, `WordwrapAppFactory` | yes | yes | no |
+| `AccountAppFactory`, `AuthAppFactory` | yes | no | no |
+| `SidebarAppFactory` | `makeAppView(selection:)` | no | no |
+| `AccountUpdateAppFactory` | no | no | no |
+
+`SidebarAppFactory.makeAppView(selection:)` takes a binding to the selected feature. `AccountUpdateAppFactory` has no UI: its only entry point is `makeAccountUpdateService()`, which returns the service that keeps account data up to date.
+
 **Integration with TritonEnvironment:**
 
 ```swift
 struct TritonEnvironment: TritonEnvironmentProtocol {
+
+    var statusAppFactory: StatusAppFactory {
+        container.resolve()
+    }
+
     private let container = DependencyContainer()
 
-    var statusAppFactory: StatusAppFactory { container.resolve() }
-
-    init() {
+    init(...) {
         container.register(
             type: StatusAppFactory.self,
             allocation: .static
@@ -86,20 +116,27 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             StatusAppFactory(
                 sessionService: container.resolve(),
                 authSessionService: container.resolve(),
-                networkClient: container.resolve()
+                networkClient: container.resolve(),
+                clipboardService: container.resolve()
             )
         }
     }
 }
 ```
 
+**Integration with the App Target:**
+
+- `TritonApp` adds each feature's `makeScene()` to its scene list, next to the main `TritonScene`.
+- `DetailView` switches over the selected `RouteFeature` and returns the matching factory's `makeAppView()`.
+- `SettingsView` shows the features' `makeSettingsView()` results.
+
 **Why Factories Over Direct Instantiation:**
 
-1. **Encapsulation:** Keeps view models, repositories, and internal dependencies private
-2. **Single public interface:** Only the factory is public, everything else is internal
+1. **Encapsulation:** Keeps views, view models, repositories, and internal dependencies internal to the package
+2. **Single public interface:** Only the factory is public, everything else in the feature target is internal (Status also has an unused public enum, `StatusWindow`)
 3. **Dependency coordination:** Factory manages complex dependency graphs internally
 4. **Consistent integration:** All features integrate the same way
-5. **Testability:** Can mock factories for testing main app integration
+5. **Swappable environment:** The app target depends on `TritonEnvironmentProtocol`, and each environment with layer targets has an initializer that takes its layer factories as protocols
 6. **Lazy initialization:** Features only initialize when actually used
 
 **Consequences:**
@@ -110,7 +147,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 - **Consistent pattern:** All features integrate identically
 - **Dependency management:** Complex graphs handled internally by each feature
 - **Flexibility:** Features can evolve internals without affecting main app
-- **Testability:** Integration points are mockable
+- **Few integration points:** The app target only calls the factory methods
 - **SwiftUI native:** Returns proper SwiftUI types (some View, some Scene)
 
 ### Negative
@@ -126,7 +163,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 
 **Method Contracts:**
 
-- **`makeAppView()`** - REQUIRED: Must return main feature view, marked @MainActor
+- **`makeAppView()`** - Required for every feature that has a screen. Returns the main feature view with its view models already built, marked @MainActor
 - **`makeScene()`** - OPTIONAL: Returns scenes for auxiliary windows, marked @MainActor
 - **`makeSettingsView()`** - OPTIONAL: Returns settings view when feature has preferences, marked @MainActor
 

@@ -27,24 +27,37 @@ I chose to build and use MicroContainer (exposed as `DependencyContainer`) as th
 
 **Key Implementation Patterns:**
 
-1. **TritonEnvironment:** Main app environment manages root `DependencyContainer`
-2. **Registration:** Dependencies registered with type, allocation strategy, and factory closure
-3. **Resolution:** Simple `container.resolve()` with type inference
-4. **Static allocation:** Singleton instances using `.static` allocation
-5. **Dependency chains:** Container passed to factory closures for resolving dependencies
+1. **TritonEnvironment:** Main app environment manages the root `DependencyContainer`
+2. **Feature environments:** Each feature's `Environment` owns its own private `DependencyContainer`
+3. **Registration:** Dependencies registered with type, allocation strategy, and factory closure
+4. **Resolution:** Simple `container.resolve()` with type inference
+5. **Allocation:** `.static` keeps one instance for the container's lifetime, `.dynamic` runs the factory closure on every resolve
+6. **Dependency chains:** Container passed to factory closures for resolving dependencies
 
 **Example Usage:**
 
 ```swift
 // Main environment setup
 struct TritonEnvironment: TritonEnvironmentProtocol {
-    private let container = DependencyContainer()
 
     // Computed properties resolve from container
-    var authSessionService: any AuthSessionServiceProtocol { container.resolve() }
-    var statusAppFactory: StatusAppFactory { container.resolve() }
+    var authSessionService: any AuthSessionServiceProtocol {
+        container.resolve()
+    }
 
-    init() {
+    var statusAppFactory: StatusAppFactory {
+        container.resolve()
+    }
+
+    private let container = DependencyContainer()
+
+    init(
+        authSessionServiceFactory: any AuthSessionServiceFactoryProtocol,
+        sessionServiceFactory: any SessionServiceFactoryProtocol,
+        networkClient: any OMGAPIFactoryProtocol,
+        shortcutsServiceFactory: any ShortcutsServiceFactoryProtocol,
+        clipboardServiceFactory: any ClipboardServiceFactoryProtocol
+    ) {
         // Register core service with singleton allocation
         container.register(
             type: (any AuthSessionServiceProtocol).self,
@@ -59,10 +72,13 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             allocation: .static
         ) { container in
             let authSessionService = container.resolve() as any AuthSessionServiceProtocol
-            return networkClient.makeOMGAPIClient(
-                authTokenProvider: {
-                    await authSessionService.accessToken
-                }
+            let client = networkClient.makeOMGAPIClient {
+                await authSessionService.accessToken
+            }
+
+            return ActivityTrackingNetworkClient(
+                client: client,
+                monitor: container.resolve()
             )
         }
 
@@ -74,9 +90,31 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             StatusAppFactory(
                 sessionService: container.resolve(),
                 authSessionService: container.resolve(),
-                networkClient: container.resolve()
+                networkClient: container.resolve(),
+                clipboardService: container.resolve()
             )
         }
+    }
+}
+```
+
+`TritonEnvironment` also has a parameterless `init()` that passes the real factories to the initializer above.
+
+**Inside a Feature:**
+
+A feature environment registers what the app injected, then its own layers and its `ViewModelFactory`. The `ViewModelFactory` receives the container and resolves each view model's dependencies from it:
+
+```swift
+final class ViewModelFactory: Sendable {
+
+    private let container: DependencyContainer
+
+    @MainActor
+    func makePURLsListViewModel() -> PURLsListViewModel {
+        .init(
+            repository: container.resolve(),
+            clipboardService: container.resolve()
+        )
     }
 }
 ```
@@ -90,8 +128,8 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 - **Lightweight:** Minimal overhead and complexity
 - **Full control:** Can evolve alongside the application's needs
 - **Factory-friendly:** Natural fit for factory-based architecture
-- **Allocation control:** Explicit `.static` for singletons
-- **Testability:** Easy to register mock implementations for testing
+- **Allocation control:** Explicit `.static` or `.dynamic` on every registration
+- **Testability:** Environments take their service factories as protocols, so other implementations can be registered
 
 ### Negative
 
@@ -109,16 +147,17 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 **Integration with Architecture:**
 
 - **TritonEnvironment:** Root environment in main app with `DependencyContainer`
+- **Feature environments:** One private container per feature, holding its layers and `ViewModelFactory`
 - **Registration pattern:** Init methods register all dependencies with allocation strategy
 - **Resolution pattern:** Computed properties use `container.resolve()` for lazy access
 - **Factory dependencies:** Factories receive resolved dependencies via initializers
-- **Testing:** Test environments can register mock implementations
+- **Views:** Views never touch a container. The AppFactory and scenes get view models from the `ViewModelFactory` and pass them in
 
 **Related Decisions:**
 
 - [ADR-001: Modular Architecture with Swift Package Manager](ADR-001-modular-architecture-with-spm.md) - Container wires together modular packages
 - [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Each feature's AppFactory resolved from container
-- [ADR-010: AppFactory Pattern for Feature Integration](../Patterns/ADR-010-appfactory-pattern.md) - Factories use container for dependency resolution
+- [ADR-010: AppFactory Pattern for Feature Integration](ADR-010-appfactory-pattern-for-feature-integration.md) - Factories use container for dependency resolution
 
 **Notes:**
 

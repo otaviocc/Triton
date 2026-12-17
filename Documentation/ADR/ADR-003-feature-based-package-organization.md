@@ -15,7 +15,7 @@ With a modular architecture established via Swift Package Manager, I needed to d
 
 **Decision:**
 
-I adopted a feature-based package organization where each domain feature (Auth, Status, Account, PURLs, Pastebin, etc.) is a separate package with multiple internal targets representing architectural layers.
+I adopted a feature-based package organization where each domain feature (Auth, Status, Account, PURLs, Pastebin, etc.) is a separate package with multiple internal targets representing architectural layers. Account is the exception: it has a single target and gets its data from the AccountUpdate package.
 
 **Package Structure Pattern:**
 
@@ -25,45 +25,47 @@ FeatureName/
 ├── Sources/
 │   ├── FeatureName/                    # Main UI and app integration
 │   │   ├── Views/                      # All SwiftUI views
-│   │   │   ├── App/                    # Main feature view and view model
-│   │   │   └── [Feature Areas]/        # Other views grouped by functionality
-│   │   ├── Scenes/                     # Private window scenes (WindowGroup)
-│   │   ├── Factories/                  # AppFactory with public integration methods
-│   │   └── Environment/                # Feature environment and DI setup
-│   ├── FeatureNameService/             # Business logic layer (optional)
+│   │   │   ├── App/                    # Root feature view and its view model
+│   │   │   └── [Feature Areas]/        # One folder per screen: view, view model, model extensions
+│   │   ├── Scenes/                     # Window scenes (WindowGroup), internal to the module
+│   │   ├── Factories/                  # AppFactory (public) and ViewModelFactory (internal)
+│   │   ├── Environment/                # Feature environment and DI setup
+│   │   └── Fixtures/                   # Mother Objects for previews and tests (DEBUG only)
 │   ├── FeatureNameRepository/          # Data coordination
 │   ├── FeatureNameNetworkService/      # API communication
-│   └── FeatureNamePersistenceService/  # Swift Data storage
-└── Tests/                              # Unit tests for each layer
+│   ├── FeatureNamePersistenceService/  # Swift Data storage and @Model types
+│   └── FeatureNameService/             # Extra service layer, only where needed (PicsAltTextService)
+└── Tests/                              # One folder per test target
 ```
 
 **Public API Surface:**
 
 Each feature package exposes a minimal public API through its `AppFactory`:
 
-1. `makeAppView()` - Creates the main feature view for display in the sidebar
-2. `makeScene()` - Returns window scenes (private to the module) as `some Scene`
-3. `makeSettingsView()` - Creates settings views (when applicable)
+1. `makeAppView()` - Creates the main feature view, with its view models already built
+2. `makeScene()` - Returns the feature's window scenes as `some Scene` (when it has any)
+3. `makeSettingsView()` - Creates settings views (Status and Pics)
 
-Everything else (scenes, view models, repositories, services) remains internal to the package.
+Everything else in the feature target (views, including the root `…App` view, scenes, view models, the environment) is internal to the package. The one exception is `StatusWindow` in Status, a public enum that nothing else references. The layer targets expose their protocol, a factory protocol with its implementation, and the model types the layer above needs.
 
 **Feature Environment:**
 
 Each feature has its own `Environment` struct that:
-- Manages a `MicroContainer` for dependency resolution
-- Registers all layer factories (NetworkService, PersistenceService, Repository)
-- Exposes `viewModelFactory` and `modelContainer` properties
-- Is passed to scenes which use it to build views
+- Owns a private `DependencyContainer` (from MicroContainer) for dependency resolution
+- Registers the injected services, the `ViewModelFactory`, and the NetworkService, PersistenceService and Repository built by their layer factories
+- Exposes `viewModelFactory`, and `modelContainer` in the eight features that store data in SwiftData
+- Is passed to scenes, which use it to build their views and view models
+- Has a second initializer that takes the layer factories as protocols, in features that have layer targets (not Account or Sidebar)
 
 **Feature Categories:**
 
 - **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics
-- **Infrastructure Packages:** OMGAPI, DesignSystem, SessionService, AuthSession, Route, Sidebar
-- **Utility Packages:** FoundationExtensions, Utilities
+- **Infrastructure Packages:** OMGAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar
+- **Utility Packages:** FoundationExtensions, Utilities (the `Archiver` and `ClipboardService` targets)
 
 **Integration with Main App:**
 
-The main application (`TritonApp`) uses `TritonEnvironment` to resolve all feature factories via MicroContainer. Scenes are now private within feature modules and receive the feature `Environment` to build views.
+The main application (`TritonApp`) uses `TritonEnvironment` to resolve all feature factories via MicroContainer. `TritonApp` adds every feature's `makeScene()` to its scene list, and `DetailView` shows the selected feature's `makeAppView()`. Scenes are internal to feature modules and receive the feature `Environment` to build views.
 
 **Consequences:**
 
@@ -91,7 +93,7 @@ The main application (`TritonApp`) uses `TritonEnvironment` to resolve all featu
 
 - [ADR-001: Modular Architecture with Swift Package Manager](ADR-001-modular-architecture-with-spm.md) - Enables package-based organization
 - [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md) - Layers within packages
-- [ADR-010: AppFactory Pattern for Feature Integration](../Patterns/ADR-010-appfactory-pattern.md) - How features expose themselves
+- [ADR-010: AppFactory Pattern for Feature Integration](ADR-010-appfactory-pattern-for-feature-integration.md) - How features expose themselves
 
 **Notes:**
 

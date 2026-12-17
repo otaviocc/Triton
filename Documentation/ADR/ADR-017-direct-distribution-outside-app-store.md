@@ -9,7 +9,7 @@
 When deciding how to distribute the macOS application, I evaluated two primary distribution channels:
 
 1. **Mac App Store:** Apple's official marketplace with built-in distribution and discovery
-2. **Direct distribution:** Downloadable DMG/PKG outside the App Store (sideloading)
+2. **Direct distribution:** Downloadable archive outside the App Store (sideloading)
 
 Key considerations influencing this decision:
 
@@ -23,15 +23,17 @@ The application requires an omg.lol account for authentication and core function
 
 **Decision:**
 
-I chose to distribute the application directly outside the Mac App Store through downloadable DMG or PKG installers. Users download and install the application manually (sideloading), bypassing the App Store entirely.
+I chose to distribute the application directly outside the Mac App Store. Each release is a `.zip` archive of `OMG.app` attached to a GitHub release, and a Homebrew cask (`brew install --cask triton` from the `otaviocc/apps` tap) installs the same build.
 
 **Distribution Approach:**
 
-1. **Direct downloads:** Hosted files available from GitHub releases
-2. **Code signing:** Application binary signed with Apple Developer ID certificate
-3. **Notarization:** Binary submitted to Apple's notarization service for malware scanning
-4. **Gatekeeper compliance:** Notarized app passes macOS Gatekeeper checks on first launch
-5. **Manual updates:** Users download and install updates manually
+1. **Direct downloads:** A `.zip` on the GitHub Releases page, which users extract and drag to Applications
+2. **Homebrew:** `brew tap otaviocc/apps` and `brew install --cask triton`
+3. **Code signing:** Application binary signed with Apple Developer ID certificate
+4. **Notarization:** Binary submitted to Apple's notarization service for malware scanning
+5. **Gatekeeper compliance:** Notarized app passes macOS Gatekeeper checks on first launch
+6. **Manual updates:** Users download a new release, or run `brew upgrade --cask triton`
+7. **Release notes:** Pushing a version tag runs the `draft-release` workflow, which drafts the GitHub release with notes built from the merged pull requests and the install instructions
 
 **Security Measures (Still Applied):**
 
@@ -61,7 +63,7 @@ The only difference from App Store distribution is the absence of manual human r
 ### Negative
 
 - **No App Store discovery:** Users cannot find the app through Mac App Store search
-- **Manual update flow:** Users must manually check for and install updates (unless in-app updater implemented)
+- **Manual update flow:** Users must check for and install updates themselves, or upgrade through Homebrew. There is no in-app updater
 - **Trust barrier:** Some users hesitate to install applications outside the App Store
 - **Distribution responsibility:** Must host files on reliable infrastructure (GitHub releases)
 - **No App Store features:** Cannot leverage TestFlight, automatic updates, or App Store metadata/screenshots for marketing

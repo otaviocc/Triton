@@ -26,7 +26,7 @@ I adopted a protocol-first approach for repositories and services, where:
 1. **Public protocols define contracts** - Each repository and service has a public protocol
 2. **Concrete implementations are internal/actor-based** - Implementations use `actor` for thread safety
 3. **Only protocols are documented** - DocC documentation focuses on public protocol contracts
-4. **Protocols are Sendable** - Enable safe usage across actor boundaries
+4. **Repository, network and persistence protocols are Sendable** - Enable safe usage across actor boundaries
 5. **Implementations remain undocumented** - Internal details don't need public documentation
 
 **Implementation Pattern:**
@@ -76,6 +76,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 - Repositories: `FeatureNameRepositoryProtocol` (e.g., `PURLsRepositoryProtocol`)
 - Network Services: `FeatureNameNetworkServiceProtocol` (e.g., `PURLsNetworkServiceProtocol`)
 - Persistence Services: `FeatureNamePersistenceServiceProtocol`
+- Layer factories: `FeatureNameRepositoryFactoryProtocol`, `FeatureNameNetworkServiceFactoryProtocol`, `FeatureNamePersistenceServiceFactoryProtocol`
 - Implementations drop the `Protocol` suffix (e.g., `PURLsRepository`)
 
 **Sendable Conformance:**
@@ -137,9 +138,9 @@ public protocol PURLsRepositoryProtocol: Sendable {
 **Integration with Architecture:**
 
 - **Repository layer:** Repositories depend on service protocols, not implementations
-- **Dependency injection:** Factories register protocol types in DependencyContainer
+- **Dependency injection:** Feature environments register protocol types in their DependencyContainer
 - **View models:** Depend on repository protocols
-- **Testing:** Mock objects conform to protocols
+- **Previews and tests:** Mother Objects return fakes that conform to the protocols (see ADR-016)
 
 ```swift
 // Repository depends on service protocols
@@ -149,17 +150,24 @@ actor PURLsRepository: PURLsRepositoryProtocol {
     // ...
 }
 
-// Registered by protocol type
+// Registered by protocol type, built by the layer's factory
 container.register(
     type: (any PURLsRepositoryProtocol).self,
-    allocation: .static
+    allocation: .dynamic
 ) { container in
-    PURLsRepository(
-        networkService: container.resolve(),
-        persistenceService: container.resolve()
-    )
+    repositoryFactory
+        .makePURLsRepository(
+            networkService: container.resolve(),
+            persistenceService: container.resolve(),
+            authSessionService: container.resolve(),
+            sessionService: container.resolve()
+        )
 }
 ```
+
+**Layer Factories:**
+
+The implementations are internal, so each layer target also exposes a public factory behind a protocol, such as `PURLsRepositoryFactoryProtocol` with `makePURLsRepository(...)`. The feature environment calls these factories to build the layers, and it is the only production code that does. Preview fixtures call the persistence factory for an in-memory container.
 
 **Related Decisions:**
 

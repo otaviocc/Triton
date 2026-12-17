@@ -37,15 +37,19 @@ public protocol PURLsRepositoryProtocol: Sendable {
 }
 
 actor PURLsRepository: PURLsRepositoryProtocol {
-    // Actor-isolated mutable state
-    private let networkService: any PURLsNetworkServiceProtocol
-    private let persistenceService: any PURLsPersistenceServiceProtocol
-    private var streamTask: Task<Void, Never>?
 
-    // Nonisolated for synchronous access to immutable/Sendable values
+    // Nonisolated for synchronous access to a Sendable value
     nonisolated var purlsContainer: ModelContainer {
         persistenceService.container
     }
+
+    private let networkService: any PURLsNetworkServiceProtocol
+    private let persistenceService: any PURLsPersistenceServiceProtocol
+    private let authSessionService: any AuthSessionServiceProtocol
+    private let sessionService: any SessionServiceProtocol
+
+    // Actor-isolated mutable state
+    private var streamTask: Task<Void, Never>?
 
     init(
         networkService: any PURLsNetworkServiceProtocol,
@@ -55,22 +59,38 @@ actor PURLsRepository: PURLsRepositoryProtocol {
     ) {
         self.networkService = networkService
         self.persistenceService = persistenceService
+        self.authSessionService = authSessionService
+        self.sessionService = sessionService
 
         Task {
             await startPURLsSync()
         }
     }
 
+    deinit {
+        streamTask?.cancel()
+    }
+
     func fetchPURLs() async throws {
         // Actor-isolated method, automatically serialized
-        try await networkService.fetchPURLs(for: current)
+        guard
+            await authSessionService.isLoggedIn,
+            case let .address(current) = await sessionService.address
+        else {
+            return
+        }
+
+        try await networkService.fetchPURLs(
+            for: current
+        )
     }
 
     private func startPURLsSync() {
         // Manages mutable streamTask safely within actor
-        streamTask = Task { [weak self] in
-            guard let self else { return }
+        streamTask = Task { [weak self, networkService] in
             for await purls in networkService.purlsStream() {
+                guard !Task.isCancelled, let self else { break }
+
                 // Process stream...
             }
         }
@@ -83,12 +103,13 @@ actor PURLsRepository: PURLsRepositoryProtocol {
 ### Use `actor` for:
 - **Repositories** - Coordinate async operations, manage streaming tasks, cache data
 - **NetworkServices** - Handle network requests and response processing
-- **PersistenceServices** - Manage Swift Data operations and storage
+- **PersistenceServices** - In the SwiftData features they own the `ModelContainer` and observe logout. Their SwiftData operations are `@MainActor` methods, because they write through the container's main context
 - **Background coordination** - Any service that doesn't need main thread
 - **Mutable state** - Types that need to protect mutable internal state
 
 ### Use `@MainActor` for:
 - **ViewModels** - Need to update UI on main thread
+- **SwiftData writes** - PersistenceService methods that touch `container.mainContext`
 - **View code** - SwiftUI views and their direct dependencies
 - **UI coordination** - Types that only work with UI state
 
@@ -101,12 +122,17 @@ actor PURLsRepository: PURLsRepositoryProtocol {
 
 Use `nonisolated` for properties that:
 - Return Sendable values (ModelContainer, etc.)
-- Are computed from actor-isolated state but safe to access directly
+- Read only immutable `let` state of the actor
 - Need synchronous access from outside the actor
 
 ```swift
 nonisolated var purlsContainer: ModelContainer {
     persistenceService.container
+}
+
+// In the network service: the stream itself is immutable
+nonisolated func purlsStream() -> AsyncStream<[PURLResponse]> {
+    purlsAsyncStream
 }
 ```
 
