@@ -157,6 +157,7 @@ actor WeblogRepository: WeblogRepositoryProtocol {
         let storableEntries = entries.map(StorableEntry.init)
 
         try await persistenceService.storeEntries(
+            address: current,
             entries: storableEntries
         )
     }

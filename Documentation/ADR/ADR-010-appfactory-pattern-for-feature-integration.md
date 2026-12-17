@@ -133,7 +133,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 **Why Factories Over Direct Instantiation:**
 
 1. **Encapsulation:** Keeps views, view models, repositories, and internal dependencies internal to the package
-2. **Single public interface:** Only the factory is public, everything else in the feature target is internal (Status also has an unused public enum, `StatusWindow`)
+2. **Single public interface:** Only the factory is public, everything else in the feature target is internal
 3. **Dependency coordination:** Factory manages complex dependency graphs internally
 4. **Consistent integration:** All features integrate the same way
 5. **Swappable environment:** The app target depends on `TritonEnvironmentProtocol`, and each environment with layer targets has an initializer that takes its layer factories as protocols

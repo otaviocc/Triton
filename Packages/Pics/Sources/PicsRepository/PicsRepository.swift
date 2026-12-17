@@ -177,6 +177,7 @@ actor PicsRepository: PicsRepositoryProtocol {
         let storableEntries = pictures.map(StorablePicture.init)
 
         try await persistenceService.storePictures(
+            address: current,
             pictures: storableEntries
         )
     }

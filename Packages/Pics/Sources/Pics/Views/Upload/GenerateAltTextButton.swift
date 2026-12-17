@@ -29,23 +29,23 @@ struct GenerateAltTextButton: View {
     @AppStorage(PicsSettingsKey.showAltTextButton) private var showAltTextButton = true
 
     private let isGenerating: Bool
-    private let action: () -> Void
+    private let viewModel: UploadViewModel
 
     // MARK: - Lifecycle
 
     init(
         isGenerating: Bool,
-        action: @escaping () -> Void
+        viewModel: UploadViewModel
     ) {
         self.isGenerating = isGenerating
-        self.action = action
+        self.viewModel = viewModel
     }
 
     // MARK: - Public
 
     var body: some View {
         if showAltTextButton {
-            Button(action: action) {
+            Button(action: viewModel.generateAltText) {
                 Label("Generate Alt Text", systemImage: "sparkles")
                     .opacity(isGenerating ? 0 : 1)
                     .overlay {
@@ -70,16 +70,25 @@ struct GenerateAltTextButton: View {
 #if DEBUG
 
     #Preview("Idle") {
-        GenerateAltTextButton(isGenerating: false) {}
+        GenerateAltTextButton(
+            isGenerating: false,
+            viewModel: UploadViewModelMother.makeUploadViewModel()
+        )
     }
 
     #Preview("Generating") {
-        GenerateAltTextButton(isGenerating: true) {}
+        GenerateAltTextButton(
+            isGenerating: true,
+            viewModel: UploadViewModelMother.makeUploadViewModel()
+        )
     }
 
     #Preview("Disabled") {
-        GenerateAltTextButton(isGenerating: false) {}
-            .disabled(true)
+        GenerateAltTextButton(
+            isGenerating: false,
+            viewModel: UploadViewModelMother.makeUploadViewModel()
+        )
+        .disabled(true)
     }
 
 #endif

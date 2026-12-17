@@ -62,7 +62,7 @@ actor PURLsRepository: PURLsRepositoryProtocol {
                             purlResponse: purlResponse
                         )
                     }
-                    try await persistenceService.storePURLs(purls: storablePurls)
+                    try await persistenceService.storePURLs(address: current, purls: storablePurls)
                 } catch {
                     print("Failed to persist PURLs: \(error)")
                 }
@@ -129,7 +129,7 @@ struct PURLsListView: View {
 }
 ```
 
-Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. An empty collection deletes every cached item.
+Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. The repository passes the address it fetched for, so an empty collection clears that address's cached items and leaves other addresses alone.
 
 **Caching Strategy:**
 

@@ -220,7 +220,7 @@ actor PastebinRepository: PastebinRepositoryProtocol {
                             pasteResponse: pasteResponse
                         )
                     }
-                    try await persistenceService.storePastes(pastes: storablePastes)
+                    try await persistenceService.storePastes(address: current, pastes: storablePastes)
                 } catch {
                     print("Failed to persist pastes: \(error)")
                 }

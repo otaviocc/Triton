@@ -54,10 +54,13 @@ public protocol PURLsPersistenceServiceProtocol: AnyObject, Sendable {
     /// PURLs available on the remote server, removing any PURLs that may have been
     /// deleted remotely since the last sync.
     ///
-    /// - Parameter purls: An array of `StorablePURL` objects to store locally.
+    /// - Parameters:
+    ///   - address: The address the PURLs were fetched for. Only this address's cached PURLs are pruned.
+    ///   - purls: An array of `StorablePURL` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors during storage operations.
     @MainActor
     func storePURLs(
+        address: String,
         purls: [StorablePURL]
     ) throws
 
@@ -108,10 +111,11 @@ actor PURLsPersistenceService: PURLsPersistenceServiceProtocol {
 
     @MainActor
     func storePURLs(
+        address: String,
         purls: [StorablePURL]
     ) throws {
         try storePURLs(purls)
-        try removeDeletedPURLs(purls)
+        try removeDeletedPURLs(address: address, purls)
     }
 
     @MainActor
@@ -166,18 +170,20 @@ actor PURLsPersistenceService: PURLsPersistenceServiceProtocol {
 
     @MainActor
     private func removeDeletedPURLs(
+        address: String,
         _ purls: [StorablePURL]
     ) throws {
         let predicate: Predicate<PURL>
 
         if purls.isEmpty {
-            predicate = #Predicate<PURL> { _ in true }
+            predicate = #Predicate<PURL> { purl in
+                purl.address == address
+            }
         } else {
-            let addresses = purls.map(\.address)
             let names = purls.map(\.name)
 
             predicate = #Predicate<PURL> { purl in
-                addresses.contains(purl.address) && !names.contains(purl.name)
+                purl.address == address && !names.contains(purl.name)
             }
         }
 

@@ -50,10 +50,13 @@ public protocol WeblogPersistenceServiceProtocol: AnyObject, Sendable {
     /// entries available remotely, removing any entries that may have been deleted
     /// on the server.
     ///
-    /// - Parameter entries: An array of `StorableEntry` objects to store locally.
+    /// - Parameters:
+    ///   - address: The address the entries were fetched for. Only this address's cached entries are pruned.
+    ///   - entries: An array of `StorableEntry` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors.
     @MainActor
     func storeEntries(
+        address: String,
         entries: [StorableEntry]
     ) throws
 
@@ -102,10 +105,11 @@ actor WeblogPersistenceService: WeblogPersistenceServiceProtocol {
 
     @MainActor
     func storeEntries(
+        address: String,
         entries: [StorableEntry]
     ) throws {
         try storeEntries(entries)
-        try removeDeletedEntries(entries)
+        try removeDeletedEntries(address: address, entries)
     }
 
     @MainActor
@@ -183,18 +187,20 @@ actor WeblogPersistenceService: WeblogPersistenceServiceProtocol {
 
     @MainActor
     private func removeDeletedEntries(
+        address: String,
         _ entries: [StorableEntry]
     ) throws {
         let predicate: Predicate<WeblogEntry>
 
         if entries.isEmpty {
-            predicate = #Predicate<WeblogEntry> { _ in true }
+            predicate = #Predicate<WeblogEntry> { entry in
+                entry.address == address
+            }
         } else {
-            let addresses = entries.map(\.address)
             let entryIDs = entries.map(\.id)
 
             predicate = #Predicate<WeblogEntry> { entry in
-                addresses.contains(entry.address) && !entryIDs.contains(entry.id)
+                entry.address == address && !entryIDs.contains(entry.id)
             }
         }
 

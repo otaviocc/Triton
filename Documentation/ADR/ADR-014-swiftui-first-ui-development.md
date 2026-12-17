@@ -145,7 +145,7 @@ private struct PURLsList: View {
 - **View structs, not `make…` methods:** A private `make…()` method that returns a section is inlined into the parent's `body` and re-runs with it. A struct re-runs only when its own inputs change. No feature view or app-target view uses `make…` view methods. The seven edit and compose scenes still have one `make…View(...)` helper each, which builds the window's view and its view model.
 - **Private structs in the same file:** A section struct is `private` next to its parent. It moves to its own file only when a second view needs it.
 - **Narrow inputs:** Pass the values a struct renders (`name: String`), not a whole model, when it only needs a few fields.
-- **Actions through the view model:** A struct takes the view model and calls its method. It does not take a closure, because a closure cannot be compared and forces a re-run. `GenerateAltTextButton` in Pics is the one section view that still takes an action closure.
+- **Actions through the view model:** A struct takes the view model and calls its method. It does not take a closure, because a closure cannot be compared and forces a re-run.
 - **One list view model per feature:** A row takes its SwiftData model and the feature's shared list view model. There is no view model per row.
 - **Derived values on the model:** Values a row shows or shares, such as `PURL.permanentURL`, live in an extension on the model in the feature target.
 - **No filtering or sorting in `body`:** A filtered list is cached in `@State` and recomputed with `onChange` when an input changes, as `StatusListView` does for muted statuses. A cheap `map` over an already prepared array, such as the tag titles passed to `ComposerTagsRow`, stays inline.
