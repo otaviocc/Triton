@@ -20,9 +20,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
 import MicroContainer
-import SwiftUI
-import WordwrapPersistenceService
 
 final class ViewModelFactory: Sendable {
 
@@ -52,16 +51,6 @@ final class ViewModelFactory: Sendable {
     @MainActor
     func makeEntriesListViewModel() -> EntriesListViewModel {
         .init(
-            repository: container.resolve()
-        )
-    }
-
-    @MainActor
-    func makeEntryViewModel(
-        entry: WordwrapEntry
-    ) -> EntryViewModel {
-        .init(
-            entry: entry,
             repository: container.resolve(),
             clipboardService: container.resolve()
         )
@@ -96,18 +85,4 @@ final class ViewModelFactory: Sendable {
             sessionService: container.resolve()
         )
     }
-}
-
-// MARK: - Environment
-
-extension EnvironmentValues {
-
-    @Entry var viewModelFactory: ViewModelFactory = .placeholder
-}
-
-extension ViewModelFactory {
-
-    static let placeholder = ViewModelFactory(
-        container: .init()
-    )
 }

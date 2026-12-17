@@ -20,7 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import ClipboardService
 import Foundation
+import FoundationExtensions
+import WordwrapPersistenceService
 import WordwrapRepository
 
 @MainActor
@@ -29,13 +32,16 @@ final class EntriesListViewModel {
     // MARK: - Properties
 
     private let repository: any WordwrapRepositoryProtocol
+    private let clipboardService: ClipboardServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
-        repository: any WordwrapRepositoryProtocol
+        repository: any WordwrapRepositoryProtocol,
+        clipboardService: ClipboardServiceProtocol
     ) {
         self.repository = repository
+        self.clipboardService = clipboardService
     }
 
     // MARK: - Public
@@ -52,6 +58,46 @@ final class EntriesListViewModel {
 
         return dates.indices.map { index in
             index == 0 || !calendar.isDate(dates[index], inSameDayAs: dates[index - 1])
+        }
+    }
+
+    func copyEntryURLToClipboard(
+        of entry: WordwrapEntry
+    ) {
+        guard let permanentURL = entry.permanentURL else { return }
+
+        clipboardService.copy(permanentURL.absoluteString)
+    }
+
+    func copyMarkdownLinkToClipboard(
+        of entry: WordwrapEntry
+    ) {
+        guard let permanentURL = entry.permanentURL else { return }
+
+        let markdownLink = permanentURL.markdownFormatted(
+            title: entry.entry
+        )
+
+        clipboardService.copy(markdownLink)
+    }
+
+    func copyTextToClipboard(
+        of entry: WordwrapEntry
+    ) {
+        clipboardService.copy(entry.text)
+    }
+
+    func delete(
+        _ entry: WordwrapEntry
+    ) {
+        let address = entry.address
+        let identifier = entry.entry
+
+        Task { [repository] in
+            try? await repository.deleteEntry(
+                address: address,
+                entry: identifier
+            )
         }
     }
 }

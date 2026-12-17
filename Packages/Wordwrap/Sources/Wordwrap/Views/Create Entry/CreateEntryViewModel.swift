@@ -31,14 +31,21 @@ final class CreateEntryViewModel {
 
     // MARK: - Properties
 
-    var text = ""
+    var text = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     var selectedAddress = ""
     var isPublished = true
     var allowsReplies = false
     var crossPostsToMastodon = false
     var shouldDismiss = false
     private(set) var addresses: [String] = []
-    private(set) var isSubmitting = false
+    private(set) var isSubmitDisabled = true
+
+    private(set) var isSubmitting = false {
+        didSet { updateSubmitDisabled() }
+    }
 
     private let repository: any WordwrapRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -46,10 +53,6 @@ final class CreateEntryViewModel {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
-
-    var isSubmitDisabled: Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSubmitting
-    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -69,6 +72,7 @@ final class CreateEntryViewModel {
         }
 
         setUpObservers()
+        updateSubmitDisabled()
     }
 
     deinit {
@@ -99,6 +103,10 @@ final class CreateEntryViewModel {
     }
 
     // MARK: - Private
+
+    private func updateSubmitDisabled() {
+        isSubmitDisabled = isSubmitting || text.allSatisfy(\.isWhitespace)
+    }
 
     private func setUpObservers() {
         observationTask = Task { [weak self, sessionService] in

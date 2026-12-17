@@ -49,17 +49,6 @@ struct EntryComposerView: View {
     // MARK: - Public
 
     var body: some View {
-        makeEditorView()
-            .composerOptionsBar {
-                makeOptionsView()
-            } accessory: {
-                WordCountView(text: text)
-            }
-    }
-
-    // MARK: - Private
-
-    private func makeEditorView() -> some View {
         ComposerTextEditor(
             "Entry text",
             text: $text,
@@ -67,10 +56,31 @@ struct EntryComposerView: View {
         )
         .font(.body.monospaced())
         .frame(minHeight: 160)
+        .composerOptionsBar {
+            EntryComposerOptions(
+                crossPostsToMastodon: $crossPostsToMastodon,
+                allowsReplies: $allowsReplies,
+                isPublished: $isPublished
+            )
+        } accessory: {
+            WordCountView(text: text)
+        }
     }
+}
 
-    @ViewBuilder
-    private func makeOptionsView() -> some View {
+// MARK: - EntryComposerOptions
+
+private struct EntryComposerOptions: View {
+
+    // MARK: - Properties
+
+    @Binding var crossPostsToMastodon: Bool
+    @Binding var allowsReplies: Bool
+    @Binding var isPublished: Bool
+
+    // MARK: - Public
+
+    var body: some View {
         Toggle(isOn: $crossPostsToMastodon) {
             Label("Mastodon", systemImage: "arrow.triangle.branch")
         }
@@ -91,7 +101,7 @@ struct EntryComposerView: View {
     }
 }
 
-// MARK: - Private
+// MARK: - WordCountView
 
 private struct WordCountView: View {
 

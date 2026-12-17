@@ -41,23 +41,6 @@ struct EditEntryView: View {
     // MARK: - Public
 
     var body: some View {
-        makeComposerView()
-            .toolbar(id: "wordwrap.edit") {
-                makeToolbarContent()
-            }
-            .navigationTitle(
-                Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
-            )
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-    }
-
-    // MARK: - Private
-
-    private func makeComposerView() -> some View {
         EntryComposerView(
             text: $viewModel.text,
             crossPostsToMastodon: $viewModel.crossPostsToMastodon,
@@ -65,29 +48,35 @@ struct EditEntryView: View {
             isPublished: $viewModel.isPublished
         )
         .disabled(viewModel.isSubmitting)
-    }
+        .toolbar(id: "wordwrap.edit") {
+            if viewModel.isSubmitting {
+                ToolbarItem(
+                    id: "wordwrap.edit.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            }
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
             ToolbarItem(
-                id: "wordwrap.edit.progress",
+                id: "wordwrap.edit.submit",
                 placement: .automatic
             ) {
-                ProgressToolbarItem()
+                SaveEntryButton(viewModel: viewModel)
             }
         }
-
-        ToolbarItem(
-            id: "wordwrap.edit.submit",
-            placement: .automatic
-        ) {
-            SaveEntryButton(viewModel: viewModel)
+        .navigationTitle(
+            Text(viewModel.created, format: .dateTime.day().month().year().hour().minute())
+        )
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
+            }
         }
     }
 }
 
-// MARK: - Private
+// MARK: - SaveEntryButton
 
 private struct SaveEntryButton: View {
 

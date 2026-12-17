@@ -20,27 +20,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-#if DEBUG
+import Foundation
+import WordwrapPersistenceService
 
-    enum EntryViewModelMother {
+extension WordwrapEntry {
 
-        @MainActor
-        static func makeEntryViewModel(
-            published: Bool = true
-        ) -> EntryViewModel {
-            .init(
-                entry: "2026-11-26_093015",
-                url: "https://wordwrap.lol/otaviocc/2026-11-26_093015",
-                text: "Hello from the Wordwrap API!",
-                created: 123_123_123,
-                published: published,
-                allowReplies: true,
-                mastodonURL: nil,
-                address: "otaviocc",
-                repository: WordwrapRepositoryMother.makeWordwrapRepository(),
-                clipboardService: ClipboardServiceMother.makeClipboardService()
-            )
-        }
+    var createdDate: Date {
+        Date(timeIntervalSince1970: created)
     }
 
-#endif
+    var permanentURL: URL? {
+        URL(string: url)
+    }
+
+    var isPublic: Bool {
+        published && permanentURL != nil
+    }
+
+    var isCrossPostedToMastodon: Bool {
+        mastodonURL.flatMap(URL.init(string:)) != nil
+    }
+}

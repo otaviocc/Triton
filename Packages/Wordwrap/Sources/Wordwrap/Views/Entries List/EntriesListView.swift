@@ -31,27 +31,32 @@ struct EntriesListView: View {
     // MARK: - Properties
 
     @Query private var entries: [WordwrapEntry]
-    @Environment(\.viewModelFactory) private var viewModelFactory
+
+    private let viewModel: EntriesListViewModel
 
     // MARK: - Lifecycle
 
     init(
         address: SelectedAddress,
-        sort: EntriesListSort
+        sort: EntriesListSort,
+        viewModel: EntriesListViewModel
     ) {
+        self.viewModel = viewModel
+
         _entries = .init(.make(for: address, sortedBy: sort.sortOption))
     }
 
     // MARK: - Public
 
     var body: some View {
-        let viewModel = viewModelFactory.makeEntriesListViewModel()
-
         Group {
             if entries.isEmpty {
                 ContentUnavailableViewFactory.makeEmptyFeature(.wordwrap)
             } else {
-                makeListView(viewModel: viewModel)
+                EntriesList(
+                    entries: entries,
+                    viewModel: viewModel
+                )
             }
         }
         .scrollContentBackground(.hidden)
@@ -59,51 +64,36 @@ struct EntriesListView: View {
             try? await viewModel.fetchEntries()
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - EntriesList
 
-    private func makeListView(
-        viewModel: EntriesListViewModel
-    ) -> some View {
+private struct EntriesList: View {
+
+    // MARK: - Properties
+
+    let entries: [WordwrapEntry]
+    let viewModel: EntriesListViewModel
+
+    // MARK: - Public
+
+    var body: some View {
         let dayStarts = viewModel.startsNewDay(
             for: entries.map(\.created)
         )
 
-        return ScrollView {
+        ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                    EntryContainer(
+                ForEach(Array(zip(entries, dayStarts)), id: \.0.id) { entry, showsDate in
+                    EntryView(
                         entry: entry,
-                        showsDate: dayStarts[index]
+                        showsDate: showsDate,
+                        viewModel: viewModel
                     )
                 }
             }
             .padding(8)
         }
-    }
-}
-
-// MARK: - Private
-
-private struct EntryContainer: View {
-
-    // MARK: - Properties
-
-    let entry: WordwrapEntry
-    let showsDate: Bool
-    @Environment(\.viewModelFactory) private var viewModelFactory
-
-    // MARK: - Public
-
-    var body: some View {
-        let viewModel = viewModelFactory.makeEntryViewModel(
-            entry: entry
-        )
-
-        EntryView(
-            viewModel: viewModel,
-            showsDate: showsDate
-        )
     }
 }
 
@@ -113,26 +103,24 @@ private struct EntryContainer: View {
 
     #Preview("With Content") {
         let repository = WordwrapRepositoryMother.makeWordwrapRepository()
-        let environment = WordwrapEnvironmentMother.makeWordwrapEnvironment()
 
         EntriesListView(
             address: "otaviocc",
-            sort: .createdNewest
+            sort: .createdNewest,
+            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.wordwrapContainer)
         .frame(width: 420)
     }
 
     #Preview("Without Content") {
         let repository = WordwrapRepositoryMother.makeWordwrapRepository(count: 0)
-        let environment = WordwrapEnvironmentMother.makeWordwrapEnvironment()
 
         EntriesListView(
             address: "otaviocc",
-            sort: .createdNewest
+            sort: .createdNewest,
+            viewModel: EntriesListViewModelMother.makeEntriesListViewModel()
         )
-        .environment(\.viewModelFactory, environment.viewModelFactory)
         .modelContainer(repository.wordwrapContainer)
         .frame(width: 420)
     }

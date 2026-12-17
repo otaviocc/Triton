@@ -31,6 +31,22 @@
         // MARK: - Public
 
         static func makeEntry(
+            published: Bool = true
+        ) -> WordwrapEntry {
+            WordwrapEntry(
+                entry: "2026-11-26_093015",
+                url: "https://wordwrap.lol/otaviocc/2026-11-26_093015",
+                text: "Hello from the Wordwrap API!",
+                created: 123_123_123,
+                updated: 123_123_123,
+                address: "otaviocc",
+                published: published,
+                allowReplies: true,
+                mastodonURL: nil
+            )
+        }
+
+        static func makeEntry(
             count: Int,
             in container: ModelContainer
         ) {

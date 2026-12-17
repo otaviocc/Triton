@@ -41,21 +41,6 @@ struct CreateEntryView: View {
     // MARK: - Public
 
     var body: some View {
-        makeComposerView()
-            .toolbar(id: "wordwrap.create") {
-                makeToolbarContent()
-            }
-            .navigationTitle("")
-            .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
-                if shouldDismiss {
-                    dismiss()
-                }
-            }
-    }
-
-    // MARK: - Private
-
-    private func makeComposerView() -> some View {
         EntryComposerView(
             text: $viewModel.text,
             crossPostsToMastodon: $viewModel.crossPostsToMastodon,
@@ -63,42 +48,46 @@ struct CreateEntryView: View {
             isPublished: $viewModel.isPublished
         )
         .disabled(viewModel.isSubmitting)
-    }
+        .toolbar(id: "wordwrap.create") {
+            if viewModel.isSubmitting {
+                ToolbarItem(
+                    id: "wordwrap.create.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            }
 
-    @ToolbarContentBuilder
-    private func makeToolbarContent() -> some CustomizableToolbarContent {
-        if viewModel.isSubmitting {
+            if viewModel.showAddressesPicker {
+                ToolbarItem(
+                    id: "wordwrap.create.address",
+                    placement: .automatic
+                ) {
+                    AddressPickerToolbarItem(
+                        addresses: viewModel.addresses,
+                        selection: $viewModel.selectedAddress,
+                        helpText: "Select address for entry"
+                    )
+                }
+            }
+
             ToolbarItem(
-                id: "wordwrap.create.progress",
+                id: "wordwrap.create.submit",
                 placement: .automatic
             ) {
-                ProgressToolbarItem()
+                CreateEntryButton(viewModel: viewModel)
             }
         }
-
-        if viewModel.showAddressesPicker {
-            ToolbarItem(
-                id: "wordwrap.create.address",
-                placement: .automatic
-            ) {
-                AddressPickerToolbarItem(
-                    addresses: viewModel.addresses,
-                    selection: $viewModel.selectedAddress,
-                    helpText: "Select address for entry"
-                )
+        .navigationTitle("")
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
             }
-        }
-
-        ToolbarItem(
-            id: "wordwrap.create.submit",
-            placement: .automatic
-        ) {
-            CreateEntryButton(viewModel: viewModel)
         }
     }
 }
 
-// MARK: - Private
+// MARK: - CreateEntryButton
 
 private struct CreateEntryButton: View {
 
