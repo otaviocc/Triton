@@ -34,7 +34,6 @@ struct WeblogEntryView: View {
 
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -56,115 +55,92 @@ struct WeblogEntryView: View {
         )
         .card(.omgBackground)
         .onTapGesture(count: 2) {
-            openEditor()
+            openWindow(id: EditWeblogEntryWindow.id, value: entry.editRoute)
         }
         .contextMenu {
-            makeContextualMenu()
+            WeblogEntryContextMenu(
+                entry: entry,
+                viewModel: viewModel,
+                showDeleteConfirmation: $showDeleteConfirmation
+            )
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
             viewModel.delete(entry)
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - WeblogEntryContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeEditEntryMenuItem()
+private struct WeblogEntryContextMenu: View {
 
-        if !entry.isDraft {
-            Divider()
-            makeCopyEntryURLMenuItem()
-            makeCopyMarkdownLinkMenuItem()
-        }
+    // MARK: - Properties
 
-        if !entry.isDraft {
-            Divider()
-            makeOpenInBrowserMenuItem()
-            makeShareMenuItem()
-            makeShareOnStatuslogMenuItem()
-        }
+    let entry: WeblogEntry
+    let viewModel: WeblogEntriesListViewModel
 
-        Divider()
-        makeDeleteEntryMenuItem()
-    }
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
 
-    private func makeEditEntryMenuItem() -> some View {
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditWeblogEntryWindow.id, value: entry.editRoute)
         } label: {
             Label("Edit Entry", systemImage: "pencil")
         }
-    }
 
-    private func makeCopyEntryURLMenuItem() -> some View {
-        Button {
-            viewModel.copyEntryURLToClipboard(of: entry)
-        } label: {
-            Label("Copy Entry URL", systemImage: "link")
-        }
-    }
+        if !entry.isDraft {
+            Divider()
 
-    private func makeCopyMarkdownLinkMenuItem() -> some View {
-        Button {
-            viewModel.copyMarkdownLinkToClipboard(of: entry)
-        } label: {
-            Label("Copy as Markdown Link", systemImage: "link")
-        }
-    }
+            Button {
+                viewModel.copyEntryURLToClipboard(of: entry)
+            } label: {
+                Label("Copy Entry URL", systemImage: "link")
+            }
 
-    private func makeOpenInBrowserMenuItem() -> some View {
-        Button {
-            openURL(entry.permanentURL)
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
-        }
-    }
+            Button {
+                viewModel.copyMarkdownLinkToClipboard(of: entry)
+            } label: {
+                Label("Copy as Markdown Link", systemImage: "link")
+            }
 
-    private func makeShareMenuItem() -> some View {
-        ShareLink(item: entry.permanentURL) {
-            Label("Share", systemImage: "square.and.arrow.up")
-        }
-    }
+            Divider()
 
-    @ViewBuilder
-    private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = entry.permanentURL.absoluteString
-        let message = "Check out my blog post: [\(entry.title)](\(url))"
+            Button {
+                openURL(entry.permanentURL)
+            } label: {
+                Label("Open in Browser", systemImage: "safari")
+            }
 
-        Button {
-            openWindow(
-                id: ComposeWindow.id,
-                value: ComposeStatus(
-                    message: message,
-                    emoji: "📝"
+            ShareLink(item: entry.permanentURL) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+
+            Button {
+                let url = entry.permanentURL.absoluteString
+
+                openWindow(
+                    id: ComposeWindow.id,
+                    value: ComposeStatus(
+                        message: "Check out my blog post: [\(entry.title)](\(url))",
+                        emoji: "📝"
+                    )
                 )
-            )
-        } label: {
-            Label("Share on Statuslog", systemImage: "message")
+            } label: {
+                Label("Share on Statuslog", systemImage: "message")
+            }
         }
-    }
 
-    private func makeDeleteEntryMenuItem() -> some View {
+        Divider()
+
         Button {
             showDeleteConfirmation = true
         } label: {
             Label("Delete Entry", systemImage: "trash")
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditWeblogEntryWindow.id,
-            value: EditWeblogEntry(
-                address: entry.address,
-                body: entry.body,
-                date: entry.publishedDate,
-                entryID: entry.id,
-                status: entry.status,
-                tags: entry.tags ?? []
-            )
-        )
     }
 }
 

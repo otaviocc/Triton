@@ -31,8 +31,6 @@ struct StatusView: View {
     let status: Status
     let viewModel: StatusListViewModel
 
-    @Environment(\.openURL) private var openURL
-
     // MARK: - Public
 
     var body: some View {
@@ -60,37 +58,50 @@ struct StatusView: View {
         )
         .card(Int(status.timestamp))
         .contextMenu {
-            makeContextualMenu()
+            StatusContextMenu(
+                status: status,
+                viewModel: viewModel
+            )
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - StatusContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeCopyStatusURLToClipboard()
-        if status.externalURL != nil {
-            makeCopyReplyURLToClipboard()
+private struct StatusContextMenu: View {
+
+    // MARK: - Properties
+
+    let status: Status
+    let viewModel: StatusListViewModel
+
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
+        Button {
+            viewModel.copyStatusURLToClipboard(of: status)
+        } label: {
+            Label("Copy Status URL", systemImage: "link")
         }
-        Divider()
-        makeOpenInBrowserItem()
-        if status.externalURL != nil {
-            makeOpenReplyInBrowserItem()
-        }
-        Divider()
-        makeMuteAddressItem()
-    }
 
-    private func makeOpenInBrowserItem() -> some View {
+        if status.externalURL != nil {
+            Button {
+                viewModel.copyReplyURLToClipboard(of: status)
+            } label: {
+                Label("Copy Reply URL", systemImage: "link")
+            }
+        }
+
+        Divider()
+
         Button {
             openURL(status.statusURL)
         } label: {
             Label("Open in Browser", systemImage: "safari")
         }
-    }
 
-    @ViewBuilder
-    private func makeOpenReplyInBrowserItem() -> some View {
         if let replyURL = status.externalURL {
             Button {
                 openURL(replyURL)
@@ -98,9 +109,9 @@ struct StatusView: View {
                 Label("Open Reply in Browser", systemImage: "message")
             }
         }
-    }
 
-    private func makeMuteAddressItem() -> some View {
+        Divider()
+
         Button {
             viewModel.muteAddress(of: status)
         } label: {
@@ -108,22 +119,6 @@ struct StatusView: View {
                 "Mute All @\(status.username)'s Posts",
                 systemImage: "speaker.slash.fill"
             )
-        }
-    }
-
-    private func makeCopyStatusURLToClipboard() -> some View {
-        Button {
-            viewModel.copyStatusURLToClipboard(of: status)
-        } label: {
-            Label("Copy Status URL", systemImage: "link")
-        }
-    }
-
-    private func makeCopyReplyURLToClipboard() -> some View {
-        Button {
-            viewModel.copyReplyURLToClipboard(of: status)
-        } label: {
-            Label("Copy Reply URL", systemImage: "link")
         }
     }
 }

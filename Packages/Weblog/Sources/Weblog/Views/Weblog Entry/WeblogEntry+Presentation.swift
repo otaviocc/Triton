@@ -22,6 +22,7 @@
 
 import Foundation
 import FoundationExtensions
+import Route
 import WeblogPersistenceService
 
 extension WeblogEntry {
@@ -43,5 +44,16 @@ extension WeblogEntry {
 
     var isDraft: Bool {
         status.lowercased() == "draft"
+    }
+
+    var editRoute: EditWeblogEntry {
+        EditWeblogEntry(
+            address: address,
+            body: body,
+            date: publishedDate,
+            entryID: id,
+            status: status,
+            tags: tags ?? []
+        )
     }
 }

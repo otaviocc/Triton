@@ -33,8 +33,6 @@ struct PURLView: View {
     let viewModel: PURLsListViewModel
 
     @State private var showDeleteConfirmation = false
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -55,76 +53,74 @@ struct PURLView: View {
         .card(.omgBackground)
         .accessibilityElement(children: .combine)
         .contextMenu {
-            makeContextualMenu()
+            PURLContextMenu(
+                purl: purl,
+                viewModel: viewModel,
+                showDeleteConfirmation: $showDeleteConfirmation
+            )
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
             viewModel.delete(purl)
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - PURLContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeCopyPURLMenuItem()
-        makeCopyMarkdownLinkMenuItem()
-        Divider()
-        makeOpenInBrowserMenuItem()
-        makeShareMenuItem()
-        makeShareOnStatuslogMenuItem()
-        Divider()
-        makeDeletePURLMenuItem()
-    }
+private struct PURLContextMenu: View {
 
-    private func makeCopyPURLMenuItem() -> some View {
+    // MARK: - Properties
+
+    let purl: PURL
+    let viewModel: PURLsListViewModel
+
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
             viewModel.copyPURLToClipboard(of: purl)
         } label: {
             Label("Copy PURL", systemImage: "link")
         }
-    }
 
-    private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
             viewModel.copyMarkdownToClipboard(of: purl)
         } label: {
             Label("Copy as Markdown URL", systemImage: "link")
         }
-    }
 
-    private func makeShareMenuItem() -> some View {
+        Divider()
+
+        Button {
+            openURL(purl.permanentURL)
+        } label: {
+            Label("Open in Browser", systemImage: "safari")
+        }
+
         ShareLink(item: purl.permanentURL) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
-    }
-
-    @ViewBuilder
-    private func makeShareOnStatuslogMenuItem() -> some View {
-        let url = purl.permanentURL.absoluteString
-        let message = "Check out this: [\(url)](\(url))"
 
         Button {
+            let url = purl.permanentURL.absoluteString
+
             openWindow(
                 id: ComposeWindow.id,
                 value: ComposeStatus(
-                    message: message,
+                    message: "Check out this: [\(url)](\(url))",
                     emoji: "🔗"
                 )
             )
         } label: {
             Label("Share on Statuslog", systemImage: "message")
         }
-    }
 
-    private func makeOpenInBrowserMenuItem() -> some View {
-        Button {
-            openURL(purl.permanentURL)
-        } label: {
-            Label("Open in Browser", systemImage: "safari")
-        }
-    }
+        Divider()
 
-    private func makeDeletePURLMenuItem() -> some View {
         Button {
             showDeleteConfirmation = true
         } label: {

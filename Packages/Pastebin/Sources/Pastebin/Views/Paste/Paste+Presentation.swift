@@ -23,10 +23,20 @@
 import Foundation
 import FoundationExtensions
 import PastebinPersistenceService
+import Route
 
 extension Paste {
 
     var permanentURL: URL {
         URL(pasteTitle: title, for: address)
+    }
+
+    var editRoute: EditPaste {
+        EditPaste(
+            address: address,
+            title: title,
+            content: content,
+            isListed: listed
+        )
     }
 }

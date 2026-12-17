@@ -34,7 +34,6 @@ struct PictureView: View {
 
     @State private var showDeleteConfirmation = false
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     // MARK: - Public
 
@@ -45,95 +44,83 @@ struct PictureView: View {
             altText: picture.alt
         )
         .onTapGesture(count: 2) {
-            openEditor()
+            openWindow(id: EditPictureWindow.id, value: picture.editRoute)
         }
         .contextMenu {
-            makeContextualMenu()
+            PictureContextMenu(
+                picture: picture,
+                viewModel: viewModel,
+                showDeleteConfirmation: $showDeleteConfirmation
+            )
         }
         .deleteConfirmation(isPresented: $showDeleteConfirmation) {
             viewModel.delete(picture)
         }
     }
+}
 
-    // MARK: - Private
+// MARK: - PictureContextMenu
 
-    @ViewBuilder
-    private func makeContextualMenu() -> some View {
-        makeEditPictureMenuItem()
-        Divider()
-        makeCopyPhotoURLMenuItem()
-        makeCopySomePicsURLMenuItem()
-        makeCopyMarkdownLinkMenuItem()
-        makeCopyMarkdownImageMenuItem()
-        Divider()
-        makeOpenInBrowserMenuItem()
-        makeShareMenuItem()
-        makeShareOnStatuslogMenuItem()
-        Divider()
-        makeDeletePictureMenuItem()
-    }
+private struct PictureContextMenu: View {
 
-    private func makeEditPictureMenuItem() -> some View {
+    // MARK: - Properties
+
+    let picture: SomePicture
+    let viewModel: PicturesListViewModel
+
+    @Binding var showDeleteConfirmation: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    // MARK: - Public
+
+    var body: some View {
         Button {
-            openEditor()
+            openWindow(id: EditPictureWindow.id, value: picture.editRoute)
         } label: {
             Label("Edit Picture Description", systemImage: "pencil")
         }
-    }
 
-    private func makeCopyPhotoURLMenuItem() -> some View {
+        Divider()
+
         Button {
             viewModel.copyPhotoURLToClipboard(of: picture)
         } label: {
             Label("Copy Picture URL", systemImage: "link")
         }
-    }
 
-    private func makeCopySomePicsURLMenuItem() -> some View {
         Button {
             viewModel.copySomePicsURLToClipboard(of: picture)
         } label: {
             Label("Copy Some Pics URL", systemImage: "link")
         }
-    }
 
-    private func makeCopyMarkdownLinkMenuItem() -> some View {
         Button {
             viewModel.copyMarkdownLinkToClipboard(of: picture)
         } label: {
             Label("Copy as Markdown Link", systemImage: "doc.text")
         }
-    }
 
-    private func makeCopyMarkdownImageMenuItem() -> some View {
         Button {
             viewModel.copyMarkdownImageToClipboard(of: picture)
         } label: {
             Label("Copy as Markdown Image", systemImage: "photo")
         }
-    }
 
-    @ViewBuilder
-    private func makeOpenInBrowserMenuItem() -> some View {
+        Divider()
+
         if let pageURL = picture.pageURL {
             Button {
                 openURL(pageURL)
             } label: {
                 Label("Open in Browser", systemImage: "safari")
             }
-        }
-    }
 
-    @ViewBuilder
-    private func makeShareMenuItem() -> some View {
-        if let pageURL = picture.pageURL {
             ShareLink(item: pageURL) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
         }
-    }
 
-    private func makeShareOnStatuslogMenuItem() -> some View {
         Button {
             openWindow(
                 id: ComposeWindow.id,
@@ -145,27 +132,14 @@ struct PictureView: View {
         } label: {
             Label("Share on Statuslog", systemImage: "message")
         }
-    }
 
-    private func makeDeletePictureMenuItem() -> some View {
+        Divider()
+
         Button {
             showDeleteConfirmation = true
         } label: {
             Label("Delete Picture", systemImage: "trash")
         }
-    }
-
-    private func openEditor() {
-        openWindow(
-            id: EditPictureWindow.id,
-            value: EditPicture(
-                address: picture.address,
-                pictureID: picture.id,
-                caption: picture.caption,
-                altText: picture.alt,
-                tags: picture.tags
-            )
-        )
     }
 }
 
