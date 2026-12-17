@@ -48,9 +48,7 @@ public struct CelebrationEffectView: View {
 
     // MARK: - Properties
 
-    private let symbols = ["heart.fill", "star.fill", "sparkles", "party.popper.fill"]
-    private let colors: [Color] = [.red, .pink, .orange, .yellow, .purple]
-
+    @State private var particles = Particle.makeParticles(count: 20)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Public
@@ -58,12 +56,16 @@ public struct CelebrationEffectView: View {
     public var body: some View {
         if !reduceMotion {
             GeometryReader { geometry in
+                let center = CGPoint(
+                    x: geometry.size.width / 2,
+                    y: geometry.size.height / 2
+                )
+
                 ZStack {
-                    ForEach(0..<20, id: \.self) { _ in
+                    ForEach(particles) { particle in
                         ParticleView(
-                            symbol: symbols.randomElement() ?? "heart.fill",
-                            color: colors.randomElement() ?? .red,
-                            geometry: geometry
+                            particle: particle,
+                            center: center
                         )
                     }
                 }

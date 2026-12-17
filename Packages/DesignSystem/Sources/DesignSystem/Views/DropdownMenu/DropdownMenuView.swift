@@ -49,38 +49,16 @@ import SwiftUI
 /// ```
 ///
 /// - Note: The generic `Item` type must conform to `Hashable` for ForEach iteration.
-public struct DropdownMenuView<Item: Hashable>: View {
+public struct DropdownMenuView<Item: Hashable, MenuLabel: View>: View {
 
     // MARK: - Properties
 
-    private let title: LocalizedStringKey
     private let options: [Item]
     private let selection: Binding<Item>
-    private let customLabel: AnyView?
+    private let label: MenuLabel
     private let itemLabel: (Item) -> String
 
     // MARK: - Lifecycle
-
-    /// Creates a dropdown menu with a text label.
-    ///
-    /// - Parameters:
-    ///   - title: The localized string key used as the menu's button label.
-    ///   - options: An array of selectable items that conform to `Hashable`.
-    ///   - selection: A binding to the currently selected item.
-    ///   - itemLabel: A closure that converts each item to its display string.
-    ///                Defaults to `String(describing:)` if not provided.
-    public init(
-        _ title: LocalizedStringKey,
-        options: [Item],
-        selection: Binding<Item>,
-        itemLabel: @escaping (Item) -> String = { String(describing: $0) }
-    ) {
-        customLabel = nil
-        self.title = title
-        self.options = options
-        self.selection = selection
-        self.itemLabel = itemLabel
-    }
 
     /// Creates a dropdown menu with a custom view label.
     ///
@@ -94,10 +72,9 @@ public struct DropdownMenuView<Item: Hashable>: View {
         options: [Item],
         selection: Binding<Item>,
         itemLabel: @escaping (Item) -> String = { String(describing: $0) },
-        @ViewBuilder label: () -> some View
+        @ViewBuilder label: () -> MenuLabel
     ) {
-        title = ""
-        customLabel = AnyView(label())
+        self.label = label()
         self.options = options
         self.selection = selection
         self.itemLabel = itemLabel
@@ -119,11 +96,33 @@ public struct DropdownMenuView<Item: Hashable>: View {
                 }
             }
         } label: {
-            if let customLabel {
-                customLabel
-            } else {
-                Text(title)
-            }
+            label
+        }
+    }
+}
+
+public extension DropdownMenuView where MenuLabel == Text {
+
+    /// Creates a dropdown menu with a text label.
+    ///
+    /// - Parameters:
+    ///   - title: The localized string key used as the menu's button label.
+    ///   - options: An array of selectable items that conform to `Hashable`.
+    ///   - selection: A binding to the currently selected item.
+    ///   - itemLabel: A closure that converts each item to its display string.
+    ///                Defaults to `String(describing:)` if not provided.
+    init(
+        _ title: LocalizedStringKey,
+        options: [Item],
+        selection: Binding<Item>,
+        itemLabel: @escaping (Item) -> String = { String(describing: $0) }
+    ) {
+        self.init(
+            options: options,
+            selection: selection,
+            itemLabel: itemLabel
+        ) {
+            Text(title)
         }
     }
 }
