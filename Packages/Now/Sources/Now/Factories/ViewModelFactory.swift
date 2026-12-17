@@ -64,8 +64,7 @@ final class ViewModelFactory: Sendable {
             address: address,
             content: content,
             isListed: isListed,
-            repository: container.resolve(),
-            sessionService: container.resolve()
+            repository: container.resolve()
         )
     }
 }

@@ -29,7 +29,7 @@ import SwiftUI
 /// `StatusApp` is the root view that displays the status timeline, showing a chronological
 /// list of status updates. It provides access to composing new status updates and viewing
 /// the full statuslog history.
-public struct StatusApp: View {
+struct StatusApp: View {
 
     // MARK: - Properties
 
@@ -49,7 +49,7 @@ public struct StatusApp: View {
 
     // MARK: - Public
 
-    public var body: some View {
+    var body: some View {
         StatusListView(
             filter: filter,
             viewModel: listViewModel

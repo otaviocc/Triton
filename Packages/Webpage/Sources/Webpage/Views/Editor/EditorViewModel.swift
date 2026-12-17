@@ -22,7 +22,6 @@
 
 import Foundation
 import Observation
-import SessionServiceInterface
 import WebpageRepository
 
 @MainActor
@@ -45,20 +44,17 @@ final class EditorViewModel {
 
     private let address: String
     private let repository: any WebpageRepositoryProtocol
-    private let sessionService: any SessionServiceProtocol
 
     // MARK: - Lifecycle
 
     init(
         address: String,
         content: String = "",
-        repository: any WebpageRepositoryProtocol,
-        sessionService: any SessionServiceProtocol
+        repository: any WebpageRepositoryProtocol
     ) {
         self.address = address
         self.content = content
         self.repository = repository
-        self.sessionService = sessionService
 
         updateSubmitDisabled()
     }

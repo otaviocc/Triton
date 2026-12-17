@@ -34,7 +34,6 @@ final class PicsAppViewModel {
     // MARK: - Properties
 
     private(set) var address: Address = .notSet
-    private(set) var disableUploadButton = true
     private(set) var isLoading = false
 
     private let authSessionService: any AuthSessionServiceProtocol
@@ -55,7 +54,6 @@ final class PicsAppViewModel {
         self.repository = repository
 
         address = sessionService.addressSnapshot
-        disableUploadButton = address == .notSet
 
         setUpObservers()
     }
@@ -93,7 +91,6 @@ final class PicsAppViewModel {
                     guard self.address != address else { return }
 
                     self.address = address
-                    self.disableUploadButton = address == .notSet
                 }
             }
         }

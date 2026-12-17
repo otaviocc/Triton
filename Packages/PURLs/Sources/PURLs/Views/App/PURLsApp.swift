@@ -30,7 +30,7 @@ import SwiftUI
 /// `PURLsApp` is the root view that displays the list of permanent URL redirects.
 /// It provides sorting capabilities, creation of new PURLs, and management of existing
 /// permanent URLs for short, memorable links.
-public struct PURLsApp: View {
+struct PURLsApp: View {
 
     // MARK: - Properties
 
@@ -50,7 +50,7 @@ public struct PURLsApp: View {
 
     // MARK: - Public
 
-    public var body: some View {
+    var body: some View {
         Group {
             switch viewModel.address {
             case .notSet:
