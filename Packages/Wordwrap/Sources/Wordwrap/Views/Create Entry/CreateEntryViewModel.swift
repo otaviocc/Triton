@@ -61,9 +61,11 @@ final class CreateEntryViewModel {
     // MARK: - Lifecycle
 
     init(
+        text: String = "",
         repository: any WordwrapRepositoryProtocol,
         sessionService: any SessionServiceProtocol
     ) {
+        self.text = text
         self.repository = repository
         self.sessionService = sessionService
 

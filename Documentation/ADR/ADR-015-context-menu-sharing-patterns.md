@@ -43,7 +43,7 @@ A group whose actions need a public URL is hidden when the item has none. A view
 | `WeblogEntryView` | `WeblogEntryContextMenu` | Groups 2 and 3 are hidden for drafts |
 | `PasteView` | `PasteContextMenu` | Groups 2 and 3 are hidden for unlisted pastes |
 | `EntryView` (Wordwrap) | `EntryContextMenu` | Copy Text is always shown, URL actions only for public entries |
-| `StatusView` | `StatusContextMenu` | Copy, open and mute actions, no edit or delete |
+| `StatusView` | `StatusContextMenu` | Copy, open, quote and mute actions, no edit or delete |
 | `NowView`, `WebpageView` | `NowContextMenu`, `WebpageContextMenu` | Edit, plus Open in Browser for the current version |
 
 **Implementation:**
@@ -148,6 +148,7 @@ private struct PURLContextMenu: View {
 - **Edit:** the row's double-tap and the menu's Edit item both open the editor window with the model's `editRoute` (for example `Paste.editRoute`), defined in the same extension.
 - **Delete:** the menu item only sets the row's `showDeleteConfirmation` flag. The `deleteConfirmation` modifier from `DesignSystem` shows the dialog, whose Delete button has the destructive role, and the row then calls the view model.
 - **Share on Statuslog:** the menu builds a Markdown message from the item's URL and opens the compose window with `openWindow(id: ComposeWindow.id, value: ComposeStatus(...))`.
+- **Quote:** `StatusContextMenu` adds Quote on Statuslog and Quote on Wordwrap to group 3. Both pass `Status.quoteMarkdown`, defined in `Status+Quote.swift`, to `ComposeStatus(message:)` or `CreateWordwrapEntry(text:)` respectively.
 
 **Copy Format Conventions:**
 

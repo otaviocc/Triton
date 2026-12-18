@@ -79,8 +79,11 @@ final class ViewModelFactory: Sendable {
     }
 
     @MainActor
-    func makeCreateEntryViewModel() -> CreateEntryViewModel {
+    func makeCreateEntryViewModel(
+        text: String = ""
+    ) -> CreateEntryViewModel {
         .init(
+            text: text,
             repository: container.resolve(),
             sessionService: container.resolve()
         )

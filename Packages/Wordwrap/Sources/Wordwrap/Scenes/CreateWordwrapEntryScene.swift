@@ -44,9 +44,11 @@ struct CreateWordwrapEntryScene: Scene {
             CreateWordwrapEntryWindow.name,
             id: CreateWordwrapEntryWindow.id,
             for: CreateWordwrapEntry.self
-        ) { _ in
+        ) { $entry in
             CreateEntryView(
-                viewModel: environment.viewModelFactory.makeCreateEntryViewModel()
+                viewModel: environment.viewModelFactory.makeCreateEntryViewModel(
+                    text: entry?.text ?? ""
+                )
             )
             .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
         }
