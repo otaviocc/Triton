@@ -45,8 +45,8 @@ struct StatusQuoteTests {
 
         // Then
         #expect(
-            markdown == "> Coding.\n\n— [@otaviocc](https://otaviocc.status.lol/abc123)",
-            "It should prefix the line and append the attribution"
+            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> Coding.",
+            "It should put the attribution before the quoted line"
         )
     }
 
@@ -66,7 +66,7 @@ struct StatusQuoteTests {
 
         // Then
         #expect(
-            markdown == "> First line.\n>\n> Third line.\n\n— [@otaviocc](https://otaviocc.status.lol/abc123)",
+            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> First line.\n>\n> Third line.",
             "It should prefix every line and turn empty lines into a bare marker"
         )
     }
@@ -84,12 +84,12 @@ struct StatusQuoteTests {
 
         // When
         let attribution = try #require(
-            status.quoteMarkdown.split(separator: "\n").last
+            status.quoteMarkdown.split(separator: "\n").first
         )
 
         // Then
         #expect(
-            attribution == "— [@someone](\(status.statusURL.absoluteString))",
+            attribution == "[@someone](\(status.statusURL.absoluteString)) wrote:",
             "It should link the attribution to the status URL"
         )
         #expect(

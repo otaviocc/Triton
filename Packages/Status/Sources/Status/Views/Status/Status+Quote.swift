@@ -30,7 +30,7 @@ extension Status {
             .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
             .map { $0.isEmpty ? ">" : "> \($0)" }
 
-        return (quotedLines + ["", "— [@\(username)](\(statusURL.absoluteString))"])
+        return (["[@\(username)](\(statusURL.absoluteString)) wrote:", ""] + quotedLines)
             .joined(separator: "\n")
     }
 }
