@@ -32,13 +32,18 @@ public enum CreateWordwrapEntryWindow {
     public static let id = "create-wordwrap-entry-window"
 }
 
-/// Parameters for opening a Wordwrap entry creation window.
-///
-/// `CreateWordwrapEntry` is an empty parameter struct used to trigger
-/// the entry creation window. All configuration happens within the window itself.
+/// Parameters for opening a Wordwrap entry creation window, with optional prefill text.
 public struct CreateWordwrapEntry: Codable, Hashable {
+
+    // MARK: - Properties
+
+    public let text: String?
 
     // MARK: - Lifecycle
 
-    public init() {}
+    public init(
+        text: String? = nil
+    ) {
+        self.text = text
+    }
 }

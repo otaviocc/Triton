@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import DesignSystem
+import Route
 import StatusPersistenceService
 import SwiftUI
 
@@ -76,6 +77,7 @@ private struct StatusContextMenu: View {
     let viewModel: StatusListViewModel
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     // MARK: - Public
 
@@ -108,6 +110,24 @@ private struct StatusContextMenu: View {
             } label: {
                 Label("Open Reply in Browser", systemImage: "message")
             }
+        }
+
+        Button {
+            openWindow(
+                id: ComposeWindow.id,
+                value: ComposeStatus(message: status.quoteMarkdown)
+            )
+        } label: {
+            Label("Quote on Statuslog", systemImage: "quote.bubble")
+        }
+
+        Button {
+            openWindow(
+                id: CreateWordwrapEntryWindow.id,
+                value: CreateWordwrapEntry(text: status.quoteMarkdown)
+            )
+        } label: {
+            Label("Quote on Wordwrap", systemImage: "text.quote")
         }
 
         Divider()

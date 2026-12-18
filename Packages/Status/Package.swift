@@ -94,6 +94,10 @@ let package = Package(
         .testTarget(
             name: "StatusRepositoryTests",
             dependencies: ["StatusRepository"]
+        ),
+        .testTarget(
+            name: "StatusTests",
+            dependencies: ["Status"]
         )
     ]
 )
