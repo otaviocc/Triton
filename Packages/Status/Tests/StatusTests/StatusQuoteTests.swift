@@ -45,8 +45,12 @@ struct StatusQuoteTests {
 
         // Then
         #expect(
-            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> Coding.",
+            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> Coding.\n\n",
             "It should put the attribution before the quoted line"
+        )
+        #expect(
+            markdown.hasSuffix("\n\n") && !markdown.hasSuffix("\n\n\n"),
+            "It should end with exactly one blank line so the cursor lands on a fresh line"
         )
     }
 
@@ -66,7 +70,7 @@ struct StatusQuoteTests {
 
         // Then
         #expect(
-            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> First line.\n>\n> Third line.",
+            markdown == "[@otaviocc](https://otaviocc.status.lol/abc123) wrote:\n\n> First line.\n>\n> Third line.\n\n",
             "It should prefix every line and turn empty lines into a bare marker"
         )
     }

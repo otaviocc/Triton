@@ -31,6 +31,6 @@ extension Status {
             .map { $0.isEmpty ? ">" : "> \($0)" }
 
         return (["[@\(username)](\(statusURL.absoluteString)) wrote:", ""] + quotedLines)
-            .joined(separator: "\n")
+            .joined(separator: "\n") + "\n\n"
     }
 }
