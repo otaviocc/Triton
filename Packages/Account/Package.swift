@@ -46,6 +46,10 @@ let package = Package(
                 "MicroContainer",
                 "MicroClient"
             ]
+        ),
+        .testTarget(
+            name: "AccountTests",
+            dependencies: ["Account"]
         )
     ]
 )

@@ -27,6 +27,10 @@ let package = Package(
             resources: [
                 .copy("Views/EmojiPicker/Data/Emojis.json")
             ]
+        ),
+        .testTarget(
+            name: "DesignSystemTests",
+            dependencies: ["DesignSystem"]
         )
     ]
 )

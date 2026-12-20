@@ -32,6 +32,26 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AccountTests"
+               BuildableName = "AccountTests"
+               BlueprintName = "AccountTests"
+               ReferencedContainer = "container:Packages/Account">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AccountUpdateTests"
+               BuildableName = "AccountUpdateTests"
+               BlueprintName = "AccountUpdateTests"
+               ReferencedContainer = "container:Packages/AccountUpdate">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "AuthNetworkServiceTests"
                BuildableName = "AuthNetworkServiceTests"
                BlueprintName = "AuthNetworkServiceTests"
@@ -66,6 +86,16 @@
                BuildableName = "AuthSessionServiceTests"
                BlueprintName = "AuthSessionServiceTests"
                ReferencedContainer = "container:Packages/AuthSession">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DesignSystemTests"
+               BuildableName = "DesignSystemTests"
+               BlueprintName = "DesignSystemTests"
+               ReferencedContainer = "container:Packages/DesignSystem">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -152,6 +182,26 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ShortcutsTests"
+               BuildableName = "ShortcutsTests"
+               BlueprintName = "ShortcutsTests"
+               ReferencedContainer = "container:Packages/Shortcuts">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "SidebarTests"
+               BuildableName = "SidebarTests"
+               BlueprintName = "SidebarTests"
+               ReferencedContainer = "container:Packages/Sidebar">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "StatusNetworkServiceTests"
                BuildableName = "StatusNetworkServiceTests"
                BlueprintName = "StatusNetworkServiceTests"
@@ -175,6 +225,16 @@
                BlueprintIdentifier = "StatusRepositoryTests"
                BuildableName = "StatusRepositoryTests"
                BlueprintName = "StatusRepositoryTests"
+               ReferencedContainer = "container:Packages/Status">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "StatusTests"
+               BuildableName = "StatusTests"
+               BlueprintName = "StatusTests"
                ReferencedContainer = "container:Packages/Status">
             </BuildableReference>
          </TestableReference>
