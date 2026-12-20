@@ -34,39 +34,21 @@ import Testing
 struct PastebinRepositoryTests {
 
     @Test
-    func `It should neither fetch, create nor delete when logged out`() async throws {
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = PastebinNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
         let repository = makeRepository(
             networkService: networkService,
-            persistenceService: persistenceService,
             authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
-        )
-
-        try persistenceService.storePastes(
-            address: "alice",
-            pastes: [makeStorablePaste(title: "notes", address: "alice")]
         )
 
         // When
         try await repository.fetchPastes()
-        try await repository.createOrUpdatePaste(
-            address: "alice",
-            title: "todo",
-            content: "Todo",
-            isListed: true
-        )
-        try await repository.deletePaste(address: "alice", title: "notes")
 
         // Then
         #expect(
             networkService.calls.isEmpty,
             "It should return without calling the network"
-        )
-        #expect(
-            try fetchPastes(in: repository).map(\.title) == ["notes"],
-            "It should not delete the paste locally"
         )
     }
 
@@ -105,118 +87,6 @@ struct PastebinRepositoryTests {
         )
     }
 
-    @Test
-    func `It should create or update the paste and then refetch the pastes of the current address`() async throws {
-        // Given
-        let networkService = PastebinNetworkServiceProtocolMock()
-        let repository = makeRepository(networkService: networkService)
-
-        // When
-        try await repository.createOrUpdatePaste(
-            address: "bob",
-            title: "notes",
-            content: "Notes",
-            isListed: true
-        )
-
-        // Then
-        #expect(
-            networkService.calls == [
-                .createOrUpdatePaste(address: "bob", title: "notes", content: "Notes", listed: true),
-                .fetchPastes(address: "alice")
-            ],
-            "It should forward the arguments, then refetch for the session address rather than the given one"
-        )
-    }
-
-    @Test
-    func `It should create or update the paste without refetching when there is no address`() async throws {
-        // Given
-        let networkService = PastebinNetworkServiceProtocolMock()
-        let repository = makeRepository(
-            networkService: networkService,
-            sessionService: SessionServiceProtocolMock(address: .notSet)
-        )
-
-        // When
-        try await repository.createOrUpdatePaste(
-            address: "bob",
-            title: "notes",
-            content: "Notes",
-            isListed: false
-        )
-
-        // Then
-        #expect(
-            networkService.calls == [
-                .createOrUpdatePaste(address: "bob", title: "notes", content: "Notes", listed: false)
-            ],
-            "It should create or update the paste on the given address and skip the refetch"
-        )
-    }
-
-    @Test
-    func `It should delete the paste remotely and locally`() async throws {
-        // Given
-        let networkService = PastebinNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
-        let repository = makeRepository(
-            networkService: networkService,
-            persistenceService: persistenceService
-        )
-
-        try persistenceService.storePastes(
-            address: "bob",
-            pastes: [
-                makeStorablePaste(title: "notes", address: "bob"),
-                makeStorablePaste(title: "todo", address: "bob")
-            ]
-        )
-
-        // When
-        try await repository.deletePaste(address: "bob", title: "notes")
-
-        // Then
-        #expect(
-            networkService.calls == [.deletePaste(address: "bob", title: "notes")],
-            "It should forward the address and title"
-        )
-        #expect(
-            try fetchPastes(in: repository).map(\.title) == ["todo"],
-            "It should remove the deleted paste from the store"
-        )
-    }
-
-    @Test
-    func `It should delete the paste without an address in the session`() async throws {
-        // Given
-        let networkService = PastebinNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
-        let repository = makeRepository(
-            networkService: networkService,
-            persistenceService: persistenceService,
-            sessionService: SessionServiceProtocolMock(address: .notSet)
-        )
-
-        try persistenceService.storePastes(
-            address: "bob",
-            pastes: [makeStorablePaste(title: "notes", address: "bob")]
-        )
-
-        // When
-        try await repository.deletePaste(address: "bob", title: "notes")
-
-        // Then
-        #expect(
-            networkService.calls == [.deletePaste(address: "bob", title: "notes")],
-            "It should not require a session address to delete"
-        )
-        #expect(
-            try fetchPastes(in: repository).isEmpty,
-            "It should remove the deleted paste from the store"
-        )
-    }
-
     @Test(arguments: Operation.allCases)
     func `It should propagate the network error and leave the store untouched when a request fails`(
         operation: Operation
@@ -252,35 +122,6 @@ struct PastebinRepositoryTests {
             "It should not change the store, so a failed deletion keeps the local paste"
         )
     }
-
-    @Test
-    func `It should propagate the refetch error after a successful create or update`() async {
-        // Given
-        let networkService = PastebinNetworkServiceProtocolMock(failingMethods: [.fetchPastes])
-        let repository = makeRepository(networkService: networkService)
-
-        // When
-        await #expect(
-            throws: PastebinNetworkServiceProtocolMock.Failure.self,
-            "It should rethrow the error of the refetch"
-        ) {
-            try await repository.createOrUpdatePaste(
-                address: "alice",
-                title: "notes",
-                content: "Notes",
-                isListed: true
-            )
-        }
-
-        // Then
-        #expect(
-            networkService.calls == [
-                .createOrUpdatePaste(address: "alice", title: "notes", content: "Notes", listed: true),
-                .fetchPastes(address: "alice")
-            ],
-            "It should have sent the create or update before the failing refetch"
-        )
-    }
 }
 
 // MARK: - Operation
@@ -292,6 +133,8 @@ extension PastebinRepositoryTests {
         case fetch
         case createOrUpdate
         case delete
+
+        static let mutations: [Operation] = [.createOrUpdate, .delete]
 
         var expectedCall: PastebinNetworkServiceProtocolMock.Call {
             switch self {
@@ -349,14 +192,20 @@ extension PastebinRepositoryTests {
         )
     }
 
-    func makePasteResponse(
-        title: String
-    ) -> PasteResponse {
-        PasteResponse(
-            title: title,
-            content: "Content",
-            modifiedOn: 0,
-            listed: false
+    func makeFetchedPastes(
+        address: String,
+        titles: [String]
+    ) -> FetchedPastes {
+        FetchedPastes(
+            address: address,
+            pastes: titles.map { title in
+                PasteResponse(
+                    title: title,
+                    content: "Content",
+                    modifiedOn: 0,
+                    listed: false
+                )
+            }
         )
     }
 

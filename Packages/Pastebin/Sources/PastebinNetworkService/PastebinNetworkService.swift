@@ -38,15 +38,16 @@ public protocol PastebinNetworkServiceProtocol: AnyObject, Sendable {
 
     /// Provides a stream of paste collection updates.
     ///
-    /// This method returns an AsyncStream that emits arrays of `PasteResponse` objects
-    /// whenever paste collections are fetched or modified. This enables reactive UI updates
-    /// and real-time synchronization between network operations and local storage.
+    /// This method returns an AsyncStream that emits a `FetchedPastes` value, pairing the
+    /// fetched `PasteResponse` objects with the address they were fetched for, whenever paste
+    /// collections are fetched. This enables reactive UI updates and real-time
+    /// synchronization between network operations and local storage.
     ///
     /// The stream emits updates when pastes are fetched, ensuring that observers
     /// receive the most current paste collection state.
     ///
-    /// - Returns: An `AsyncStream<[PasteResponse]>` that emits paste collection updates.
-    func pastesStream() -> AsyncStream<[PasteResponse]>
+    /// - Returns: An `AsyncStream<FetchedPastes>` that emits paste collection updates.
+    func pastesStream() -> AsyncStream<FetchedPastes>
 
     /// Fetches all pastes for a specific address and emits them through the stream.
     ///
@@ -107,8 +108,8 @@ actor PastebinNetworkService: PastebinNetworkServiceProtocol {
     // MARK: - Properties
 
     private let networkClient: NetworkClientProtocol
-    private let pastesStreamContinuation: AsyncStream<[PasteResponse]>.Continuation
-    private let pastesAsyncStream: AsyncStream<[PasteResponse]>
+    private let pastesStreamContinuation: AsyncStream<FetchedPastes>.Continuation
+    private let pastesAsyncStream: AsyncStream<FetchedPastes>
 
     // MARK: - Lifecycle
 
@@ -117,14 +118,14 @@ actor PastebinNetworkService: PastebinNetworkServiceProtocol {
     ) {
         self.networkClient = networkClient
 
-        let (stream, continuation) = AsyncStream<[PasteResponse]>.makeStream()
+        let (stream, continuation) = AsyncStream<FetchedPastes>.makeStream()
         pastesAsyncStream = stream
         pastesStreamContinuation = continuation
     }
 
     // MARK: - Public
 
-    nonisolated func pastesStream() -> AsyncStream<[PasteResponse]> {
+    nonisolated func pastesStream() -> AsyncStream<FetchedPastes> {
         pastesAsyncStream
     }
 
@@ -135,7 +136,12 @@ actor PastebinNetworkService: PastebinNetworkServiceProtocol {
             address: address
         )
 
-        pastesStreamContinuation.yield(pastes)
+        pastesStreamContinuation.yield(
+            FetchedPastes(
+                address: address,
+                pastes: pastes
+            )
+        )
     }
 
     func createOrUpdatePaste(

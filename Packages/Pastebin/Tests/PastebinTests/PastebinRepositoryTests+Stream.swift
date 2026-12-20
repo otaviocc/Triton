@@ -32,16 +32,21 @@ import Testing
 extension PastebinRepositoryTests {
 
     @Test
-    func `It should persist the lists the stream emits for the current address`() async throws {
+    func `It should persist the lists the stream emits under the address they were fetched for`() async throws {
         // Given
         let networkService = PastebinNetworkServiceProtocolMock()
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit([
-            PasteResponse(title: "notes", content: "Notes", modifiedOn: 100, listed: true),
-            PasteResponse(title: "todo", content: "Todo", modifiedOn: 200, listed: false)
-        ])
+        networkService.emit(
+            FetchedPastes(
+                address: "alice",
+                pastes: [
+                    PasteResponse(title: "notes", content: "Notes", modifiedOn: 100, listed: true),
+                    PasteResponse(title: "todo", content: "Todo", modifiedOn: 200, listed: false)
+                ]
+            )
+        )
 
         await wait { (try? fetchPastes(in: repository).count) == 2 }
 
@@ -54,7 +59,7 @@ extension PastebinRepositoryTests {
         )
         #expect(
             pastes.allSatisfy { $0.address == "alice" },
-            "It should store the pastes under the current address"
+            "It should store the pastes under the address they were fetched for"
         )
         #expect(
             pastes.map(\.content) == ["Notes", "Todo"],
@@ -71,7 +76,7 @@ extension PastebinRepositoryTests {
     }
 
     @Test
-    func `It should store each list under the session address at the moment it arrives`() async throws {
+    func `It should store a list that arrives late under the address it was fetched for`() async throws {
         // Given
         let networkService = PastebinNetworkServiceProtocolMock()
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
@@ -80,25 +85,25 @@ extension PastebinRepositoryTests {
             sessionService: sessionService
         )
 
-        networkService.emit([makePasteResponse(title: "notes")])
+        networkService.emit(makeFetchedPastes(address: "alice", titles: ["notes"]))
         await wait { (try? fetchPastes(in: repository).isEmpty) == false }
 
         // When
         await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePasteResponse(title: "todo")])
+        networkService.emit(makeFetchedPastes(address: "alice", titles: ["notes", "todo"]))
 
-        await wait { (try? fetchPastes(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchPastes(in: repository).count) == 2 }
 
         // Then
         let pastes = try fetchPastes(in: repository)
 
         #expect(
-            pastes.filter { $0.address == "alice" }.map(\.title) == ["notes"],
-            "It should keep the first list under the address it arrived for"
+            pastes.filter { $0.address == "alice" }.map(\.title) == ["notes", "todo"],
+            "It should store the late list under the address it was fetched for"
         )
         #expect(
-            pastes.filter { $0.address == "bob" }.map(\.title) == ["todo"],
-            "It should store the second list under the new address"
+            !pastes.contains { $0.address == "bob" },
+            "It should not store the late list under the new session address"
         )
     }
 
@@ -107,21 +112,18 @@ extension PastebinRepositoryTests {
         // Given
         let networkService = PastebinNetworkServiceProtocolMock()
         let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let repository = makeRepository(
             networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
+            authSessionService: authSessionService
         )
 
-        networkService.emit([makePasteResponse(title: "notes")])
-        networkService.emit([makePasteResponse(title: "notes")])
+        networkService.emit(makeFetchedPastes(address: "alice", titles: ["notes"]))
+        networkService.emit(makeFetchedPastes(address: "alice", titles: ["notes"]))
         await wait { authSessionService.isLoggedInReadCount >= 2 }
 
         // When
-        await sessionService.setSelectedAddress("bob")
         await authSessionService.setAccessToken("token")
-        networkService.emit([makePasteResponse(title: "todo")])
+        networkService.emit(makeFetchedPastes(address: "bob", titles: ["todo"]))
 
         await wait { (try? fetchPastes(in: repository).isEmpty) == false }
 
@@ -139,28 +141,23 @@ extension PastebinRepositoryTests {
     }
 
     @Test
-    func `It should skip the lists the stream emits without an address`() async throws {
+    func `It should store the lists the stream emits even when the session has no address`() async throws {
         // Given
         let networkService = PastebinNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
         let repository = makeRepository(
             networkService: networkService,
-            sessionService: sessionService
+            sessionService: SessionServiceProtocolMock(address: .notSet)
         )
 
-        networkService.emit([makePasteResponse(title: "notes")])
-        await wait { sessionService.addressReadCount >= 1 }
-
         // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePasteResponse(title: "todo")])
+        networkService.emit(makeFetchedPastes(address: "bob", titles: ["todo"]))
 
         await wait { (try? fetchPastes(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchPastes(in: repository).map { "\($0.address)/\($0.title)" } == ["bob/todo"],
-            "It should only store the list emitted once an address is set"
+            "It should store the list under the address it was fetched for"
         )
     }
 
@@ -178,7 +175,7 @@ extension PastebinRepositoryTests {
             )
             weakRepository = repository as AnyObject
 
-            networkService.emit([makePasteResponse(title: "notes")])
+            networkService.emit(makeFetchedPastes(address: "alice", titles: ["notes"]))
 
             await wait { (try? fetchPastes(in: repository).count) == 1 }
 

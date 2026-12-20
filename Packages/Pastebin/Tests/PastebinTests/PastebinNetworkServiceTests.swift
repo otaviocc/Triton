@@ -49,14 +49,17 @@ struct PastebinNetworkServiceTests {
         try await networkService.fetchPastes(for: "alice")
 
         // Then
-        let pastes = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            pastes == [
-                PasteResponse(title: "notes", content: "Notes", modifiedOn: 100, listed: true),
-                PasteResponse(title: "todo", content: "Todo", modifiedOn: 200, listed: false)
-            ],
-            "It should map the title, content, modification time and listed flag of every paste"
+            fetched == FetchedPastes(
+                address: "alice",
+                pastes: [
+                    PasteResponse(title: "notes", content: "Notes", modifiedOn: 100, listed: true),
+                    PasteResponse(title: "todo", content: "Todo", modifiedOn: 200, listed: false)
+                ]
+            ),
+            "It should map the title, content, modification time and listed flag and pair them with the address"
         )
         #expect(
             await networkClient.requests == [
@@ -83,10 +86,10 @@ struct PastebinNetworkServiceTests {
         try await networkService.fetchPastes(for: "alice")
 
         // Then
-        let pastes = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            pastes?.map(\.listed) == [false],
+            fetched?.pastes.map(\.listed) == [false],
             "It should map a missing listed flag to false"
         )
     }
@@ -131,7 +134,7 @@ struct PastebinNetworkServiceTests {
         try await networkService.fetchPastes(for: "alice")
 
         #expect(
-            await iterator.next()?.map(\.title) == ["todo"],
+            await iterator.next()?.pastes.map(\.title) == ["todo"],
             "It should not yield anything into the stream when creating or updating"
         )
     }
@@ -180,10 +183,10 @@ struct PastebinNetworkServiceTests {
         try await networkService.fetchPastes(for: "alice")
 
         // Then
-        let pastes = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            pastes?.map(\.title) == ["notes"],
+            fetched?.pastes.map(\.title) == ["notes"],
             "It should only yield the list of the successful fetch"
         )
     }
@@ -220,14 +223,14 @@ struct PastebinNetworkServiceTests {
         try await networkService.fetchPastes(for: "alice")
 
         // Then
-        let pastes = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterFailure == 1,
             "It should not send another request after the failed one"
         )
         #expect(
-            pastes?.map(\.title) == ["todo"],
+            fetched?.pastes.map(\.title) == ["todo"],
             "It should only yield the list of the successful fetch"
         )
     }
