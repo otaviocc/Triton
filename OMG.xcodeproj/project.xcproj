@@ -68,6 +68,7 @@
         { "path": "AuthSession" },
         { "path": "DesignSystem" },
         { "path": "FoundationExtensions" },
+        { "path": "GitHubAPI" },
         { "path": "Now" },
         { "path": "OMGAPI" },
         { "path": "Pastebin" },
@@ -78,6 +79,7 @@
         { "path": "Shortcuts" },
         { "path": "Sidebar" },
         { "path": "Status" },
+        { "path": "UpdateCheck" },
         { "path": "Utilities" },
         { "path": "Weblog" },
         { "path": "Webpage" },
@@ -219,6 +221,9 @@
           "product-name": "AuthSessionServiceInterface",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "GitHubAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "Now",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -247,6 +252,9 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "Status",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "UpdateCheck",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "Weblog",

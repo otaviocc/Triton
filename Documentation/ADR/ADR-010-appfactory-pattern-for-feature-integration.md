@@ -93,9 +93,10 @@ public final class StatusAppFactory {
 | `PURLsAppFactory`, `NowAppFactory`, `WebpageAppFactory`, `WeblogAppFactory`, `PastebinAppFactory`, `WordwrapAppFactory` | yes | yes | no |
 | `AccountAppFactory`, `AuthAppFactory` | yes | no | no |
 | `SidebarAppFactory` | `makeAppView(selection:)` | no | no |
+| `UpdateCheckAppFactory` | yes | no | no |
 | `AccountUpdateAppFactory` | no | no | no |
 
-`SidebarAppFactory.makeAppView(selection:)` takes a binding to the selected feature. `AccountUpdateAppFactory` has no UI: its only entry point is `makeAccountUpdateService()`, which returns the service that keeps account data up to date.
+`SidebarAppFactory.makeAppView(selection:)` takes a binding to the selected feature. `UpdateCheckAppFactory.makeAppView()` returns the new version notice, which is empty when the app is up to date ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md)). `AccountUpdateAppFactory` has no UI: its only entry point is `makeAccountUpdateService()`, which returns the service that keeps account data up to date.
 
 **Integration with TritonEnvironment:**
 
@@ -128,6 +129,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 
 - `TritonApp` adds each feature's `makeScene()` to its scene list, next to the main `TritonScene`.
 - `DetailView` switches over the selected `RouteFeature` and returns the matching factory's `makeAppView()`.
+- `TritonScene` puts `SidebarAppFactory.makeAppView(selection:)` in the sidebar column and, on macOS, `UpdateCheckAppFactory.makeAppView()` in its bottom inset above the network activity bar.
 - `SettingsView` shows the features' `makeSettingsView()` results.
 
 **Why Factories Over Direct Instantiation:**
@@ -172,6 +174,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 - [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Factories are part of feature structure
 - [ADR-008: MicroContainer for Dependency Injection](ADR-008-microcontainer-for-dependency-injection.md) - Factories registered in container
 - [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md) - Factories are integration layer
+- [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md) - `UpdateCheckAppFactory` and its place in the sidebar
 
 **Notes:**
 

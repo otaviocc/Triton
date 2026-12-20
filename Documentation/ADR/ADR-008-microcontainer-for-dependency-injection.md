@@ -56,7 +56,9 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
         sessionServiceFactory: any SessionServiceFactoryProtocol,
         networkClient: any OMGAPIFactoryProtocol,
         shortcutsServiceFactory: any ShortcutsServiceFactoryProtocol,
-        clipboardServiceFactory: any ClipboardServiceFactoryProtocol
+        clipboardServiceFactory: any ClipboardServiceFactoryProtocol,
+        gitHubAPIFactory: any GitHubAPIFactoryProtocol,
+        currentVersion: String
     ) {
         // Register core service with singleton allocation
         container.register(
@@ -98,7 +100,7 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
 }
 ```
 
-`TritonEnvironment` also has a parameterless `init()` that passes the real factories to the initializer above.
+`TritonEnvironment` also has a parameterless `init()` that passes the real factories, and `Bundle.main.shortVersion` as the current version, to the initializer above.
 
 **Inside a Feature:**
 

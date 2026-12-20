@@ -35,7 +35,7 @@ Views ← Read @Model objects with @Query
 **Layer Responsibilities:**
 
 1. **OMGAPI Package (DTOs)**
-   - Contains all request and response models
+   - Contains all request and response models for the omg.lol API. The GitHubAPI package holds the GitHub ones (`LatestReleaseResponse`) under the same rules
    - Matches API structure exactly (Codable)
    - Marked `Sendable` for concurrency safety
    - Public. The response DTOs are used only by NetworkService targets
@@ -47,6 +47,7 @@ Views ← Read @Model objects with @Query
 
 3. **Repository Layer**
    - Maps response models to `Storable…` value types, adding what the response lacks: the address the data belongs to. That address is the one the fetch was for, never the session's address when the data arrives. In the stream features the network service yields it with the response models (`FetchedPURLs`, `FetchedPastes`, `FetchedWebpage`, `FetchedNowPage`, `FetchedWordwrapEntries`). In the direct-style features the repository keeps the address it fetched for and stores under it
+   - UpdateCheck stores nothing: `UpdateCheckRepository` maps the `ReleaseResponse` to an `AvailableUpdate` and returns it to the view model ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md))
    - Coordinates between the network stream and local storage. The direct-style features of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md) (Pics, Weblog, Statuslog, AccountUpdate) are the exception: their network service returns the response models and the repository maps and stores them itself. In Weblog, for example, `WeblogNetworkService.fetchWeblogEntries(for:)` returns `[EntryResponse]` and `WeblogRepository.fetchEntries()` stores them
 
 4. **PersistenceService Layer**
@@ -179,7 +180,8 @@ Alternatives considered:
 - [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md) - DTOs flow through layers
 - [ADR-006: Swift Data over Core Data](ADR-006-swift-data-over-core-data.md) - @Model types are mapping targets
 - [ADR-007: MicroClient for HTTP Communication](ADR-007-microclient-for-http-communication.md) - NetworkRequest uses DTOs for response types
+- [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md) - A repository that returns its mapped result instead of storing it
 
 **Notes:**
 
-The DTO-based approach provides clean separation between API contracts and domain models. While it requires mapping code, the benefits of decoupling and type safety outweigh the boilerplate cost. The OMGAPI package serves as the single source of truth for API data structures, and only the NetworkService targets use its response types.
+The DTO-based approach provides clean separation between API contracts and domain models. While it requires mapping code, the benefits of decoupling and type safety outweigh the boilerplate cost. The OMGAPI package serves as the single source of truth for omg.lol API data structures, and GitHubAPI for GitHub's, and only the NetworkService targets use their response types.

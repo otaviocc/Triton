@@ -26,7 +26,7 @@ I adopted a strict layered architecture with enforced one-way dependency flow. T
            ↓
   Network & Persistence Services
            ↓
-    Shared Services (OMGAPI, SessionService, DesignSystem)
+    Shared Services (OMGAPI, GitHubAPI, SessionService, DesignSystem)
            ↓
 Foundation Modules (FoundationExtensions, Utilities)
 ```
@@ -35,16 +35,16 @@ Foundation Modules (FoundationExtensions, Utilities)
 
 1. **UI → Repository (NOT → Services):** Views and ViewModels depend on Repository protocols, never on a NetworkService or PersistenceService. The feature target lists its Repository target as its only layer dependency. Pics is the exception, also listing `PicsPersistenceService` and `PicsAltTextService`, and Account has no layers. Views do use the SwiftData `@Model` types that the PersistenceService target defines, and read them with `@Query`
 2. **Repository → Services:** Repositories coordinate between NetworkService and PersistenceService layers
-3. **Services → Shared Utilities:** Services depend only on infrastructure (OMGAPI, SessionService) and utilities
+3. **Services → Shared Utilities:** Services depend only on infrastructure (OMGAPI, GitHubAPI, SessionService) and utilities
 4. **No upward dependencies:** Lower layers cannot import higher layers
-5. **Cross-cutting packages independent:** Infrastructure packages (DesignSystem, OMGAPI) do not depend on features
+5. **Cross-cutting packages independent:** Infrastructure packages (DesignSystem, OMGAPI, GitHubAPI) do not depend on features
 
 **Layer Responsibilities:**
 
 - **Views (SwiftUI):** Presentation logic only, reading cached data with `@Query` and delegating actions to ViewModels
 - **ViewModels (`@MainActor`, `@Observable` when they hold UI state):** UI state management, coordinating user actions via Repository protocols and shared services such as the session and clipboard services
 - **Repositories:** Domain logic, caching strategies, data coordination between network and persistence
-- **NetworkService:** API communication, mapping remote payloads to DTOs (OMGAPI models)
+- **NetworkService:** API communication, mapping remote payloads to DTOs (OMGAPI models, or GitHubAPI models in UpdateCheck)
 - **PersistenceService:** Swift Data storage. Owns the `ModelContainer`, defines the `@Model` types and the `Storable…` value types that repositories hand it
 - **Shared Infrastructure:** Cross-cutting concerns (HTTP client, session management, UI components)
 - **Foundation Modules:** Pure utilities with no domain knowledge

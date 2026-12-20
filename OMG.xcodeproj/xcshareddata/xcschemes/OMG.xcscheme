@@ -112,6 +112,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "GitHubAPITests"
+               BuildableName = "GitHubAPITests"
+               BlueprintName = "GitHubAPITests"
+               ReferencedContainer = "container:Packages/GitHubAPI">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "NowTests"
                BuildableName = "NowTests"
                BlueprintName = "NowTests"
@@ -236,6 +246,16 @@
                BuildableName = "StatusTests"
                BlueprintName = "StatusTests"
                ReferencedContainer = "container:Packages/Status">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "UpdateCheckTests"
+               BuildableName = "UpdateCheckTests"
+               BlueprintName = "UpdateCheckTests"
+               ReferencedContainer = "container:Packages/UpdateCheck">
             </BuildableReference>
          </TestableReference>
          <TestableReference
