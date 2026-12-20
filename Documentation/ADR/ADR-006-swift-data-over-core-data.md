@@ -27,6 +27,10 @@ I migrated from Core Data to Swift Data for all persistence in the OMG applicati
 3. **Main context:** PersistenceService implementations write through `container.mainContext` in `@MainActor` methods
 4. **Value types in, models out:** Repositories hand the service `Storable…` structs. Only the service creates `@Model` instances
 5. **Query patterns:** Views read with `@Query`, using `FetchDescriptor` factories that the PersistenceService target provides. Writes go through the PersistenceService protocol
+6. **Schema changes stay lightweight:** There is no `VersionedSchema`, so every change to a `@Model` must let SwiftData's automatic migration open the store already on disk. If it cannot, `ModelContainer` creation fails, the PersistenceService factory hits its `fatalError("failed to create the storage container")`, and the app crashes at launch. So:
+   - A new non-optional attribute gets a default value. `WeblogTag.address` and `SomeTag.address` are declared `= ""`. Rows stored before the change read back with an empty address, which no address queries, until the store is cleared on logout.
+   - A renamed attribute keeps its stored name with `@Attribute(originalName:)`. `WordwrapEntry.updatedAt` is `@Attribute(originalName: "updated")`.
+   - Each such change comes with a test that writes a store in the old shape to disk, using nested copies of the old `@Model`s, and then opens it with the current models: `WordwrapEntryTests`, `WeblogTagTests` and `PicsPersistenceServiceTests+Migration.swift`.
 
 **Example Structure:**
 
@@ -105,6 +109,7 @@ public extension FetchDescriptor where T == PURL {
 - **Data migration:** Had to handle Core Data to Swift Data data migration
 - **Maturity:** Swift Data is newer with fewer resources than Core Data
 - **Feature parity:** Some advanced Core Data features not available (not needed for this app)
+- **Unforgiving schema changes:** A model change that automatic migration cannot handle crashes the app at launch on every machine with an existing store, so each change needs an on-disk test
 
 ### Neutral
 
@@ -135,6 +140,7 @@ The migration from Core Data to Swift Data involved:
 
 - [ADR-002: Layered Architecture and Dependency Direction](ADR-002-layered-architecture-and-dependency-direction.md) - Swift Data lives in PersistenceService layer
 - [ADR-004: Migration from Combine to Async/Await](ADR-004-migration-from-combine-to-async-await.md) - Swift Data naturally supports async/await
+- [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md) - The on-disk migration tests are its exception to in-memory persistence
 
 **Notes:**
 

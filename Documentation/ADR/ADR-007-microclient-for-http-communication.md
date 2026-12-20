@@ -99,7 +99,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 - **OMGAPI package:** Contains OMGAPIFactory, the request factories and all request/response DTOs
 - **NetworkService layer:** Each feature's NetworkService depends on OMGAPI and uses MicroClient
 - **Repository coordination:** Repositories consume NetworkService protocols
-- **Error handling:** Network errors propagate as thrown errors through the repository to the view model
+- **Error handling:** Network errors propagate as thrown errors through the repository to the view model. The exception is the refetch after a mutation the server accepted, which is best-effort and swallows its error (see ADR-013)
 
 **Related Decisions:**
 

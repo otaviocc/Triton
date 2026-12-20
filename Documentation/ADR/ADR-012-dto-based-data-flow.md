@@ -46,7 +46,7 @@ Views ← Read @Model objects with @Query
    - Keeps OMGAPI types out of the layers above, so the repository does not depend on the API shape
 
 3. **Repository Layer**
-   - Maps response models to `Storable…` value types, adding what the response lacks, such as the current address
+   - Maps response models to `Storable…` value types, adding what the response lacks: the address the data belongs to. That address is the one the fetch was for, never the session's address when the data arrives. In the stream features the network service yields it with the response models (`FetchedPURLs`, `FetchedPastes`, `FetchedWebpage`, `FetchedNowPage`, `FetchedWordwrapEntries`). In the direct-style features the repository keeps the address it fetched for and stores under it
    - Coordinates between the network stream and local storage. The direct-style features of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md) (Pics, Weblog, Statuslog, AccountUpdate) are the exception: their network service returns the response models and the repository maps and stores them itself. In Weblog, for example, `WeblogNetworkService.fetchWeblogEntries(for:)` returns `[EntryResponse]` and `WeblogRepository.fetchEntries()` stores them
 
 4. **PersistenceService Layer**
@@ -87,6 +87,12 @@ public struct PURLResponse: Identifiable, Equatable, Sendable {
     }
 }
 
+// The stream pairs the response models with the address they were fetched for
+public struct FetchedPURLs: Equatable, Sendable {
+    public let address: String
+    public let purls: [PURLResponse]
+}
+
 actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     func fetchPURLs(for address: String) async throws {
         let request = PURLsRequestFactory.makeAllPURLsRequest(address: address)
@@ -94,7 +100,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
         let purls = response.value.response.purls.map(PURLResponse.init)
 
         // Emit response models through the stream
-        purlsStreamContinuation.yield(purls)
+        purlsStreamContinuation.yield(FetchedPURLs(address: address, purls: purls))
     }
 }
 

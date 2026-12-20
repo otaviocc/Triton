@@ -36,12 +36,13 @@ I adopted a protocol-first approach for repositories and services, where:
 public protocol PURLsNetworkServiceProtocol: AnyObject, Sendable {
     /// Provides a stream of PURL collection updates.
     ///
-    /// This method returns an AsyncStream that emits arrays of `PURLResponse` objects
-    /// whenever PURL collections are fetched or modified. This enables reactive UI updates
-    /// and real-time synchronization between network operations and local storage.
+    /// This method returns an AsyncStream that emits a `FetchedPURLs` value, pairing the
+    /// fetched `PURLResponse` objects with the address they were fetched for, whenever PURL
+    /// collections are fetched or modified. This enables reactive UI updates and real-time
+    /// synchronization between network operations and local storage.
     ///
-    /// - Returns: An `AsyncStream<[PURLResponse]>` that emits PURL collection updates.
-    func purlsStream() -> AsyncStream<[PURLResponse]>
+    /// - Returns: An `AsyncStream<FetchedPURLs>` that emits PURL collection updates.
+    func purlsStream() -> AsyncStream<FetchedPURLs>
 
     /// Fetches all PURLs for a specific address and emits them through the stream.
     ///
@@ -56,7 +57,7 @@ public protocol PURLsNetworkServiceProtocol: AnyObject, Sendable {
 /// Actor implementation without public documentation
 actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     private let networkClient: NetworkClientProtocol
-    private let purlsStreamContinuation: AsyncStream<[PURLResponse]>.Continuation
+    private let purlsStreamContinuation: AsyncStream<FetchedPURLs>.Continuation
 
     init(networkClient: NetworkClientProtocol) {
         self.networkClient = networkClient
@@ -140,7 +141,8 @@ public protocol PURLsRepositoryProtocol: Sendable {
 - **Repository layer:** Repositories depend on service protocols, not implementations
 - **Dependency injection:** Feature environments register protocol types in their DependencyContainer
 - **View models:** Depend on repository protocols
-- **Previews and tests:** Mother Objects return fakes that conform to the protocols (see ADR-016)
+- **Previews:** Mother Objects return fakes that conform to the protocols (see ADR-016)
+- **Tests:** `<Protocol>Mock` doubles conform to the same protocols and record calls (see ADR-019)
 
 ```swift
 // Repository depends on service protocols

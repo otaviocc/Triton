@@ -46,23 +46,20 @@ actor PURLsRepository: PURLsRepositoryProtocol {
     private func startPURLsSync() {
         streamTask = Task { [weak self, networkService] in
             // Listen to network service stream
-            for await purls in networkService.purlsStream() {
+            for await fetched in networkService.purlsStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
-                // Automatically persist incoming data
+                // Persist under the address the list was fetched for
                 do {
-                    let storablePurls = purls.map { purlResponse in
+                    let storablePurls = fetched.purls.map { purlResponse in
                         StorablePURL(
-                            address: current,
+                            address: fetched.address,
                             purlResponse: purlResponse
                         )
                     }
-                    try await persistenceService.storePURLs(address: current, purls: storablePurls)
+                    try await persistenceService.storePURLs(address: fetched.address, purls: storablePurls)
                 } catch {
                     print("Failed to persist PURLs: \(error)")
                 }
@@ -78,29 +75,34 @@ NetworkServices emit data through AsyncStream, enabling reactive updates:
 
 ```swift
 actor PURLsNetworkService: PURLsNetworkServiceProtocol {
-    private let purlsStreamContinuation: AsyncStream<[PURLResponse]>.Continuation
-    private let purlsAsyncStream: AsyncStream<[PURLResponse]>
+    private let purlsStreamContinuation: AsyncStream<FetchedPURLs>.Continuation
+    private let purlsAsyncStream: AsyncStream<FetchedPURLs>
 
-    nonisolated func purlsStream() -> AsyncStream<[PURLResponse]> {
+    nonisolated func purlsStream() -> AsyncStream<FetchedPURLs> {
         purlsAsyncStream
     }
 
     func fetchPURLs(for address: String) async throws {
-        let purls = try await fetchPURLs(address: address)
-
         // Emit through stream for automatic caching
-        purlsStreamContinuation.yield(purls)
+        try await fetchAndYieldPURLs(address: address)
     }
 
     func addPURL(address: String, name: String, url: String) async throws {
         _ = try await createPURL(address: address, name: name, url: url)
 
-        // Fetch again and emit, so the new PURL reaches the cache
+        // Fetch the same address again, so the new PURL reaches the cache.
+        // The PURL was created, so a failed refetch does not fail the call
+        try? await fetchAndYieldPURLs(address: address)
+    }
+
+    private func fetchAndYieldPURLs(address: String) async throws {
         let purls = try await fetchPURLs(address: address)
-        purlsStreamContinuation.yield(purls)
+        purlsStreamContinuation.yield(FetchedPURLs(address: address, purls: purls))
     }
 }
 ```
+
+Each stream carries the address its fetch was for: `FetchedPURLs`, `FetchedPastes`, `FetchedWebpage`, `FetchedNowPage` and `FetchedWordwrapEntries`. The repository stores what arrives under that address and does not read the session address, so a list that arrives after the user switched addresses still lands under the address it belongs to. The direct-style repositories do the same with the address they read before the request: `WeblogRepository` and `PicsRepository` store under it even if the session changed while the request was in flight.
 
 ### 3. SwiftData as Cache
 
@@ -129,7 +131,7 @@ struct PURLsListView: View {
 }
 ```
 
-Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. The repository passes the address it fetched for, so an empty collection clears that address's cached items and leaves other addresses alone.
+Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. The repository passes the address it fetched for, so an empty collection clears that address's cached items and leaves other addresses alone. The same applies to derived models: `WeblogTag` and `SomeTag` carry the address, so storing one address's entries or pictures replaces only that address's tags.
 
 **Caching Strategy:**
 
@@ -160,8 +162,10 @@ Current approach: **Server wins** (last-write-wins)
 **Cache Invalidation:**
 
 - **Explicit fetch:** Repository `fetchPURLs()` method triggers network call. It returns without fetching when the user is signed out or no address is selected
-- **Create:** The network service fetches the collection again and emits it through the stream
-- **Delete:** The repository deletes the item from the cache directly, after the server confirmed the deletion
+- **Signed out mutations:** A repository that checks login throws its typed `<Feature>RepositoryError.notLoggedIn` from a create, update or delete instead of calling the network, for example `PURLsRepositoryError.notLoggedIn`. PURLs, Pastebin, Webpage, Now, Wordwrap, Weblog and Pics do this. `StatusRepository` does not check login
+- **Create and update:** The collection is fetched again for the address passed to the mutation, not the session's current address. In PURLs the network service does this inside `addPURL`. In Pastebin, Webpage, Now, Wordwrap and Weblog the repository calls the fetch after the network service returns. In Pics the view model calls `fetchPictures(for:)` after the mutation, with the address it uploaded to or edited on. `UploadViewModel` reads `selectedAddress` once, at the start of its task, and uses it for both calls. `fetchPictures(for:)` checks login but never reads the session, unlike `fetchPictures()`, which the list and the Refresh command still use. In Statuslog the view model calls `fetchStatuses()` after posting, because the timeline is not per address
+- **Best-effort refetch:** Once the server accepted the change, a failed refetch is ignored (`try?`) and the mutation still succeeds, so the editor dismisses. A failed mutation throws and fetches nothing
+- **Delete:** The repository deletes the item from the cache directly, after the server confirmed the deletion. Weblog fetches the entries again instead
 - **No TTL:** Data remains valid until explicitly refreshed
 
 **Consequences:**
@@ -190,7 +194,7 @@ Current approach: **Server wins** (last-write-wins)
 1. **Initial load:** The list view's `.task` fetches when the list appears. `StatusListView` has none and relies on the repository's own fetches
 2. **On a timer:** The Statuslog timeline every 30 seconds, account data every hour
 3. **User-initiated:** The Refresh command (⌘R) calls the focused feature's `FeatureRefreshAction`
-4. **After mutations:** Create operations fetch again, delete operations update the cache directly
+4. **After mutations:** Create and update operations fetch the mutated address again, best-effort. Delete operations update the cache directly, except in Weblog, which fetches again
 
 **Related Decisions:**
 

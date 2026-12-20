@@ -88,6 +88,7 @@ The view model does not hold the PURLs themselves. List views read them from Swi
 - **Dependencies are `private let`:** Observation does not track constants, so they need no annotation.
 - **`@ObservationIgnored`:** Used for stored `var`s that must not trigger view updates. These are mostly `Task` handles, plus a few private caches and flags the view never reads.
 - **Stored, not computed, derived state:** A value derived from several properties, such as an editor's `isSubmitDisabled`, is a stored property updated in `didSet`. A view that reads it re-runs only when the result changes.
+- **One submit at a time:** An editor or composer that submits to a repository guards its submit method with `guard !isSubmitting, !shouldDismiss else { return }` and sets `isSubmitting = true` before starting its `Task`. A second tap while the request is in flight, or after it succeeded and the sheet is dismissing, does nothing, whether or not the view disabled the button. A failed submit resets `isSubmitting` in a `defer`, so the user can retry. All eleven submitting view models follow this, from `AddPURLViewModel` to `PostStatusViewModel`.
 - **Not everything is `@Observable`:** A view model with no UI state is a plain `@MainActor final class`. The shared list view models, such as `PURLsListViewModel`, only hold dependencies and row actions.
 
 **Consequences:**
