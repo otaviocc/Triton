@@ -153,7 +153,7 @@ extension EditorViewModelTests {
 
         // When
         viewModel.publishNowPage()
-        await wait { !repository.calls.isEmpty }
+        await wait { !repository.calls.isEmpty && !viewModel.isSubmitting }
 
         // Then
         #expect(
