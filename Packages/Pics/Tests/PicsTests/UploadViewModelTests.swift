@@ -200,7 +200,7 @@ struct UploadViewModelTests {
         viewModel.generateAltText()
         await wait { altTextService.requestCount == 1 }
 
-        weak var previousImage = viewModel.previewImage
+        weak let previousImage = viewModel.previewImage
 
         #expect(
             viewModel.isGeneratingAltText,
@@ -246,7 +246,7 @@ struct UploadViewModelTests {
         viewModel.generateAltText()
         await wait { altTextService.requestCount == 1 }
 
-        weak var image = viewModel.previewImage
+        weak let image = viewModel.previewImage
 
         // When
         viewModel.generateAltText()
