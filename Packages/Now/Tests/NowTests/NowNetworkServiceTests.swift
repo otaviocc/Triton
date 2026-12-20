@@ -142,10 +142,7 @@ struct NowNetworkServiceTests {
     func `It should throw and yield nothing when updating fails`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: [
-                .update("alice"): makeUpdateNowPageData(),
-                .fetch("alice"): makeNowPageData(content: "Reading", updated: 1, listed: 1)
-            ],
+            responses: [.fetch("alice"): makeNowPageData(content: "Reading", updated: 1, listed: 1)],
             failingEndpoints: [.update("alice")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
