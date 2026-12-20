@@ -49,35 +49,30 @@ struct WordwrapRepositoryTests {
 
     nonisolated static let mutations: [WordwrapNetworkServiceProtocolMock.Method] = [.createEntry, .updateEntry]
 
+    nonisolated static let changes: [WordwrapNetworkServiceProtocolMock.Method] = [
+        .createEntry,
+        .updateEntry,
+        .deleteEntry
+    ]
+
     // MARK: - Tests
 
     @Test
-    func `It should neither fetch, create, update nor delete when logged out`() async throws {
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
         let repository = makeRepository(
             networkService: networkService,
-            persistenceService: persistenceService,
             authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
         )
 
-        try persistenceService.storeEntries(address: "bob", entries: [makeStorableEntry(entry: "one", address: "bob")])
-
         // When
         try await repository.fetchEntries()
-        try await mutate(repository, .createEntry)
-        try await mutate(repository, .updateEntry)
-        try await repository.deleteEntry(address: "bob", entry: "one")
 
         // Then
         #expect(
             networkService.calls.isEmpty,
             "It should return without calling the network"
-        )
-        #expect(
-            try fetchEntries(in: repository).map(\.entry) == ["one"],
-            "It should not delete the entry locally"
         )
     }
 
@@ -117,7 +112,7 @@ struct WordwrapRepositoryTests {
     }
 
     @Test(arguments: createCases)
-    func `It should create on the given address and then refetch the current address`(
+    func `It should create on the given address and then refetch that address`(
         isPublished: Bool,
         allowsReplies: Bool,
         crossPostsToMastodon: Bool
@@ -145,14 +140,14 @@ struct WordwrapRepositoryTests {
                     allowReplies: allowsReplies,
                     mastodon: crossPostsToMastodon
                 ),
-                .fetchEntries(address: "alice")
+                .fetchEntries(address: "bob")
             ],
-            "It should forward every argument and then refetch the address in the session"
+            "It should forward every argument and then refetch the given address, not the one in the session"
         )
     }
 
     @Test(arguments: updateCases)
-    func `It should update on the given address and then refetch the current address`(
+    func `It should update on the given address and then refetch that address`(
         isPublished: Bool,
         allowsReplies: Bool,
         crossPostsToMastodon: Bool?
@@ -182,14 +177,14 @@ struct WordwrapRepositoryTests {
                     allowReplies: allowsReplies,
                     mastodon: crossPostsToMastodon
                 ),
-                .fetchEntries(address: "alice")
+                .fetchEntries(address: "bob")
             ],
-            "It should forward every argument and then refetch the address in the session"
+            "It should forward every argument and then refetch the given address, not the one in the session"
         )
     }
 
     @Test(arguments: mutations)
-    func `It should mutate without an address but skip the refetch`(
+    func `It should mutate and refetch the given address even when the session has no address`(
         mutation: WordwrapNetworkServiceProtocolMock.Method
     ) async throws {
         // Given
@@ -204,8 +199,12 @@ struct WordwrapRepositoryTests {
 
         // Then
         #expect(
-            networkService.calls.map(\.method) == [mutation],
-            "It should send the mutation without refetching"
+            networkService.calls.map(\.method) == [mutation, .fetchEntries],
+            "It should send the mutation and then refetch"
+        )
+        #expect(
+            networkService.calls.last == .fetchEntries(address: "bob"),
+            "It should refetch the given address without reading the session address"
         )
     }
 
@@ -291,18 +290,24 @@ extension WordwrapRepositoryTests {
         )
     }
 
-    func makeEntryResponse(
-        entry: String
-    ) -> WordwrapEntryResponse {
-        WordwrapEntryResponse(
-            entry: entry,
-            url: "https://wordwrap.lol/alice/\(entry)",
-            text: "Hello, Wordwrap!",
-            published: true,
-            allowReplies: false,
-            mastodonURL: nil,
-            created: 100,
-            updated: 100
+    func makeFetchedEntries(
+        address: String,
+        entries: [String]
+    ) -> FetchedWordwrapEntries {
+        FetchedWordwrapEntries(
+            address: address,
+            entries: entries.map { entry in
+                WordwrapEntryResponse(
+                    entry: entry,
+                    url: "https://wordwrap.lol/\(address)/\(entry)",
+                    text: "Hello, Wordwrap!",
+                    published: true,
+                    allowReplies: false,
+                    mastodonURL: nil,
+                    created: 100,
+                    updated: 100
+                )
+            }
         )
     }
 
@@ -315,7 +320,7 @@ extension WordwrapRepositoryTests {
             url: "https://wordwrap.lol/\(address)/\(entry)",
             text: "Hello, Wordwrap!",
             created: 100,
-            updated: 100,
+            updatedAt: 100,
             address: address,
             published: true,
             allowReplies: false,
@@ -345,18 +350,20 @@ extension WordwrapRepositoryTests {
                 allowsReplies: false,
                 crossPostsToMastodon: nil
             )
-        case .deleteEntry, .fetchEntries:
-            Issue.record("\(mutation) is not a mutation that refetches")
+        case .deleteEntry:
+            try await repository.deleteEntry(address: "bob", entry: "one")
+        case .fetchEntries:
+            Issue.record("\(mutation) is not a mutation")
         }
     }
 
     func countEntries(
-        updated: Double,
+        updatedAt: Double,
         in repository: any WordwrapRepositoryProtocol
     ) throws -> Int {
         try repository.wordwrapContainer.mainContext.fetchCount(
             FetchDescriptor<WordwrapEntry>(
-                predicate: #Predicate { $0.updated == updated }
+                predicate: #Predicate { $0.updatedAt == updatedAt }
             )
         )
     }

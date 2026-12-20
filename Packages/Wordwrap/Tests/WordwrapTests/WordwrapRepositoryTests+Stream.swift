@@ -57,13 +57,13 @@ extension WordwrapRepositoryTests {
     // MARK: - Tests
 
     @Test
-    func `It should persist every field of the entries the stream emits for the current address`() async throws {
+    func `It should persist every field of the emitted entries under their fetched address`() async throws {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock()
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit(Self.emittedEntries)
+        networkService.emit(FetchedWordwrapEntries(address: "alice", entries: Self.emittedEntries))
 
         await wait { (try? fetchEntries(in: repository).count) == 2 }
 
@@ -76,7 +76,7 @@ extension WordwrapRepositoryTests {
         )
         #expect(
             entries.map(\.address) == ["alice", "alice"],
-            "It should store the entries under the current address"
+            "It should store the entries under the address they were fetched for"
         )
         #expect(
             entries.map(\.url) == ["https://wordwrap.lol/alice/one", "https://wordwrap.lol/alice/two"],
@@ -90,14 +90,12 @@ extension WordwrapRepositoryTests {
             entries.map(\.created) == [100, 300],
             "It should store the creation time of each entry"
         )
-        withKnownIssue("WordwrapEntry.updated reads back as zero once the entry is in the store") {
-            #expect(
-                entries.map(\.updated) == [200, 400],
-                "It should store the update time of each entry"
-            )
-        }
         #expect(
-            try countEntries(updated: 200, in: repository) == 1 && countEntries(updated: 400, in: repository) == 1,
+            entries.map(\.updatedAt) == [200, 400],
+            "It should store the update time of each entry"
+        )
+        #expect(
+            try countEntries(updatedAt: 200, in: repository) == 1 && countEntries(updatedAt: 400, in: repository) == 1,
             "It should store the update time of each entry, as a query on the store shows"
         )
         #expect(
@@ -115,7 +113,7 @@ extension WordwrapRepositoryTests {
     }
 
     @Test
-    func `It should store each list under the session address at the moment it arrives`() async throws {
+    func `It should store a list that arrives late under the address it was fetched for`() async throws {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock()
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
@@ -124,19 +122,19 @@ extension WordwrapRepositoryTests {
             sessionService: sessionService
         )
 
-        networkService.emit([makeEntryResponse(entry: "one")])
+        networkService.emit(makeFetchedEntries(address: "alice", entries: ["one"]))
         await wait { (try? fetchEntries(in: repository).isEmpty) == false }
 
         // When
         await sessionService.setSelectedAddress("bob")
-        networkService.emit([makeEntryResponse(entry: "two")])
+        networkService.emit(makeFetchedEntries(address: "alice", entries: ["one", "two"]))
 
-        await wait { (try? fetchEntries(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchEntries(in: repository).count) == 2 }
 
         // Then
         #expect(
-            try fetchEntries(in: repository).map { "\($0.address)/\($0.entry)" } == ["alice/one", "bob/two"],
-            "It should keep the first list under the address it arrived for and store the second under the new one"
+            try fetchEntries(in: repository).map { "\($0.address)/\($0.entry)" } == ["alice/one", "alice/two"],
+            "It should store the late list under the address it was fetched for, not the new session address"
         )
     }
 
@@ -145,57 +143,46 @@ extension WordwrapRepositoryTests {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock()
         let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let repository = makeRepository(
             networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
+            authSessionService: authSessionService
         )
 
-        networkService.emit([makeEntryResponse(entry: "one")])
-        await wait { authSessionService.isLoggedInReadCount >= 1 }
+        networkService.emit(makeFetchedEntries(address: "alice", entries: ["one"]))
+        networkService.emit(makeFetchedEntries(address: "alice", entries: ["one"]))
+        await wait { authSessionService.isLoggedInReadCount >= 2 }
 
         // When
-        await sessionService.setSelectedAddress("bob")
         await authSessionService.setAccessToken("token")
-        networkService.emit([makeEntryResponse(entry: "two")])
+        networkService.emit(makeFetchedEntries(address: "bob", entries: ["two"]))
 
-        await wait { (try? fetchEntries(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchEntries(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchEntries(in: repository).map { "\($0.address)/\($0.entry)" } == ["bob/two"],
             "It should only store the list emitted after logging in"
         )
-        #expect(
-            sessionService.addressReadCount == 1,
-            "It should not go on to read the address for the list emitted while logged out"
-        )
     }
 
     @Test
-    func `It should skip the lists the stream emits without an address`() async throws {
+    func `It should store the lists the stream emits even when the session has no address`() async throws {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
         let repository = makeRepository(
             networkService: networkService,
-            sessionService: sessionService
+            sessionService: SessionServiceProtocolMock(address: .notSet)
         )
 
-        networkService.emit([makeEntryResponse(entry: "one")])
-        await wait { sessionService.addressReadCount >= 1 }
-
         // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit([makeEntryResponse(entry: "two")])
+        networkService.emit(makeFetchedEntries(address: "bob", entries: ["two"]))
 
-        await wait { (try? fetchEntries(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchEntries(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchEntries(in: repository).map { "\($0.address)/\($0.entry)" } == ["bob/two"],
-            "It should only store the list emitted once an address is set"
+            "It should store the list under the address it was fetched for"
         )
     }
 
@@ -213,7 +200,7 @@ extension WordwrapRepositoryTests {
             )
             weakRepository = repository as AnyObject
 
-            networkService.emit([makeEntryResponse(entry: "one")])
+            networkService.emit(makeFetchedEntries(address: "alice", entries: ["one"]))
 
             await wait { (try? fetchEntries(in: repository).count) == 1 }
 

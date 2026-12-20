@@ -30,7 +30,7 @@ extension WordwrapEntry {
             url: storableEntry.url,
             text: storableEntry.text,
             created: storableEntry.created,
-            updated: storableEntry.updated,
+            updatedAt: storableEntry.updatedAt,
             address: storableEntry.address,
             published: storableEntry.published,
             allowReplies: storableEntry.allowReplies,

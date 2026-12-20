@@ -65,9 +65,8 @@ public protocol WordwrapRepositoryProtocol: Sendable {
     /// This method coordinates the creation of an entry by:
     /// 1. Verifying the user is authenticated
     /// 2. Sending the entry creation request to the remote server for the specified address
-    /// 3. Fetching the updated entry collection to refresh local storage
-    ///
-    /// The method will silently return if the user is not authenticated.
+    /// 3. Fetching the entry collection of the specified address to refresh local storage.
+    ///    The refetch is best-effort: if it fails, the creation still succeeds.
     ///
     /// - Parameters:
     ///   - address: The address for which to create the entry.
@@ -75,7 +74,8 @@ public protocol WordwrapRepositoryProtocol: Sendable {
     ///   - isPublished: Whether the entry is published (true) or saved as a draft (false).
     ///   - allowsReplies: Whether other users can reply to the entry.
     ///   - crossPostsToMastodon: Whether the entry is cross-posted to Mastodon.
-    /// - Throws: Network errors, validation errors, or API errors if the operation fails.
+    /// - Throws: `WordwrapRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network, validation, or API errors if the creation request fails.
     func createEntry(
         address: String,
         text: String,
@@ -89,9 +89,8 @@ public protocol WordwrapRepositoryProtocol: Sendable {
     /// This method coordinates the update of an entry by:
     /// 1. Verifying the user is authenticated
     /// 2. Sending the entry update request to the remote server for the specified address
-    /// 3. Fetching the updated entry collection to refresh local storage
-    ///
-    /// The method will silently return if the user is not authenticated.
+    /// 3. Fetching the entry collection of the specified address to refresh local storage.
+    ///    The refetch is best-effort: if it fails, the update still succeeds.
     ///
     /// - Parameters:
     ///   - address: The address that owns the entry.
@@ -100,7 +99,8 @@ public protocol WordwrapRepositoryProtocol: Sendable {
     ///   - isPublished: Whether the entry is published (true) or saved as a draft (false).
     ///   - allowsReplies: Whether other users can reply to the entry.
     ///   - crossPostsToMastodon: Whether the entry is cross-posted to Mastodon, or `nil` to leave it unchanged.
-    /// - Throws: Network errors, validation errors, or API errors if the operation fails.
+    /// - Throws: `WordwrapRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network, validation, or API errors if the update request fails.
     func updateEntry(
         address: String,
         entry: String,
@@ -121,12 +121,11 @@ public protocol WordwrapRepositoryProtocol: Sendable {
     /// If the local deletion fails, an error is logged but the operation continues
     /// since the remote deletion was successful.
     ///
-    /// The method will silently return if the user is not authenticated.
-    ///
     /// - Parameters:
     ///   - address: The address that owns the entry.
     ///   - entry: The identifier of the entry to delete.
-    /// - Throws: Network errors or authentication errors if the remote deletion fails.
+    /// - Throws: `WordwrapRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or authentication errors if the remote deletion fails.
     func deleteEntry(
         address: String,
         entry: String
@@ -190,7 +189,7 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
         crossPostsToMastodon: Bool
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WordwrapRepositoryError.notLoggedIn
         }
 
         try await networkService.createEntry(
@@ -201,7 +200,9 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
             mastodon: crossPostsToMastodon
         )
 
-        try await fetchEntries()
+        try? await networkService.fetchEntries(
+            for: address
+        )
     }
 
     func updateEntry(
@@ -213,7 +214,7 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
         crossPostsToMastodon: Bool?
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WordwrapRepositoryError.notLoggedIn
         }
 
         try await networkService.updateEntry(
@@ -225,7 +226,9 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
             mastodon: crossPostsToMastodon
         )
 
-        try await fetchEntries()
+        try? await networkService.fetchEntries(
+            for: address
+        )
     }
 
     func deleteEntry(
@@ -233,7 +236,7 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
         entry: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WordwrapRepositoryError.notLoggedIn
         }
 
         try await networkService.deleteEntry(
@@ -257,22 +260,19 @@ actor WordwrapRepository: WordwrapRepositoryProtocol {
 
     private func setUpObservers() async {
         streamTask = Task { [weak self, networkService] in
-            for await entries in networkService.entriesStream() {
+            for await fetched in networkService.entriesStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
                 do {
-                    let storableEntries = entries.map { entryResponse in
+                    let storableEntries = fetched.entries.map { entryResponse in
                         StorableWordwrapEntry(
-                            address: current,
+                            address: fetched.address,
                             entryResponse: entryResponse
                         )
                     }
-                    try await persistenceService.storeEntries(address: current, entries: storableEntries)
+                    try await persistenceService.storeEntries(address: fetched.address, entries: storableEntries)
                 } catch {
                     print("Failed to persist entries: \(error)")
                 }

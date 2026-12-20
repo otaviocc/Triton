@@ -84,6 +84,8 @@ final class CreateEntryViewModel {
     // MARK: - Public
 
     func postEntry() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
         Task {
@@ -98,9 +100,7 @@ final class CreateEntryViewModel {
                     crossPostsToMastodon: crossPostsToMastodon
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

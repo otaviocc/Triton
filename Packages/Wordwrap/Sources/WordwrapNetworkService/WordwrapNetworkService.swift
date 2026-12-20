@@ -38,12 +38,13 @@ public protocol WordwrapNetworkServiceProtocol: AnyObject, Sendable {
 
     /// Provides a stream of entry collection updates.
     ///
-    /// This method returns an AsyncStream that emits arrays of `WordwrapEntryResponse` objects
-    /// whenever entry collections are fetched or modified. This enables reactive UI updates
-    /// and real-time synchronization between network operations and local storage.
+    /// This method returns an AsyncStream that emits a `FetchedWordwrapEntries` value, pairing
+    /// the fetched `WordwrapEntryResponse` objects with the address they were fetched for,
+    /// whenever entry collections are fetched. This enables reactive UI updates and real-time
+    /// synchronization between network operations and local storage.
     ///
-    /// - Returns: An `AsyncStream<[WordwrapEntryResponse]>` that emits entry collection updates.
-    func entriesStream() -> AsyncStream<[WordwrapEntryResponse]>
+    /// - Returns: An `AsyncStream<FetchedWordwrapEntries>` that emits entry collection updates.
+    func entriesStream() -> AsyncStream<FetchedWordwrapEntries>
 
     /// Fetches all entries for a specific address and emits them through the stream.
     ///
@@ -119,8 +120,8 @@ actor WordwrapNetworkService: WordwrapNetworkServiceProtocol {
     // MARK: - Properties
 
     private let networkClient: NetworkClientProtocol
-    private let entriesStreamContinuation: AsyncStream<[WordwrapEntryResponse]>.Continuation
-    private let entriesAsyncStream: AsyncStream<[WordwrapEntryResponse]>
+    private let entriesStreamContinuation: AsyncStream<FetchedWordwrapEntries>.Continuation
+    private let entriesAsyncStream: AsyncStream<FetchedWordwrapEntries>
 
     // MARK: - Lifecycle
 
@@ -129,14 +130,14 @@ actor WordwrapNetworkService: WordwrapNetworkServiceProtocol {
     ) {
         self.networkClient = networkClient
 
-        let (stream, continuation) = AsyncStream<[WordwrapEntryResponse]>.makeStream()
+        let (stream, continuation) = AsyncStream<FetchedWordwrapEntries>.makeStream()
         entriesAsyncStream = stream
         entriesStreamContinuation = continuation
     }
 
     // MARK: - Public
 
-    nonisolated func entriesStream() -> AsyncStream<[WordwrapEntryResponse]> {
+    nonisolated func entriesStream() -> AsyncStream<FetchedWordwrapEntries> {
         entriesAsyncStream
     }
 
@@ -147,7 +148,12 @@ actor WordwrapNetworkService: WordwrapNetworkServiceProtocol {
             address: address
         )
 
-        entriesStreamContinuation.yield(entries)
+        entriesStreamContinuation.yield(
+            FetchedWordwrapEntries(
+                address: address,
+                entries: entries
+            )
+        )
     }
 
     func createEntry(

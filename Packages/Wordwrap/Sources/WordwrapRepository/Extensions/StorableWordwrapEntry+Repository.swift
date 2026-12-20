@@ -34,7 +34,7 @@ extension StorableWordwrapEntry {
             url: entryResponse.url,
             text: entryResponse.text,
             created: entryResponse.created,
-            updated: entryResponse.updated,
+            updatedAt: entryResponse.updated,
             address: address,
             published: entryResponse.published,
             allowReplies: entryResponse.allowReplies,

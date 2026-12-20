@@ -80,10 +80,10 @@ final class EditEntryViewModel {
     // MARK: - Public
 
     func publishEntry() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
-        // The Mastodon option is only sent when it changed, so that
-        // saving an entry never touches an existing Mastodon post.
         let mastodon = crossPostsToMastodon == isCrossPostedToMastodon
             ? nil
             : crossPostsToMastodon
@@ -101,9 +101,7 @@ final class EditEntryViewModel {
                     crossPostsToMastodon: mastodon
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

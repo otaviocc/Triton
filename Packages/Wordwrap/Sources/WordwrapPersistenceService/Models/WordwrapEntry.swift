@@ -67,7 +67,8 @@ public final class WordwrapEntry {
     public private(set) var created: Double
 
     /// The timestamp when the entry was last updated.
-    public private(set) var updated: Double
+    @Attribute(originalName: "updated")
+    public private(set) var updatedAt: Double
 
     /// The address associated with the entry.
     ///
@@ -109,7 +110,7 @@ public final class WordwrapEntry {
     ///   - url: The public URL of the entry.
     ///   - text: The text content of the entry.
     ///   - created: The creation timestamp as Unix time.
-    ///   - updated: The last update timestamp as Unix time.
+    ///   - updatedAt: The last update timestamp as Unix time.
     ///   - address: The user address associated with the entry.
     ///   - published: Whether the entry is published (true) or a draft (false).
     ///   - allowReplies: Whether other users can reply to the entry.
@@ -119,7 +120,7 @@ public final class WordwrapEntry {
         url: String,
         text: String,
         created: Double,
-        updated: Double,
+        updatedAt: Double,
         address: String,
         published: Bool,
         allowReplies: Bool,
@@ -129,7 +130,7 @@ public final class WordwrapEntry {
         self.url = url
         self.text = text
         self.created = created
-        self.updated = updated
+        self.updatedAt = updatedAt
         self.address = address
         self.published = published
         self.allowReplies = allowReplies
