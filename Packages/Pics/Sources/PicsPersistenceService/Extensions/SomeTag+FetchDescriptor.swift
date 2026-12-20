@@ -25,16 +25,22 @@ import SwiftData
 
 public extension SomeTag {
 
-    /// Creates a fetch descriptor for retrieving tags sorted alphabetically by title.
+    /// Creates a fetch descriptor for retrieving the tags of an address sorted alphabetically by title.
     ///
-    /// This method provides a pre-configured fetch descriptor that sorts tags
-    /// by title in ascending order (A-Z). This is the standard sorting order
-    /// for displaying tag collections, presenting them in a predictable alphabetical
-    /// sequence for easy browsing and selection.
+    /// This method provides a pre-configured fetch descriptor that returns only the
+    /// tags of the given address, sorted by title in ascending order (A-Z). This is the
+    /// standard sorting order for displaying tag collections, presenting them in a
+    /// predictable alphabetical sequence for easy browsing and selection.
     ///
-    /// - Returns: A `FetchDescriptor<SomeTag>` configured for alphabetical title sorting.
-    static func fetchDescriptor() -> FetchDescriptor<SomeTag> {
+    /// - Parameter address: The address whose tags to fetch.
+    /// - Returns: A `FetchDescriptor<SomeTag>` filtered by address and sorted by title.
+    static func fetchDescriptor(
+        for address: String
+    ) -> FetchDescriptor<SomeTag> {
         .init(
+            predicate: #Predicate<SomeTag> { tag in
+                tag.address == address
+            },
             sortBy: [.init(\.title)]
         )
     }

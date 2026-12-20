@@ -274,7 +274,10 @@ private struct UploadEditor: View {
 
             Divider()
 
-            UploadTagsRow(viewModel: viewModel.tagsViewModel)
+            UploadTagsRow(
+                address: viewModel.selectedAddress,
+                viewModel: viewModel.tagsViewModel
+            )
         }
     }
 }
@@ -287,7 +290,18 @@ private struct UploadTagsRow: View {
 
     let viewModel: ComposerTagsViewModel
 
-    @Query(SomeTag.fetchDescriptor()) private var existingTags: [SomeTag]
+    @Query private var existingTags: [SomeTag]
+
+    // MARK: - Lifecycle
+
+    init(
+        address: String,
+        viewModel: ComposerTagsViewModel
+    ) {
+        self.viewModel = viewModel
+
+        _existingTags = .init(SomeTag.fetchDescriptor(for: address))
+    }
 
     // MARK: - Public
 

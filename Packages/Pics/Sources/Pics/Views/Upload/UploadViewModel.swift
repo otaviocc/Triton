@@ -140,7 +140,7 @@ final class UploadViewModel {
     }
 
     func uploadPicture() {
-        guard let data = imageData else { return }
+        guard !isSubmitting, !shouldDismiss, let data = imageData else { return }
 
         isSubmitting = true
 
@@ -156,11 +156,9 @@ final class UploadViewModel {
                     isHidden: isHidden,
                     tags: tagsViewModel.tags
                 )
-                try await repository.fetchPictures()
+                try? await repository.fetchPictures()
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

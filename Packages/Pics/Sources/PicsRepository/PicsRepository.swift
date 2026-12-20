@@ -65,13 +65,10 @@ public protocol PicsRepositoryProtocol: Sendable {
     /// Uploads a new picture for the currently authenticated user.
     ///
     /// This method coordinates the picture upload process by:
-    /// 1. Verifying the user is authenticated and has a valid session
+    /// 1. Verifying the user is authenticated
     /// 2. Delegating to the network service to perform the actual upload and metadata update
-    /// 3. Ensuring the operation only proceeds for authenticated users with valid addresses
     ///
-    /// The method will silently return without performing any operation if the user
-    /// is not authenticated or no address is available in the current session.
-    /// This ensures upload operations are only available to properly authenticated users.
+    /// It does not refetch the pictures afterwards; the caller decides when to fetch.
     ///
     /// - Parameters:
     ///   - address: The user address where the picture should be uploaded
@@ -80,7 +77,8 @@ public protocol PicsRepositoryProtocol: Sendable {
     ///   - alt: Alternative text for accessibility and screen readers
     ///   - isHidden: Whether the picture should be hidden from public view
     ///   - tags: Array of tags for categorizing and organizing the picture
-    /// - Throws: Network errors, API errors, or authentication errors if the upload fails
+    /// - Throws: `PicsRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or API errors if the upload fails
     func uploadPicture(
         address: String,
         data: Data,
@@ -94,11 +92,8 @@ public protocol PicsRepositoryProtocol: Sendable {
     ///
     /// This method coordinates the update of a picture's caption, alternative text, and tags.
     /// It verifies authentication before delegating to the network service to perform
-    /// the actual metadata update for the specified address.
-    ///
-    /// The method will silently return without performing any operation if the user
-    /// is not authenticated. This ensures update operations are only available to
-    /// properly authenticated users.
+    /// the actual metadata update for the specified address. It does not refetch the
+    /// pictures afterwards; the caller decides when to fetch.
     ///
     /// - Parameters:
     ///   - address: The address that owns the picture.
@@ -106,7 +101,8 @@ public protocol PicsRepositoryProtocol: Sendable {
     ///   - caption: The new caption text for the picture
     ///   - alt: The new alternative text for accessibility
     ///   - tags: Array of tags for categorizing and organizing the picture
-    /// - Throws: Network errors or API errors if the update fails
+    /// - Throws: `PicsRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or API errors if the update fails
     func updatePicture(
         address: String,
         pictureID: String,
@@ -120,13 +116,12 @@ public protocol PicsRepositoryProtocol: Sendable {
     /// This method coordinates the deletion of a picture by removing it from both
     /// the remote server and the local persistence layer to maintain data consistency.
     ///
-    /// The method will silently return if the user is not authenticated.
-    ///
     /// - Parameters:
     ///   - address: The OMG.LOL address that owns the picture.
     ///   - pictureID: The unique identifier of the picture to delete.
     ///
-    /// - Throws: Network errors, API errors, persistence errors, or authentication errors if the deletion fails.
+    /// - Throws: `PicsRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or API errors if the remote deletion fails.
     func deletePicture(
         address: String,
         pictureID: String
@@ -191,7 +186,7 @@ actor PicsRepository: PicsRepositoryProtocol {
         tags: [String]
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PicsRepositoryError.notLoggedIn
         }
 
         try await networkService.uploadPicture(
@@ -212,7 +207,7 @@ actor PicsRepository: PicsRepositoryProtocol {
         tags: [String]
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PicsRepositoryError.notLoggedIn
         }
 
         try await networkService.updatePicture(
@@ -229,7 +224,7 @@ actor PicsRepository: PicsRepositoryProtocol {
         pictureID: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PicsRepositoryError.notLoggedIn
         }
 
         try await networkService.deletePicture(

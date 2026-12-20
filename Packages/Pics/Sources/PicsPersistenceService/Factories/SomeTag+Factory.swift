@@ -23,8 +23,12 @@
 extension SomeTag {
 
     static func makeTag(
+        address: String,
         title: String
     ) -> SomeTag {
-        .init(title: title)
+        .init(
+            address: address,
+            title: title
+        )
     }
 }

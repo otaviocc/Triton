@@ -38,24 +38,33 @@ final class PicsNetworkServiceProtocolMock: PicsNetworkServiceProtocol {
         case deletePicture(address: String, pictureID: String)
     }
 
+    private struct State {
+
+        var calls: [Call] = []
+        var isSuspendingCalls: Bool
+        var suspendedCalls: [CheckedContinuation<Void, Never>] = []
+    }
+
     // MARK: - Properties
 
     private let pictures: [PictureResponse]
     private let shouldFail: Bool
-    private let recordedCalls = Mutex<[Call]>([])
+    private let state: Mutex<State>
 
     var calls: [Call] {
-        recordedCalls.withLock { $0 }
+        state.withLock { $0.calls }
     }
 
     // MARK: - Lifecycle
 
     init(
         pictures: [PictureResponse] = [],
-        shouldFail: Bool = false
+        shouldFail: Bool = false,
+        suspendsCalls: Bool = false
     ) {
         self.pictures = pictures
         self.shouldFail = shouldFail
+        state = Mutex(State(isSuspendingCalls: suspendsCalls))
     }
 
     // MARK: - Public
@@ -63,7 +72,7 @@ final class PicsNetworkServiceProtocolMock: PicsNetworkServiceProtocol {
     func fetchPictures(
         for address: String
     ) async throws -> [PictureResponse] {
-        try record(.fetchPictures(address: address))
+        try await record(.fetchPictures(address: address))
 
         return pictures
     }
@@ -76,7 +85,7 @@ final class PicsNetworkServiceProtocolMock: PicsNetworkServiceProtocol {
         isHidden: Bool,
         tags: [String]
     ) async throws {
-        try record(
+        try await record(
             .uploadPicture(
                 address: address,
                 data: data,
@@ -95,7 +104,7 @@ final class PicsNetworkServiceProtocolMock: PicsNetworkServiceProtocol {
         alt: String,
         tags: [String]
     ) async throws {
-        try record(
+        try await record(
             .updatePicture(
                 address: address,
                 pictureID: pictureID,
@@ -110,15 +119,38 @@ final class PicsNetworkServiceProtocolMock: PicsNetworkServiceProtocol {
         address: String,
         pictureID: String
     ) async throws {
-        try record(.deletePicture(address: address, pictureID: pictureID))
+        try await record(.deletePicture(address: address, pictureID: pictureID))
+    }
+
+    func resumeSuspendedCalls() {
+        let continuations = state.withLock { state in
+            state.isSuspendingCalls = false
+            defer { state.suspendedCalls = [] }
+            return state.suspendedCalls
+        }
+
+        continuations.forEach { $0.resume() }
     }
 
     // MARK: - Private
 
     private func record(
         _ call: Call
-    ) throws {
-        recordedCalls.withLock { $0.append(call) }
+    ) async throws {
+        await withCheckedContinuation { continuation in
+            let shouldResume = state.withLock { state in
+                state.calls.append(call)
+
+                guard state.isSuspendingCalls else { return true }
+
+                state.suspendedCalls.append(continuation)
+                return false
+            }
+
+            if shouldResume {
+                continuation.resume()
+            }
+        }
 
         if shouldFail {
             throw Failure()

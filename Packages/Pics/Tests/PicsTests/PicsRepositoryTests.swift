@@ -34,52 +34,6 @@ import Testing
 struct PicsRepositoryTests {
 
     @Test
-    func `It should do nothing when logged out`() async throws {
-        // Given
-        let networkService = PicsNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
-        let repository = makeRepository(
-            networkService: networkService,
-            persistenceService: persistenceService,
-            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
-        )
-
-        try persistenceService.storePictures(
-            address: "alice",
-            pictures: [makeStorablePicture(id: "pic-1")]
-        )
-
-        // When
-        try await repository.fetchPictures()
-        try await repository.uploadPicture(
-            address: "alice",
-            data: Data([0x01]),
-            caption: "Caption",
-            alt: "Alt",
-            isHidden: false,
-            tags: []
-        )
-        try await repository.updatePicture(
-            address: "alice",
-            pictureID: "pic-1",
-            caption: "Caption",
-            alt: "Alt",
-            tags: []
-        )
-        try await repository.deletePicture(address: "alice", pictureID: "pic-1")
-
-        // Then
-        #expect(
-            networkService.calls.isEmpty,
-            "It should return from every method without calling the network"
-        )
-        #expect(
-            try fetchPictures(in: repository).map(\.id) == ["pic-1"],
-            "It should not delete the picture locally"
-        )
-    }
-
-    @Test
     func `It should not fetch without an address`() async throws {
         // Given
         let networkService = PicsNetworkServiceProtocolMock()
@@ -303,6 +257,44 @@ struct PicsRepositoryTests {
             weakRepository == nil,
             "It should not be kept alive by the work it started"
         )
+    }
+}
+
+// MARK: - Operation
+
+extension PicsRepositoryTests {
+
+    enum Operation: CaseIterable, Sendable {
+
+        case upload
+        case update
+        case delete
+
+        func perform(
+            on repository: any PicsRepositoryProtocol
+        ) async throws {
+            switch self {
+            case .upload:
+                try await repository.uploadPicture(
+                    address: "alice",
+                    data: Data([0x01]),
+                    caption: "Caption",
+                    alt: "Alt",
+                    isHidden: false,
+                    tags: []
+                )
+            case .update:
+                try await repository.updatePicture(
+                    address: "alice",
+                    pictureID: "pic-1",
+                    caption: "Caption",
+                    alt: "Alt",
+                    tags: []
+                )
+            case .delete:
+                try await repository.deletePicture(address: "alice", pictureID: "pic-1")
+            }
+        }
     }
 }
 

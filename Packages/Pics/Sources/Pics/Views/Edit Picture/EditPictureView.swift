@@ -59,7 +59,10 @@ struct EditPictureView: View {
 
             Divider()
 
-            EditPictureTagsRow(viewModel: viewModel.tagsViewModel)
+            EditPictureTagsRow(
+                address: viewModel.address,
+                viewModel: viewModel.tagsViewModel
+            )
         }
         .toolbar(id: "pics.edit") {
             if viewModel.shouldShowProgress {
@@ -95,7 +98,18 @@ private struct EditPictureTagsRow: View {
 
     let viewModel: ComposerTagsViewModel
 
-    @Query(SomeTag.fetchDescriptor()) private var existingTags: [SomeTag]
+    @Query private var existingTags: [SomeTag]
+
+    // MARK: - Lifecycle
+
+    init(
+        address: String,
+        viewModel: ComposerTagsViewModel
+    ) {
+        self.viewModel = viewModel
+
+        _existingTags = .init(SomeTag.fetchDescriptor(for: address))
+    }
 
     // MARK: - Public
 

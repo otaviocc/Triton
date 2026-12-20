@@ -32,6 +32,7 @@ final class EditPictureViewModel {
     // MARK: - Properties
 
     let tagsViewModel: ComposerTagsViewModel
+    let address: String
     let pictureID: String
     var caption = "" {
         didSet { updateSubmitDisabled() }
@@ -45,7 +46,6 @@ final class EditPictureViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private let address: String
     private let repository: any PicsRepositoryProtocol
 
     // MARK: - Computed Properties
@@ -77,6 +77,8 @@ final class EditPictureViewModel {
     // MARK: - Public
 
     func updatePicture() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
         Task {
@@ -90,11 +92,9 @@ final class EditPictureViewModel {
                     alt: altText,
                     tags: tagsViewModel.tags
                 )
-                try await repository.fetchPictures()
+                try? await repository.fetchPictures()
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

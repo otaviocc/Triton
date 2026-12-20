@@ -193,7 +193,7 @@ extension UploadViewModelTests {
     }
 
     @Test
-    func `It should stay open when refetching fails after a successful upload`() async {
+    func `It should dismiss when refetching fails after a successful upload`() async {
         // Given
         let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchPictures], suspendsCalls: true)
         let viewModel = makeViewModel(repository: repository)
@@ -205,7 +205,7 @@ extension UploadViewModelTests {
 
         // When
         repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitDisabled }
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
 
         // Then
         #expect(
@@ -213,8 +213,100 @@ extension UploadViewModelTests {
             "It should have uploaded the picture before the refetch failed"
         )
         #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss even though the picture was uploaded"
+            viewModel.shouldDismiss,
+            "It should dismiss because the picture was uploaded"
+        )
+
+        // When
+        viewModel.uploadPicture()
+        await wait { !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            repository.calls.map(\.method) == [.uploadPicture, .fetchPictures],
+            "It should not upload the picture again on a retry"
+        )
+    }
+
+    @Test
+    func `It should ignore a second submit while the picture is being uploaded`() async {
+        // Given
+        let repository = PicsRepositoryProtocolMock(failingMethods: [.uploadPicture], suspendsCalls: true)
+        let viewModel = makeViewModel(repository: repository)
+        viewModel.imageData = Data([0x01])
+        viewModel.caption = "Sunset"
+
+        viewModel.uploadPicture()
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        viewModel.uploadPicture()
+        repository.resumeSuspendedCalls()
+        await wait { !viewModel.isSubmitting }
+
+        let firstCall = PicsRepositoryProtocolMock.Call.uploadPicture(
+            address: "alice",
+            data: Data([0x01]),
+            caption: "Sunset",
+            alt: "",
+            isHidden: false,
+            tags: []
+        )
+        let retryCall = PicsRepositoryProtocolMock.Call.uploadPicture(
+            address: "alice",
+            data: Data([0x01]),
+            caption: "Sunset over the bay",
+            alt: "",
+            isHidden: false,
+            tags: []
+        )
+
+        viewModel.caption = "Sunset over the bay"
+        viewModel.uploadPicture()
+        await wait { repository.calls.contains(retryCall) }
+
+        // Then
+        #expect(
+            repository.calls == [firstCall, retryCall],
+            "It should upload the picture once while it is in flight and accept the retry once the first attempt failed"
+        )
+    }
+
+    @Test
+    func `It should ignore a submit after the picture is uploaded`() async {
+        // Given
+        let repository = PicsRepositoryProtocolMock()
+        let viewModel = makeViewModel(repository: repository)
+        viewModel.imageData = Data([0x01])
+        viewModel.caption = "Sunset"
+
+        viewModel.uploadPicture()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        // When
+        viewModel.caption = "Sunset over the bay"
+        viewModel.uploadPicture()
+        let isSubmittingAgain = viewModel.isSubmitting
+        await wait { !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            !isSubmittingAgain,
+            "It should not start submitting again"
+        )
+        #expect(
+            repository.calls == [
+                .uploadPicture(
+                    address: "alice",
+                    data: Data([0x01]),
+                    caption: "Sunset",
+                    alt: "",
+                    isHidden: false,
+                    tags: []
+                ),
+                .fetchPictures
+            ],
+            "It should upload the picture and refetch only once"
         )
     }
 

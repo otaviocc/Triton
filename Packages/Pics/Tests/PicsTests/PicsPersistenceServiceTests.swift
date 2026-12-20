@@ -79,8 +79,8 @@ struct PicsPersistenceServiceTests {
             "It should keep a missing caption and alt text nil"
         )
         #expect(
-            try fetchTagTitles(in: persistenceService) == ["bay", "sunset"],
-            "It should store one tag row per tag title"
+            try fetchTags(in: persistenceService) == ["alice/bay", "alice/sunset"],
+            "It should store one tag row per tag title under the address"
         )
     }
 
@@ -149,7 +149,7 @@ struct PicsPersistenceServiceTests {
     }
 
     @Test
-    func `It should replace every stored tag with the tags of the latest list, whatever its address`() throws {
+    func `It should replace the tags of the address only, keeping the tags of other addresses`() throws {
         // Given
         let persistenceService = makePersistenceService()
 
@@ -157,20 +157,30 @@ struct PicsPersistenceServiceTests {
             address: "alice",
             pictures: [makeStorablePicture(id: "pic-1", tags: ["sunset", "bay"])]
         )
-
-        // When
         try persistenceService.storePictures(
             address: "bob",
             pictures: [makeStorablePicture(id: "pic-9", address: "bob", tags: ["cats", "bay"])]
         )
 
+        // When
+        try persistenceService.storePictures(
+            address: "alice",
+            pictures: [makeStorablePicture(id: "pic-1", tags: ["bay", "dunes"])]
+        )
+
         // Then
         #expect(
-            try fetchTagTitles(in: persistenceService) == ["bay", "cats"],
-            "It should drop the tags of the other address and keep one row per title"
+            try fetchTags(in: persistenceService) == ["alice/bay", "alice/dunes", "bob/bay", "bob/cats"],
+            "It should replace the tags of alice, keep the tags of bob and let both hold a tag titled bay"
         )
         #expect(
-            try fetchPictures(in: persistenceService).first { $0.id == "pic-1" }?.tags == ["sunset", "bay"],
+            try persistenceService.container.mainContext
+                .fetch(SomeTag.fetchDescriptor(for: "bob"))
+                .map(\.title) == ["bay", "cats"],
+            "It should fetch only the tags of the given address, sorted by title"
+        )
+        #expect(
+            try fetchPictures(in: persistenceService).first { $0.id == "pic-9" }?.tags == ["cats", "bay"],
             "It should keep the tags stored on the pictures of the other address"
         )
     }
@@ -225,7 +235,7 @@ struct PicsPersistenceServiceTests {
 
         await wait {
             (try? fetchPictures(in: persistenceService).isEmpty) == true
-                && (try? fetchTagTitles(in: persistenceService).isEmpty) == true
+                && (try? fetchTags(in: persistenceService).isEmpty) == true
         }
 
         // Then
@@ -234,8 +244,8 @@ struct PicsPersistenceServiceTests {
             "It should delete the pictures of every address"
         )
         #expect(
-            try fetchTagTitles(in: persistenceService).isEmpty,
-            "It should delete every tag"
+            try fetchTags(in: persistenceService).isEmpty,
+            "It should delete the tags of every address"
         )
     }
 
@@ -293,12 +303,12 @@ struct PicsPersistenceServiceTests {
         )
     }
 
-    private func fetchTagTitles(
+    private func fetchTags(
         in persistenceService: any PicsPersistenceServiceProtocol
     ) throws -> [String] {
         try persistenceService.container.mainContext
-            .fetch(SomeTag.fetchDescriptor())
-            .map(\.title)
+            .fetch(FetchDescriptor<SomeTag>(sortBy: [.init(\.address), .init(\.title)]))
+            .map { "\($0.address)/\($0.title)" }
     }
 }
 
