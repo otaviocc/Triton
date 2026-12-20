@@ -52,10 +52,10 @@ extension WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            entries == [Self.secondEntry],
+            fetched == makeFetchedEntries([Self.secondEntry]),
             "It should only yield the entries of the successful fetch"
         )
     }
@@ -86,14 +86,14 @@ extension WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterFailure.map(\.method) == [failingEndpoint.method],
             "It should only send the failing request, without a follow-up GET"
         )
         #expect(
-            entries == [Self.secondEntry],
+            fetched == makeFetchedEntries([Self.secondEntry]),
             "It should not yield anything for the failed mutation, so the first value is the later fetch"
         )
     }

@@ -119,11 +119,11 @@ struct WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            entries == [Self.firstEntry, Self.secondEntry],
-            "It should map the identifier, URL, text, flags, Mastodon URL and ISO 8601 dates of every entry"
+            fetched == makeFetchedEntries([Self.firstEntry, Self.secondEntry]),
+            "It should map every field and ISO 8601 date of every entry and pair them with the address"
         )
         #expect(
             await networkClient.requests == [
@@ -149,14 +149,14 @@ struct WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            entries?.map(\.created) == [0],
+            fetched?.entries.map(\.created) == [0],
             "It should fall back to zero for a creation date it cannot parse"
         )
         #expect(
-            entries?.map(\.updated) == [0],
+            fetched?.entries.map(\.updated) == [0],
             "It should fall back to zero for an update date it cannot parse"
         )
     }
@@ -190,7 +190,7 @@ struct WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterCreation.map(\.method) == [.post],
@@ -210,7 +210,7 @@ struct WordwrapNetworkServiceTests {
             "It should send the text, published flag, replies flag and Mastodon flag"
         )
         #expect(
-            entries == [Self.secondEntry],
+            fetched == makeFetchedEntries([Self.secondEntry]),
             "It should not yield anything for the creation, so the first value is the later fetch"
         )
     }
@@ -245,7 +245,7 @@ struct WordwrapNetworkServiceTests {
         try await networkService.fetchEntries(for: "alice")
 
         // Then
-        let entries = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterUpdate.map(\.method) == [.patch],
@@ -269,7 +269,7 @@ struct WordwrapNetworkServiceTests {
             "It should leave the Mastodon flag out of the body only when it is nil"
         )
         #expect(
-            entries == [Self.secondEntry],
+            fetched == makeFetchedEntries([Self.secondEntry]),
             "It should not yield anything for the update, so the first value is the later fetch"
         )
     }
@@ -326,6 +326,15 @@ extension WordwrapNetworkServiceTests {
     ) -> any WordwrapNetworkServiceProtocol {
         WordwrapNetworkServiceFactory().makeWordwrapNetworkService(
             networkClient: networkClient
+        )
+    }
+
+    func makeFetchedEntries(
+        _ entries: [WordwrapEntryResponse]
+    ) -> FetchedWordwrapEntries {
+        FetchedWordwrapEntries(
+            address: "alice",
+            entries: entries
         )
     }
 

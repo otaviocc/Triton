@@ -38,7 +38,7 @@ struct WordwrapPersistenceServiceTests {
             url: "https://wordwrap.lol/alice/2026-11-26_093015",
             text: "First entry",
             created: 100,
-            updated: 200,
+            updatedAt: 200,
             address: "alice",
             published: true,
             allowReplies: false,
@@ -49,7 +49,7 @@ struct WordwrapPersistenceServiceTests {
             url: "https://wordwrap.lol/alice/2026-11-27_101500",
             text: "Second entry",
             created: 300,
-            updated: 400,
+            updatedAt: 400,
             address: "alice",
             published: false,
             allowReplies: true,
@@ -92,15 +92,13 @@ struct WordwrapPersistenceServiceTests {
             entries.map(\.created) == [100, 300],
             "It should keep the creation time of each entry"
         )
-        withKnownIssue("WordwrapEntry.updated reads back as zero once the entry is in the store") {
-            #expect(
-                entries.map(\.updated) == [200, 400],
-                "It should keep the update time of each entry"
-            )
-        }
         #expect(
-            try countEntries(updated: 200, in: persistenceService) == 1
-                && countEntries(updated: 400, in: persistenceService) == 1,
+            entries.map(\.updatedAt) == [200, 400],
+            "It should keep the update time of each entry"
+        )
+        #expect(
+            try countEntries(updatedAt: 200, in: persistenceService) == 1
+                && countEntries(updatedAt: 400, in: persistenceService) == 1,
             "It should store the update time of each entry, as a query on the store shows"
         )
         #expect(
@@ -256,7 +254,7 @@ struct WordwrapPersistenceServiceTests {
             url: "https://wordwrap.lol/\(address)/\(entry)",
             text: text,
             created: 100,
-            updated: 100,
+            updatedAt: 100,
             address: address,
             published: true,
             allowReplies: false,
@@ -265,12 +263,12 @@ struct WordwrapPersistenceServiceTests {
     }
 
     private func countEntries(
-        updated: Double,
+        updatedAt: Double,
         in persistenceService: any WordwrapPersistenceServiceProtocol
     ) throws -> Int {
         try persistenceService.container.mainContext.fetchCount(
             FetchDescriptor<WordwrapEntry>(
-                predicate: #Predicate { $0.updated == updated }
+                predicate: #Predicate { $0.updatedAt == updatedAt }
             )
         )
     }

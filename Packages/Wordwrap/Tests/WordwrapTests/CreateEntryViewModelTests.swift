@@ -265,6 +265,18 @@ extension CreateEntryViewModelTests {
             }
         )
     }
+
+    func makeCreateCall(
+        text: String
+    ) -> WordwrapRepositoryProtocolMock.Call {
+        .createEntry(
+            address: "alice",
+            text: text,
+            isPublished: true,
+            allowsReplies: false,
+            crossPostsToMastodon: false
+        )
+    }
 }
 
 // swiftlint:enable identifier_name

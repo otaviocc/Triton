@@ -65,7 +65,7 @@ final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let entries = AsyncStream<[WordwrapEntryResponse]>.makeStream()
+    private let entries = AsyncStream<FetchedWordwrapEntries>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -81,7 +81,7 @@ final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
 
     // MARK: - Public
 
-    func entriesStream() -> AsyncStream<[WordwrapEntryResponse]> {
+    func entriesStream() -> AsyncStream<FetchedWordwrapEntries> {
         entries.stream
     }
 
@@ -137,9 +137,9 @@ final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
     }
 
     func emit(
-        _ entries: [WordwrapEntryResponse]
+        _ fetched: FetchedWordwrapEntries
     ) {
-        self.entries.continuation.yield(entries)
+        entries.continuation.yield(fetched)
     }
 
     // MARK: - Private

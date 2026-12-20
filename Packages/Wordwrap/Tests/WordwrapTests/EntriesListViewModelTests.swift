@@ -210,7 +210,7 @@ struct EntriesListViewModelTests {
             url: url,
             text: "Hello, Wordwrap!",
             created: 100,
-            updated: 100,
+            updatedAt: 100,
             address: "alice",
             published: true,
             allowReplies: false,

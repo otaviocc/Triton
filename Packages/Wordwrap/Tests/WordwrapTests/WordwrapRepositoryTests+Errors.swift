@@ -24,8 +24,43 @@
 
 import Testing
 import WordwrapPersistenceService
+import WordwrapRepository
 
 extension WordwrapRepositoryTests {
+
+    @Test(arguments: changes)
+    func `It should throw without calling the network when changing an entry while logged out`(
+        change: WordwrapNetworkServiceProtocolMock.Method
+    ) async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
+        )
+
+        try persistenceService.storeEntries(address: "bob", entries: [makeStorableEntry(entry: "one", address: "bob")])
+
+        // When
+        await #expect(
+            throws: WordwrapRepositoryError.notLoggedIn,
+            "It should report that the user is logged out"
+        ) {
+            try await mutate(repository, change)
+        }
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should not call the network"
+        )
+        #expect(
+            try fetchEntries(in: repository).map(\.entry) == ["one"],
+            "It should not change the store"
+        )
+    }
 
     @Test
     func `It should propagate the network error when fetching fails`() async {
@@ -70,20 +105,15 @@ extension WordwrapRepositoryTests {
     }
 
     @Test(arguments: mutations)
-    func `It should propagate the network error when the refetch after a mutation fails`(
+    func `It should succeed when the refetch after a mutation fails`(
         mutation: WordwrapNetworkServiceProtocolMock.Method
-    ) async {
+    ) async throws {
         // Given
         let networkService = WordwrapNetworkServiceProtocolMock(failingMethods: [.fetchEntries])
         let repository = makeRepository(networkService: networkService)
 
         // When
-        await #expect(
-            throws: WordwrapNetworkServiceProtocolMock.Failure.self,
-            "It should rethrow the error of the refetch"
-        ) {
-            try await mutate(repository, mutation)
-        }
+        try await mutate(repository, mutation)
 
         // Then
         #expect(

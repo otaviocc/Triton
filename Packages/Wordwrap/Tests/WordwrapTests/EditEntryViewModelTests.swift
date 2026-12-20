@@ -240,10 +240,13 @@ struct EditEntryViewModelTests {
             "It should keep what the user typed"
         )
     }
+}
 
-    // MARK: - Private
+// MARK: - Builders
 
-    private func makeViewModel(
+extension EditEntryViewModelTests {
+
+    func makeViewModel(
         text: String = "Hello, Wordwrap!",
         isPublished: Bool = true,
         allowsReplies: Bool = false,
@@ -259,6 +262,19 @@ struct EditEntryViewModelTests {
             allowsReplies: allowsReplies,
             isCrossPostedToMastodon: isCrossPostedToMastodon,
             repository: repository
+        )
+    }
+
+    func makeUpdateCall(
+        text: String
+    ) -> WordwrapRepositoryProtocolMock.Call {
+        .updateEntry(
+            address: "alice",
+            entry: "2026-11-26_093015",
+            text: text,
+            isPublished: true,
+            allowsReplies: false,
+            crossPostsToMastodon: nil
         )
     }
 }
