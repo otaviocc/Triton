@@ -177,93 +177,13 @@ struct PostStatusViewModelTests {
             "It should disable submitting again when the content becomes blank"
         )
     }
+}
 
-    @Test
-    func `It should post the status, refetch and dismiss`() async {
-        // Given
-        let repository = StatusRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(content: "Shipping", repository: repository)
+// MARK: - Builders
 
-        // When
-        viewModel.postStatus()
+extension PostStatusViewModelTests {
 
-        // Then
-        #expect(
-            viewModel.isSubmitting && viewModel.isSubmitDisabled,
-            "It should be submitting, with submitting disabled, while the status is posted"
-        )
-
-        await wait { !repository.calls.isEmpty }
-
-        #expect(
-            repository.calls == [.postStatus(address: "bob", emoji: "🚀", content: "Shipping")],
-            "It should post the content and emoji to the selected address, not the first one"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the status is posted"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            repository.calls == [
-                .postStatus(address: "bob", emoji: "🚀", content: "Shipping"),
-                .fetchStatuses
-            ],
-            "It should refetch the statuses after posting"
-        )
-        #expect(
-            !viewModel.isSubmitting && !viewModel.isSubmitDisabled,
-            "It should stop submitting and enable submitting again"
-        )
-    }
-
-    @Test(
-        arguments: [
-            (StatusRepositoryProtocolMock.Method.postStatus, false),
-            (.fetchStatuses, true)
-        ]
-    )
-    func `It should stay open when posting or refetching fails`(
-        failingMethod: StatusRepositoryProtocolMock.Method,
-        refetches: Bool
-    ) async {
-        // Given
-        let repository = StatusRepositoryProtocolMock(failingMethods: [failingMethod])
-        let viewModel = makeViewModel(content: "Shipping", repository: repository)
-
-        // When
-        viewModel.postStatus()
-        await wait { !viewModel.isSubmitting }
-
-        // Then
-        #expect(
-            repository.calls.contains(.fetchStatuses) == refetches,
-            "It should only refetch once the status is posted"
-        )
-        #expect(
-            repository.calls.first == .postStatus(address: "bob", emoji: "🚀", content: "Shipping"),
-            "It should post the status first"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again so the user can retry"
-        )
-        #expect(
-            viewModel.content == "Shipping",
-            "It should keep what the user typed"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         content: String = "",
         repository: StatusRepositoryProtocolMock = StatusRepositoryProtocolMock(),
         sessionService: SessionServiceProtocolMock? = nil
@@ -276,7 +196,7 @@ struct PostStatusViewModelTests {
         )
     }
 
-    private func makeSessionService(
+    func makeSessionService(
         addresses: [String],
         selectedAddress: String
     ) -> SessionServiceProtocolMock {

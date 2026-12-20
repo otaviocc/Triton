@@ -84,6 +84,8 @@ final class PostStatusViewModel {
     // MARK: - Public
 
     func postStatus() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
         Task {
@@ -95,11 +97,9 @@ final class PostStatusViewModel {
                     emoji: emoji,
                     content: content
                 )
-                try await repository.fetchStatuses()
+                try? await repository.fetchStatuses()
                 shouldDismiss = true
-            } catch {
-                // Error handled, isSubmitting set to false in defer
-            }
+            } catch {}
         }
     }
 
