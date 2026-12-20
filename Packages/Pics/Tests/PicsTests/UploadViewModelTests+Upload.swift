@@ -87,7 +87,8 @@ extension UploadViewModelTests {
     }
 
     @Test
-    func `It should upload the picture to the selected address, refetch the pictures and dismiss`() async {
+    func `It should upload the picture to the selected address, refetch the pictures of that address and dismiss`(
+    ) async {
         // Given
         let repository = PicsRepositoryProtocolMock(suspendsCalls: true)
         let viewModel = makeViewModel(
@@ -133,8 +134,8 @@ extension UploadViewModelTests {
         await wait { viewModel.shouldDismiss }
 
         #expect(
-            repository.calls.last == .fetchPictures,
-            "It should refetch the pictures after uploading"
+            repository.calls.last == .fetchAddressPictures(address: "bob"),
+            "It should refetch the pictures of the address it uploaded to"
         )
         #expect(
             !viewModel.isSubmitDisabled && !viewModel.shouldShowProgress,
@@ -195,7 +196,7 @@ extension UploadViewModelTests {
     @Test
     func `It should dismiss when refetching fails after a successful upload`() async {
         // Given
-        let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchPictures], suspendsCalls: true)
+        let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchAddressPictures], suspendsCalls: true)
         let viewModel = makeViewModel(repository: repository)
         viewModel.imageData = Data([0x01])
         viewModel.caption = "Sunset"
@@ -209,7 +210,7 @@ extension UploadViewModelTests {
 
         // Then
         #expect(
-            repository.calls.map(\.method) == [.uploadPicture, .fetchPictures],
+            repository.calls.map(\.method) == [.uploadPicture, .fetchAddressPictures],
             "It should have uploaded the picture before the refetch failed"
         )
         #expect(
@@ -223,7 +224,7 @@ extension UploadViewModelTests {
 
         // Then
         #expect(
-            repository.calls.map(\.method) == [.uploadPicture, .fetchPictures],
+            repository.calls.map(\.method) == [.uploadPicture, .fetchAddressPictures],
             "It should not upload the picture again on a retry"
         )
     }
@@ -304,7 +305,7 @@ extension UploadViewModelTests {
                     isHidden: false,
                     tags: []
                 ),
-                .fetchPictures
+                .fetchAddressPictures(address: "alice")
             ],
             "It should upload the picture and refetch only once"
         )

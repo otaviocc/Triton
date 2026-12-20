@@ -35,6 +35,7 @@ final class PicsRepositoryProtocolMock: PicsRepositoryProtocol {
     enum Method: Hashable {
 
         case fetchPictures
+        case fetchAddressPictures
         case uploadPicture
         case updatePicture
         case deletePicture
@@ -43,6 +44,7 @@ final class PicsRepositoryProtocolMock: PicsRepositoryProtocol {
     enum Call: Equatable {
 
         case fetchPictures
+        case fetchAddressPictures(address: String)
         case uploadPicture(address: String, data: Data, caption: String, alt: String, isHidden: Bool, tags: [String])
         case updatePicture(address: String, pictureID: String, caption: String, alt: String, tags: [String])
         case deletePicture(address: String, pictureID: String)
@@ -50,6 +52,7 @@ final class PicsRepositoryProtocolMock: PicsRepositoryProtocol {
         var method: Method {
             switch self {
             case .fetchPictures: .fetchPictures
+            case .fetchAddressPictures: .fetchAddressPictures
             case .uploadPicture: .uploadPicture
             case .updatePicture: .updatePicture
             case .deletePicture: .deletePicture
@@ -98,6 +101,12 @@ final class PicsRepositoryProtocolMock: PicsRepositoryProtocol {
 
     func fetchPictures() async throws {
         try await perform(.fetchPictures)
+    }
+
+    func fetchPictures(
+        for address: String
+    ) async throws {
+        try await perform(.fetchAddressPictures(address: address))
     }
 
     func uploadPicture(

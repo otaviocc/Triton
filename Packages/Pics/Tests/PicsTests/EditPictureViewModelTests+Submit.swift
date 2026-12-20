@@ -28,7 +28,7 @@ import Testing
 extension EditPictureViewModelTests {
 
     @Test
-    func `It should update the picture, refetch the pictures and dismiss`() async {
+    func `It should update the picture, refetch the pictures of its address and dismiss`() async {
         // Given
         let repository = PicsRepositoryProtocolMock(suspendsCalls: true)
         let viewModel = makeViewModel(
@@ -73,8 +73,8 @@ extension EditPictureViewModelTests {
         await wait { viewModel.shouldDismiss }
 
         #expect(
-            repository.calls.last == .fetchPictures,
-            "It should refetch the pictures after updating"
+            repository.calls.last == .fetchAddressPictures(address: "alice"),
+            "It should refetch the pictures of the address of the picture after updating"
         )
         #expect(
             viewModel.shouldDismiss,
@@ -86,6 +86,26 @@ extension EditPictureViewModelTests {
         #expect(
             !viewModel.isSubmitDisabled && !viewModel.shouldShowProgress,
             "It should stop submitting"
+        )
+    }
+
+    @Test
+    func `It should refetch the address of the picture it updated`() async {
+        // Given
+        let repository = PicsRepositoryProtocolMock()
+        let viewModel = makeViewModel(address: "bob", caption: "Sunset", pictureID: "pic-9", repository: repository)
+
+        // When
+        viewModel.updatePicture()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            repository.calls == [
+                .updatePicture(address: "bob", pictureID: "pic-9", caption: "Sunset", alt: "", tags: []),
+                .fetchAddressPictures(address: "bob")
+            ],
+            "It should update the picture of bob and refetch bob, whatever the address in the session"
         )
     }
 
@@ -124,7 +144,7 @@ extension EditPictureViewModelTests {
     @Test
     func `It should dismiss when refetching fails after a successful update`() async {
         // Given
-        let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchPictures], suspendsCalls: true)
+        let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchAddressPictures], suspendsCalls: true)
         let viewModel = makeViewModel(caption: "Sunset", repository: repository)
 
         viewModel.updatePicture()
@@ -136,7 +156,7 @@ extension EditPictureViewModelTests {
 
         // Then
         #expect(
-            repository.calls.map(\.method) == [.updatePicture, .fetchPictures],
+            repository.calls.map(\.method) == [.updatePicture, .fetchAddressPictures],
             "It should have updated the picture before the refetch failed"
         )
         #expect(
@@ -150,7 +170,7 @@ extension EditPictureViewModelTests {
 
         // Then
         #expect(
-            repository.calls.map(\.method) == [.updatePicture, .fetchPictures],
+            repository.calls.map(\.method) == [.updatePicture, .fetchAddressPictures],
             "It should not update the picture again on a retry"
         )
     }
@@ -218,7 +238,7 @@ extension EditPictureViewModelTests {
         #expect(
             repository.calls == [
                 .updatePicture(address: "alice", pictureID: "pic-1", caption: "Sunset", alt: "", tags: []),
-                .fetchPictures
+                .fetchAddressPictures(address: "alice")
             ],
             "It should update the picture and refetch only once"
         )

@@ -62,6 +62,20 @@ public protocol PicsRepositoryProtocol: Sendable {
     /// - Throws: Network errors from the remote fetch operation or persistence errors.
     func fetchPictures() async throws
 
+    /// Fetches pictures for the specified address.
+    ///
+    /// This method fetches the pictures of the given address, whatever the address in the
+    /// session, and stores them locally under that address. Callers use it to refresh the
+    /// address a picture was uploaded to or updated on.
+    ///
+    /// The method will silently return if the user is not authenticated.
+    ///
+    /// - Parameter address: The address whose pictures should be fetched.
+    /// - Throws: Network errors from the remote fetch operation or persistence errors.
+    func fetchPictures(
+        for address: String
+    ) async throws
+
     /// Uploads a new picture for the currently authenticated user.
     ///
     /// This method coordinates the picture upload process by:
@@ -165,15 +179,20 @@ actor PicsRepository: PicsRepositoryProtocol {
             return
         }
 
-        let pictures = try await networkService.fetchPictures(
+        try await fetchAndStorePictures(
             for: current
         )
+    }
 
-        let storableEntries = pictures.map(StorablePicture.init)
+    func fetchPictures(
+        for address: String
+    ) async throws {
+        guard await authSessionService.isLoggedIn else {
+            return
+        }
 
-        try await persistenceService.storePictures(
-            address: current,
-            pictures: storableEntries
+        try await fetchAndStorePictures(
+            for: address
         )
     }
 
@@ -240,5 +259,22 @@ actor PicsRepository: PicsRepositoryProtocol {
         } catch {
             print("Failed to delete Picture from persistence: \(error)")
         }
+    }
+
+    // MARK: - Private
+
+    private func fetchAndStorePictures(
+        for address: String
+    ) async throws {
+        let pictures = try await networkService.fetchPictures(
+            for: address
+        )
+
+        let storableEntries = pictures.map(StorablePicture.init)
+
+        try await persistenceService.storePictures(
+            address: address,
+            pictures: storableEntries
+        )
     }
 }

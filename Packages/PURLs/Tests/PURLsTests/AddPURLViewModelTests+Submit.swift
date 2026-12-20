@@ -127,9 +127,14 @@ extension AddPURLViewModelTests {
 
         // When
         viewModel.addPURL()
+        let isSubmittingAgain = viewModel.isSubmitting
         await wait { !viewModel.isSubmitting }
 
         // Then
+        #expect(
+            !isSubmittingAgain,
+            "It should not start submitting again"
+        )
         #expect(
             repository.calls == [
                 .addPURL(address: "alice", name: "blog", url: "https://example.com/blog")
