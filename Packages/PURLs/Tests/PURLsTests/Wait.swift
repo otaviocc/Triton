@@ -21,6 +21,24 @@
 // SOFTWARE.
 
 import Testing
-@testable import PURLs
 
-struct PURLsTests {}
+@MainActor
+func wait(
+    timeout: Duration = .seconds(5),
+    sourceLocation: SourceLocation = #_sourceLocation,
+    until condition: @MainActor () -> Bool
+) async {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record(
+                "Timed out after \(timeout) waiting for the condition",
+                sourceLocation: sourceLocation
+            )
+            return
+        }
+
+        try? await Task.sleep(for: .milliseconds(1))
+    }
+}
