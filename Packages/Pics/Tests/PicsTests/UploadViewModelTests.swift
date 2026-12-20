@@ -22,15 +22,16 @@
 
 // swiftlint:disable identifier_name
 
+import Foundation
 import PicsAltTextService
 import SessionServiceInterface
 import Testing
 @testable import Pics
 
+@MainActor
 struct UploadViewModelTests {
 
     @Test
-    @MainActor
     func `It should fill the alt text with the generated description`() async {
         // Given
         let viewModel = makeViewModel(
@@ -50,7 +51,6 @@ struct UploadViewModelTests {
     }
 
     @Test
-    @MainActor
     func `It should replace the alt text that was already there`() async {
         // Given
         let viewModel = makeViewModel(
@@ -71,7 +71,6 @@ struct UploadViewModelTests {
     }
 
     @Test
-    @MainActor
     func `It should not generate alt text without a picture`() {
         // Given
         let viewModel = makeViewModel(
@@ -93,7 +92,6 @@ struct UploadViewModelTests {
     }
 
     @Test
-    @MainActor
     func `It should keep the alt text when generating fails`() async {
         // Given
         let viewModel = makeViewModel(
@@ -114,7 +112,6 @@ struct UploadViewModelTests {
     }
 
     @Test
-    @MainActor
     func `It should not offer alt text generation when the service is unavailable`() {
         // When
         let viewModel = makeViewModel(
@@ -128,35 +125,186 @@ struct UploadViewModelTests {
         )
     }
 
-    // MARK: - Private
+    @Test
+    func `It should offer alt text generation when the service is available`() {
+        // When
+        let viewModel = makeViewModel(
+            altTextService: PicsAltTextServiceProtocolMock(isAvailable: true)
+        )
 
-    @MainActor
-    private func makeViewModel(
-        altTextService: any PicsAltTextServiceProtocol
+        // Then
+        #expect(
+            viewModel.canGenerateAltText,
+            "It should report that alt text can be generated"
+        )
+    }
+
+    @Test
+    func `It should keep the alt text when the generated text is empty`() async {
+        // Given
+        let altTextService = PicsAltTextServiceProtocolMock(altText: "")
+        let viewModel = makeViewModel(altTextService: altTextService)
+        viewModel.altText = "Something I typed"
+        await selectImage(in: viewModel)
+
+        // When
+        viewModel.generateAltText()
+        await wait { !viewModel.isGeneratingAltText }
+
+        // Then
+        #expect(
+            altTextService.requestCount == 1,
+            "It should have asked the service for alt text"
+        )
+        #expect(
+            viewModel.altText == "Something I typed",
+            "It should not replace the alt text with an empty one"
+        )
+    }
+
+    @Test
+    func `It should enable generating alt text once the preview is ready and disable it when the image is removed`(
+    ) async {
+        // Given
+        let viewModel = makeViewModel()
+
+        await selectImage(in: viewModel)
+
+        #expect(
+            !viewModel.isGenerateAltTextDisabled,
+            "It should enable generating alt text once the preview is decoded"
+        )
+
+        // When
+        viewModel.imageData = nil
+
+        // Then
+        #expect(
+            viewModel.previewImage == nil,
+            "It should drop the preview right away"
+        )
+        #expect(
+            viewModel.isGenerateAltTextDisabled,
+            "It should disable generating alt text without an image"
+        )
+    }
+
+    @Test
+    func `It should cancel the alt text generation when the image changes and ignore its result`() async {
+        // Given
+        let altTextService = PicsAltTextServiceProtocolMock(suspendsCalls: true)
+        let viewModel = makeViewModel(altTextService: altTextService)
+        viewModel.altText = "Something I typed"
+        await selectImage(in: viewModel)
+
+        viewModel.generateAltText()
+        await wait { altTextService.requestCount == 1 }
+
+        weak var previousImage = viewModel.previewImage
+
+        #expect(
+            viewModel.isGeneratingAltText,
+            "It should be generating while the service is working"
+        )
+
+        // When
+        viewModel.imageData = nil
+
+        // Then
+        #expect(
+            !viewModel.isGeneratingAltText,
+            "It should stop generating as soon as the image changes"
+        )
+
+        await wait { altTextService.cancellationCount == 1 }
+
+        #expect(
+            altTextService.cancellationCount == 1,
+            "It should cancel the work it started for the previous image"
+        )
+
+        altTextService.resumeSuspendedCalls()
+        await wait { altTextService.completedCount == 1 && previousImage == nil }
+
+        #expect(
+            viewModel.altText == "Something I typed",
+            "It should ignore the text generated for the previous image once its generation has finished"
+        )
+        #expect(
+            !viewModel.isGeneratingAltText,
+            "It should not be generating after the cancelled generation finishes"
+        )
+    }
+
+    @Test
+    func `It should not start a second generation while one is running`() async {
+        // Given
+        let altTextService = PicsAltTextServiceProtocolMock(suspendsCalls: true)
+        let viewModel = makeViewModel(altTextService: altTextService)
+        await selectImage(in: viewModel)
+
+        viewModel.generateAltText()
+        await wait { altTextService.requestCount == 1 }
+
+        weak var image = viewModel.previewImage
+
+        // When
+        viewModel.generateAltText()
+
+        altTextService.resumeSuspendedCalls()
+        viewModel.imageData = nil
+        await wait { image == nil }
+
+        // Then
+        #expect(
+            altTextService.requestCount == 1,
+            "It should ignore the second request once every generation that held the image has finished"
+        )
+    }
+
+    // MARK: - Helpers
+
+    func makeViewModel(
+        repository: PicsRepositoryProtocolMock = PicsRepositoryProtocolMock(),
+        sessionService: SessionServiceProtocolMock? = nil,
+        altTextService: any PicsAltTextServiceProtocol = PicsAltTextServiceProtocolMock()
     ) -> UploadViewModel {
         UploadViewModel(
-            repository: PicsRepositoryMother.makePicsRepository(),
-            sessionService: SessionServiceMother.makeSessionService(),
+            repository: repository,
+            sessionService: sessionService ?? makeSessionService(addresses: ["alice"], selectedAddress: "alice"),
             altTextService: altTextService
         )
     }
 
-    @MainActor
-    private func selectImage(
+    func makeSessionService(
+        addresses: [String],
+        selectedAddress: String
+    ) -> SessionServiceProtocolMock {
+        SessionServiceProtocolMock(
+            account: .account(
+                current: CurrentAccount(
+                    name: "Alice",
+                    email: "alice@example.com",
+                    creation: Date(timeIntervalSince1970: 0),
+                    addresses: addresses.map { address in
+                        CurrentAccount.Address(
+                            address: address,
+                            creation: Date(timeIntervalSince1970: 0),
+                            expire: nil
+                        )
+                    }
+                )
+            ),
+            address: .address(current: selectedAddress)
+        )
+    }
+
+    func selectImage(
         in viewModel: UploadViewModel
     ) async {
         viewModel.imageData = DataMother.makeSquareImageData()
 
         await wait { viewModel.previewImage != nil }
-    }
-
-    @MainActor
-    private func wait(
-        until condition: @MainActor () -> Bool
-    ) async {
-        for _ in 0..<2000 where !condition() {
-            try? await Task.sleep(for: .milliseconds(1))
-        }
     }
 }
 
