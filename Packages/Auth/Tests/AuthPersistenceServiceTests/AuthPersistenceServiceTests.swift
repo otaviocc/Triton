@@ -20,7 +20,100 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import Testing
-@testable import AuthPersistenceService
+// swiftlint:disable identifier_name
 
-struct AuthPersistenceServiceTests {}
+import AuthPersistenceService
+import Testing
+
+struct AuthPersistenceServiceTests {
+
+    @Test(arguments: [nil, "stored-token"])
+    func `It should fetch the access token of the session`(
+        sessionToken: String?
+    ) async {
+        // Given
+        let authSessionService = AuthSessionServiceProtocolMock(accessToken: sessionToken)
+        let persistenceService = makePersistenceService(authSessionService: authSessionService)
+
+        // When
+        let accessToken = await persistenceService.fetchAccessToken()
+
+        // Then
+        #expect(
+            accessToken == sessionToken,
+            "It should return the token the session holds, or nil when it holds none"
+        )
+        #expect(
+            authSessionService.setAccessTokenCalls.isEmpty,
+            "It should not write to the session when fetching"
+        )
+    }
+
+    @Test
+    func `It should store the access token in the session`() async {
+        // Given
+        let authSessionService = AuthSessionServiceProtocolMock()
+        let persistenceService = makePersistenceService(authSessionService: authSessionService)
+
+        // When
+        await persistenceService.storeAccessToken(value: "new-token")
+
+        // Then
+        #expect(
+            authSessionService.setAccessTokenCalls == ["new-token"],
+            "It should set the given token on the session once"
+        )
+        #expect(
+            await persistenceService.fetchAccessToken() == "new-token",
+            "It should fetch back the stored token"
+        )
+    }
+
+    @Test
+    func `It should replace the stored access token`() async {
+        // Given
+        let authSessionService = AuthSessionServiceProtocolMock(accessToken: "old-token")
+        let persistenceService = makePersistenceService(authSessionService: authSessionService)
+
+        // When
+        await persistenceService.storeAccessToken(value: "new-token")
+
+        // Then
+        #expect(
+            await persistenceService.fetchAccessToken() == "new-token",
+            "It should fetch the latest stored token, not the earlier one"
+        )
+    }
+
+    @Test
+    func `It should clear the access token of the session when removing it`() async {
+        // Given
+        let authSessionService = AuthSessionServiceProtocolMock(accessToken: "stored-token")
+        let persistenceService = makePersistenceService(authSessionService: authSessionService)
+
+        // When
+        await persistenceService.removeAccessToken()
+
+        // Then
+        #expect(
+            authSessionService.setAccessTokenCalls == [nil],
+            "It should set a nil token on the session once, leaving logout events to the session"
+        )
+        #expect(
+            await persistenceService.fetchAccessToken() == nil,
+            "It should fetch no token after removing it"
+        )
+    }
+
+    // MARK: - Private
+
+    private func makePersistenceService(
+        authSessionService: AuthSessionServiceProtocolMock
+    ) -> any AuthPersistenceServiceProtocol {
+        AuthPersistenceServiceFactory().makeAuthPersistenceService(
+            authSessionService: authSessionService
+        )
+    }
+}
+
+// swiftlint:enable identifier_name
