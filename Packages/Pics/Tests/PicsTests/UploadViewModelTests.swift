@@ -262,7 +262,20 @@ struct UploadViewModelTests {
         )
     }
 
-    // MARK: - Helpers
+    // MARK: - Private
+
+    private func selectImage(
+        in viewModel: UploadViewModel
+    ) async {
+        viewModel.imageData = DataMother.makeSquareImageData()
+
+        await wait { viewModel.previewImage != nil }
+    }
+}
+
+// MARK: - Builders
+
+extension UploadViewModelTests {
 
     func makeViewModel(
         repository: PicsRepositoryProtocolMock = PicsRepositoryProtocolMock(),
@@ -297,14 +310,6 @@ struct UploadViewModelTests {
             ),
             address: .address(current: selectedAddress)
         )
-    }
-
-    func selectImage(
-        in viewModel: UploadViewModel
-    ) async {
-        viewModel.imageData = DataMother.makeSquareImageData()
-
-        await wait { viewModel.previewImage != nil }
     }
 }
 
