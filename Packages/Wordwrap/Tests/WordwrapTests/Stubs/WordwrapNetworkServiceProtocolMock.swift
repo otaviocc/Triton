@@ -20,23 +20,76 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Synchronization
 import WordwrapNetworkService
 
-/// A network service whose entries stream stays open, like the real
-/// service does.
 final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
+
+    // MARK: - Nested types
+
+    struct Failure: Error {}
+
+    enum Method: Hashable {
+
+        case fetchEntries
+        case createEntry
+        case updateEntry
+        case deleteEntry
+    }
+
+    enum Call: Equatable {
+
+        case fetchEntries(address: String)
+        case createEntry(address: String, text: String, published: Bool, allowReplies: Bool, mastodon: Bool)
+        case updateEntry(
+            address: String,
+            entry: String,
+            text: String,
+            published: Bool,
+            allowReplies: Bool,
+            mastodon: Bool?
+        )
+        case deleteEntry(address: String, entry: String)
+
+        var method: Method {
+            switch self {
+            case .fetchEntries: .fetchEntries
+            case .createEntry: .createEntry
+            case .updateEntry: .updateEntry
+            case .deleteEntry: .deleteEntry
+            }
+        }
+    }
+
+    // MARK: - Properties
+
+    private let failingMethods: Set<Method>
+    private let recordedCalls = Mutex<[Call]>([])
+    private let entries = AsyncStream<[WordwrapEntryResponse]>.makeStream()
+
+    var calls: [Call] {
+        recordedCalls.withLock { $0 }
+    }
+
+    // MARK: - Lifecycle
+
+    init(
+        failingMethods: Set<Method> = []
+    ) {
+        self.failingMethods = failingMethods
+    }
 
     // MARK: - Public
 
     func entriesStream() -> AsyncStream<[WordwrapEntryResponse]> {
-        AsyncStream { continuation in
-            continuation.yield([])
-        }
+        entries.stream
     }
 
     func fetchEntries(
         for address: String
-    ) async throws {}
+    ) async throws {
+        try record(.fetchEntries(address: address))
+    }
 
     func createEntry(
         address: String,
@@ -44,7 +97,17 @@ final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
         published: Bool,
         allowReplies: Bool,
         mastodon: Bool
-    ) async throws {}
+    ) async throws {
+        try record(
+            .createEntry(
+                address: address,
+                text: text,
+                published: published,
+                allowReplies: allowReplies,
+                mastodon: mastodon
+            )
+        )
+    }
 
     func updateEntry(
         address: String,
@@ -53,10 +116,41 @@ final class WordwrapNetworkServiceProtocolMock: WordwrapNetworkServiceProtocol {
         published: Bool,
         allowReplies: Bool,
         mastodon: Bool?
-    ) async throws {}
+    ) async throws {
+        try record(
+            .updateEntry(
+                address: address,
+                entry: entry,
+                text: text,
+                published: published,
+                allowReplies: allowReplies,
+                mastodon: mastodon
+            )
+        )
+    }
 
     func deleteEntry(
         address: String,
         entry: String
-    ) async throws {}
+    ) async throws {
+        try record(.deleteEntry(address: address, entry: entry))
+    }
+
+    func emit(
+        _ entries: [WordwrapEntryResponse]
+    ) {
+        self.entries.continuation.yield(entries)
+    }
+
+    // MARK: - Private
+
+    private func record(
+        _ call: Call
+    ) throws {
+        recordedCalls.withLock { $0.append(call) }
+
+        if failingMethods.contains(call.method) {
+            throw Failure()
+        }
+    }
 }

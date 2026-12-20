@@ -24,15 +24,19 @@
 
 import Foundation
 import Testing
+import WordwrapPersistenceService
 @testable import Wordwrap
 
+@MainActor
 struct EntriesListViewModelTests {
 
-    private static let noon: Double = 1_796_040_000
-    private static let hour: Double = 3600
-    private static let day: Double = 86400
+    // MARK: - Properties
 
-    private static let cases: [([Double], [Bool])] = [
+    private nonisolated static let noon: Double = 1_796_040_000
+    private nonisolated static let hour: Double = 3600
+    private nonisolated static let day: Double = 86400
+
+    private nonisolated static let cases: [([Double], [Bool])] = [
         ([], []),
         ([noon], [true]),
         ([noon, noon + hour, noon + hour * 2], [true, false, false]),
@@ -41,8 +45,9 @@ struct EntriesListViewModelTests {
         ([noon + hour * 11, noon + hour * 13], [true, true])
     ]
 
+    // MARK: - Tests
+
     @Test(arguments: cases)
-    @MainActor
     func `It should mark only the first entry of each day`(
         timestamps: [Double],
         expected: [Bool]
@@ -62,6 +67,154 @@ struct EntriesListViewModelTests {
         #expect(
             dayStarts == expected,
             "It should compare each entry with the one before it"
+        )
+    }
+
+    @Test
+    func `It should fetch the entries from the repository`() async throws {
+        // Given
+        let repository = WordwrapRepositoryProtocolMock()
+        let viewModel = makeViewModel(repository: repository)
+
+        // When
+        try await viewModel.fetchEntries()
+
+        // Then
+        #expect(
+            repository.calls == [.fetchEntries],
+            "It should fetch the entries once"
+        )
+    }
+
+    @Test
+    func `It should rethrow when fetching fails`() async {
+        // Given
+        let viewModel = makeViewModel(
+            repository: WordwrapRepositoryProtocolMock(shouldFail: true)
+        )
+
+        // When
+        let fetch = { try await viewModel.fetchEntries() }
+
+        // Then
+        await #expect(
+            throws: WordwrapRepositoryProtocolMock.Failure.self,
+            "It should let the caller handle the error"
+        ) {
+            try await fetch()
+        }
+    }
+
+    @Test
+    func `It should copy the permanent URL`() {
+        // Given
+        let clipboardService = ClipboardServiceProtocolMock()
+        let viewModel = makeViewModel(clipboardService: clipboardService)
+
+        // When
+        viewModel.copyEntryURLToClipboard(of: makeEntry())
+
+        // Then
+        #expect(
+            clipboardService.copiedStrings == ["https://wordwrap.lol/alice/2026-11-26_093015"],
+            "It should copy the URL of the entry"
+        )
+    }
+
+    @Test
+    func `It should copy the permanent URL as Markdown`() {
+        // Given
+        let clipboardService = ClipboardServiceProtocolMock()
+        let viewModel = makeViewModel(clipboardService: clipboardService)
+
+        // When
+        viewModel.copyMarkdownLinkToClipboard(of: makeEntry())
+
+        // Then
+        #expect(
+            clipboardService.copiedStrings == [
+                "[2026-11-26_093015](https://wordwrap.lol/alice/2026-11-26_093015)"
+            ],
+            "It should copy a Markdown link titled with the entry identifier"
+        )
+    }
+
+    @Test
+    func `It should copy nothing when the entry has no URL`() {
+        // Given
+        let clipboardService = ClipboardServiceProtocolMock()
+        let viewModel = makeViewModel(clipboardService: clipboardService)
+        let entry = makeEntry(url: "")
+
+        // When
+        viewModel.copyEntryURLToClipboard(of: entry)
+        viewModel.copyMarkdownLinkToClipboard(of: entry)
+
+        // Then
+        #expect(
+            clipboardService.copiedStrings.isEmpty,
+            "It should not copy a link without a URL"
+        )
+    }
+
+    @Test
+    func `It should copy the text`() {
+        // Given
+        let clipboardService = ClipboardServiceProtocolMock()
+        let viewModel = makeViewModel(clipboardService: clipboardService)
+
+        // When
+        viewModel.copyTextToClipboard(of: makeEntry(url: ""))
+
+        // Then
+        #expect(
+            clipboardService.copiedStrings == ["Hello, Wordwrap!"],
+            "It should copy the text of the entry, even without a URL"
+        )
+    }
+
+    @Test
+    func `It should delete the entry with its address and identifier`() async {
+        // Given
+        let repository = WordwrapRepositoryProtocolMock()
+        let viewModel = makeViewModel(repository: repository)
+
+        // When
+        viewModel.delete(makeEntry())
+        await wait { !repository.calls.isEmpty }
+
+        // Then
+        #expect(
+            repository.calls == [.deleteEntry(address: "alice", entry: "2026-11-26_093015")],
+            "It should forward the address and identifier of the entry"
+        )
+    }
+
+    // MARK: - Private
+
+    private func makeViewModel(
+        repository: WordwrapRepositoryProtocolMock = WordwrapRepositoryProtocolMock(),
+        clipboardService: ClipboardServiceProtocolMock = ClipboardServiceProtocolMock()
+    ) -> EntriesListViewModel {
+        EntriesListViewModel(
+            repository: repository,
+            clipboardService: clipboardService
+        )
+    }
+
+    private func makeEntry(
+        url: String = "https://wordwrap.lol/alice/2026-11-26_093015"
+    ) -> WordwrapEntry {
+        WordwrapEntry(
+            entry: "2026-11-26_093015",
+            url: url,
+            text: "Hello, Wordwrap!",
+            created: 100,
+            updated: 100,
+            address: "alice",
+            published: true,
+            allowReplies: false,
+            mastodonURL: nil
         )
     }
 }

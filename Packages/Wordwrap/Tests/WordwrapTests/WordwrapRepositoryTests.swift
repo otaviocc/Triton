@@ -22,46 +22,354 @@
 
 // swiftlint:disable identifier_name
 
-import AuthSessionServiceInterface
+import Foundation
 import SessionServiceInterface
+import SwiftData
 import Testing
 import WordwrapPersistenceService
 import WordwrapRepository
-@testable import Wordwrap
+@testable import WordwrapNetworkService
 
+@MainActor
 struct WordwrapRepositoryTests {
 
+    // MARK: - Properties
+
+    private nonisolated static let createCases: [(Bool, Bool, Bool)] = [
+        (true, false, false),
+        (false, true, false),
+        (false, false, true)
+    ]
+
+    private nonisolated static let updateCases: [(Bool, Bool, Bool?)] = [
+        (true, false, nil),
+        (false, true, false),
+        (false, false, true)
+    ]
+
+    nonisolated static let mutations: [WordwrapNetworkServiceProtocolMock.Method] = [.createEntry, .updateEntry]
+
+    // MARK: - Tests
+
     @Test
-    func `It should be deallocated while it is still observing the network stream`() async throws {
+    func `It should neither fetch, create, update nor delete when logged out`() async throws {
         // Given
-        let authSessionService = AuthSessionServiceMother.makeAuthSessionService()
-        weak var weakRepository: AnyObject?
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
+        )
 
-        do {
-            let repository = WordwrapRepositoryFactory().makeWordwrapRepository(
-                networkService: WordwrapNetworkServiceProtocolMock(),
-                persistenceService: WordwrapPersistenceServiceFactory().makeWordwrapPersistenceService(
-                    inMemory: true,
-                    authSessionService: authSessionService
-                ),
-                authSessionService: authSessionService,
-                sessionService: SessionServiceProtocolMock()
-            )
-            weakRepository = repository as AnyObject
-
-            // Give the observation task time to start and suspend on the stream.
-            try await Task.sleep(for: .milliseconds(100))
-        }
+        try persistenceService.storeEntries(address: "bob", entries: [makeStorableEntry(entry: "one", address: "bob")])
 
         // When
-        for _ in 0..<50 where weakRepository != nil {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await repository.fetchEntries()
+        try await mutate(repository, .createEntry)
+        try await mutate(repository, .updateEntry)
+        try await repository.deleteEntry(address: "bob", entry: "one")
 
         // Then
         #expect(
-            weakRepository == nil,
-            "It should not be kept alive by its observation task"
+            networkService.calls.isEmpty,
+            "It should return without calling the network"
+        )
+        #expect(
+            try fetchEntries(in: repository).map(\.entry) == ["one"],
+            "It should not delete the entry locally"
+        )
+    }
+
+    @Test
+    func `It should not fetch without an address`() async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let repository = makeRepository(
+            networkService: networkService,
+            sessionService: SessionServiceProtocolMock(address: .notSet)
+        )
+
+        // When
+        try await repository.fetchEntries()
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should return without calling the network"
+        )
+    }
+
+    @Test
+    func `It should fetch the entries of the current address`() async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let repository = makeRepository(networkService: networkService)
+
+        // When
+        try await repository.fetchEntries()
+
+        // Then
+        #expect(
+            networkService.calls == [.fetchEntries(address: "alice")],
+            "It should fetch for the address in the session"
+        )
+    }
+
+    @Test(arguments: createCases)
+    func `It should create on the given address and then refetch the current address`(
+        isPublished: Bool,
+        allowsReplies: Bool,
+        crossPostsToMastodon: Bool
+    ) async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let repository = makeRepository(networkService: networkService)
+
+        // When
+        try await repository.createEntry(
+            address: "bob",
+            text: "Hello, Wordwrap!",
+            isPublished: isPublished,
+            allowsReplies: allowsReplies,
+            crossPostsToMastodon: crossPostsToMastodon
+        )
+
+        // Then
+        #expect(
+            networkService.calls == [
+                .createEntry(
+                    address: "bob",
+                    text: "Hello, Wordwrap!",
+                    published: isPublished,
+                    allowReplies: allowsReplies,
+                    mastodon: crossPostsToMastodon
+                ),
+                .fetchEntries(address: "alice")
+            ],
+            "It should forward every argument and then refetch the address in the session"
+        )
+    }
+
+    @Test(arguments: updateCases)
+    func `It should update on the given address and then refetch the current address`(
+        isPublished: Bool,
+        allowsReplies: Bool,
+        crossPostsToMastodon: Bool?
+    ) async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let repository = makeRepository(networkService: networkService)
+
+        // When
+        try await repository.updateEntry(
+            address: "bob",
+            entry: "one",
+            text: "Edited entry",
+            isPublished: isPublished,
+            allowsReplies: allowsReplies,
+            crossPostsToMastodon: crossPostsToMastodon
+        )
+
+        // Then
+        #expect(
+            networkService.calls == [
+                .updateEntry(
+                    address: "bob",
+                    entry: "one",
+                    text: "Edited entry",
+                    published: isPublished,
+                    allowReplies: allowsReplies,
+                    mastodon: crossPostsToMastodon
+                ),
+                .fetchEntries(address: "alice")
+            ],
+            "It should forward every argument and then refetch the address in the session"
+        )
+    }
+
+    @Test(arguments: mutations)
+    func `It should mutate without an address but skip the refetch`(
+        mutation: WordwrapNetworkServiceProtocolMock.Method
+    ) async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let repository = makeRepository(
+            networkService: networkService,
+            sessionService: SessionServiceProtocolMock(address: .notSet)
+        )
+
+        // When
+        try await mutate(repository, mutation)
+
+        // Then
+        #expect(
+            networkService.calls.map(\.method) == [mutation],
+            "It should send the mutation and return before refetching"
+        )
+    }
+
+    @Test
+    func `It should delete the entry remotely and locally`() async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService
+        )
+
+        try persistenceService.storeEntries(
+            address: "bob",
+            entries: [makeStorableEntry(entry: "one", address: "bob"), makeStorableEntry(entry: "two", address: "bob")]
+        )
+
+        // When
+        try await repository.deleteEntry(address: "bob", entry: "one")
+
+        // Then
+        #expect(
+            networkService.calls == [.deleteEntry(address: "bob", entry: "one")],
+            "It should forward the address and identifier without refetching"
+        )
+        #expect(
+            try fetchEntries(in: repository).map(\.entry) == ["two"],
+            "It should remove the deleted entry from the store"
+        )
+    }
+
+    @Test
+    func `It should delete the entry without an address`() async throws {
+        // Given
+        let networkService = WordwrapNetworkServiceProtocolMock()
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            sessionService: SessionServiceProtocolMock(address: .notSet)
+        )
+
+        try persistenceService.storeEntries(address: "bob", entries: [makeStorableEntry(entry: "one", address: "bob")])
+
+        // When
+        try await repository.deleteEntry(address: "bob", entry: "one")
+
+        // Then
+        #expect(
+            networkService.calls == [.deleteEntry(address: "bob", entry: "one")],
+            "It should delete remotely without checking the session address"
+        )
+        #expect(
+            try fetchEntries(in: repository).isEmpty,
+            "It should delete locally without checking the session address"
         )
     }
 }
+
+// MARK: - Builders
+
+extension WordwrapRepositoryTests {
+
+    func makeRepository(
+        networkService: WordwrapNetworkServiceProtocolMock,
+        persistenceService: (any WordwrapPersistenceServiceProtocol)? = nil,
+        authSessionService: AuthSessionServiceProtocolMock = AuthSessionServiceProtocolMock(),
+        sessionService: SessionServiceProtocolMock = SessionServiceProtocolMock(address: .address(current: "alice"))
+    ) -> any WordwrapRepositoryProtocol {
+        WordwrapRepositoryFactory().makeWordwrapRepository(
+            networkService: networkService,
+            persistenceService: persistenceService ?? makePersistenceService(),
+            authSessionService: authSessionService,
+            sessionService: sessionService
+        )
+    }
+
+    func makePersistenceService() -> any WordwrapPersistenceServiceProtocol {
+        WordwrapPersistenceServiceFactory().makeWordwrapPersistenceService(
+            inMemory: true,
+            authSessionService: AuthSessionServiceProtocolMock()
+        )
+    }
+
+    func makeEntryResponse(
+        entry: String
+    ) -> WordwrapEntryResponse {
+        WordwrapEntryResponse(
+            entry: entry,
+            url: "https://wordwrap.lol/alice/\(entry)",
+            text: "Hello, Wordwrap!",
+            published: true,
+            allowReplies: false,
+            mastodonURL: nil,
+            created: 100,
+            updated: 100
+        )
+    }
+
+    func makeStorableEntry(
+        entry: String,
+        address: String
+    ) -> StorableWordwrapEntry {
+        StorableWordwrapEntry(
+            entry: entry,
+            url: "https://wordwrap.lol/\(address)/\(entry)",
+            text: "Hello, Wordwrap!",
+            created: 100,
+            updated: 100,
+            address: address,
+            published: true,
+            allowReplies: false,
+            mastodonURL: nil
+        )
+    }
+
+    func mutate(
+        _ repository: any WordwrapRepositoryProtocol,
+        _ mutation: WordwrapNetworkServiceProtocolMock.Method
+    ) async throws {
+        switch mutation {
+        case .createEntry:
+            try await repository.createEntry(
+                address: "bob",
+                text: "Hello, Wordwrap!",
+                isPublished: true,
+                allowsReplies: false,
+                crossPostsToMastodon: false
+            )
+        case .updateEntry:
+            try await repository.updateEntry(
+                address: "bob",
+                entry: "one",
+                text: "Edited entry",
+                isPublished: true,
+                allowsReplies: false,
+                crossPostsToMastodon: nil
+            )
+        case .deleteEntry, .fetchEntries:
+            Issue.record("\(mutation) is not a mutation that refetches")
+        }
+    }
+
+    func countEntries(
+        updated: Double,
+        in repository: any WordwrapRepositoryProtocol
+    ) throws -> Int {
+        try repository.wordwrapContainer.mainContext.fetchCount(
+            FetchDescriptor<WordwrapEntry>(
+                predicate: #Predicate { $0.updated == updated }
+            )
+        )
+    }
+
+    func fetchEntries(
+        in repository: any WordwrapRepositoryProtocol
+    ) throws -> [WordwrapEntry] {
+        try repository.wordwrapContainer.mainContext.fetch(
+            FetchDescriptor<WordwrapEntry>(
+                sortBy: [.init(\.address), .init(\.entry)]
+            )
+        )
+    }
+}
+
+// swiftlint:enable identifier_name
