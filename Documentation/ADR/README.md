@@ -86,6 +86,11 @@ Decision to distribute the application directly outside the Mac App Store, as a 
 ### [ADR-018: Per-Machine Signing and OAuth Credentials via xcconfig](ADR-018-per-machine-signing-via-xcconfig.md)
 Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.lol OAuth credentials from `Config/Triton.xcconfig` with an optional gitignored local override, so the app can be built under different developer accounts without editing tracked files.
 
+## Testing
+
+### [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md)
+Decision (proposed) to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests`.
+
 ## Contributing
 
 When making significant architectural decisions:
