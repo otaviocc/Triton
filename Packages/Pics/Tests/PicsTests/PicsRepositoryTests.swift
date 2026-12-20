@@ -306,7 +306,7 @@ struct PicsRepositoryTests {
     }
 }
 
-// MARK: - Helpers
+// MARK: - Builders
 
 extension PicsRepositoryTests {
 
