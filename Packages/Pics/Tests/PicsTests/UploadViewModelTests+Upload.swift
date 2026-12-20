@@ -184,7 +184,7 @@ extension UploadViewModelTests {
         )
         #expect(
             !viewModel.shouldShowProgress,
-            "It should enable submitting again so the user can retry"
+            "It should stop showing progress"
         )
         #expect(
             viewModel.caption == "Sunset" && viewModel.imageData == Data([0x01]),

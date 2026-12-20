@@ -59,6 +59,10 @@ final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
         state.withLock { $0.isLoggedInReadCount }
     }
 
+    var loginStateObserverCount: Int {
+        state.withLock { $0.loginStateContinuations.count }
+    }
+
     // MARK: - Lifecycle
 
     init(

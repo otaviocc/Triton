@@ -62,6 +62,8 @@ struct StatusAppViewModelTests {
         let sessionService = makeSessionService(addresses: nil)
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.accountObserverCount == 1 }
+
         // When
         await sessionService.setCurrentAccount(makeAccount(addresses: ["alice"]))
         await wait { !viewModel.disableComposeButton }
@@ -94,7 +96,7 @@ struct StatusAppViewModelTests {
         // Then
         #expect(
             viewModel.disableComposeButton,
-            "It should check the login state when the account changes and keep composing disabled while logged out"
+            "It should keep composing disabled while logged out"
         )
     }
 
@@ -107,6 +109,8 @@ struct StatusAppViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: nil)
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.accountObserverCount == 1 }
 
         await sessionService.setCurrentAccount(makeAccount(addresses: ["alice"]))
         await wait { !viewModel.disableComposeButton }
@@ -136,6 +140,11 @@ struct StatusAppViewModelTests {
             authSessionService: authSessionService,
             sessionService: sessionService
         )
+
+        await wait {
+            sessionService.accountObserverCount == 1
+                && authSessionService.loginStateObserverCount == 1
+        }
 
         await sessionService.setCurrentAccount(makeAccount(addresses: ["alice"]))
         await wait { !viewModel.disableComposeButton }

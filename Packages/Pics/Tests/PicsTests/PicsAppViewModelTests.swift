@@ -55,6 +55,8 @@ struct PicsAppViewModelTests {
         let sessionService = SessionServiceProtocolMock(address: .notSet)
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.addressObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.address == .address(current: "bob") }
@@ -71,6 +73,8 @@ struct PicsAppViewModelTests {
         // Given
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.addressObserverCount == 1 }
 
         // When
         await sessionService.clearSession()

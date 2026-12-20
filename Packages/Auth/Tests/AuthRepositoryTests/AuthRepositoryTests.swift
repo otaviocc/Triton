@@ -216,7 +216,7 @@ struct AuthRepositoryTests {
     func `It should remove the access token`() async {
         // Given
         let networkService = AuthNetworkServiceProtocolMock()
-        let persistenceService = AuthPersistenceServiceProtocolMock(accessToken: "stored-token")
+        let persistenceService = AuthPersistenceServiceProtocolMock()
         let repository = makeRepository(
             networkService: networkService,
             persistenceService: persistenceService

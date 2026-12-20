@@ -22,10 +22,10 @@
 
 // swiftlint:disable identifier_name
 
+import AccountUpdateNetworkService
 import Foundation
 import MicroClient
 import Testing
-@testable import AccountUpdateNetworkService
 
 struct AccountUpdateNetworkServiceTests {
 

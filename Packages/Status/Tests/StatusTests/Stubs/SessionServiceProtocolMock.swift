@@ -71,6 +71,14 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
         state.withLock { $0.address }
     }
 
+    var accountObserverCount: Int {
+        state.withLock { $0.accountContinuations.count }
+    }
+
+    var sessionObserverCount: Int {
+        state.withLock { $0.sessionContinuations.count }
+    }
+
     // MARK: - Lifecycle
 
     init(

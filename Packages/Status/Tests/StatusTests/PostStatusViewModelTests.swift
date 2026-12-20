@@ -96,6 +96,8 @@ struct PostStatusViewModelTests {
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.sessionObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.selectedAddress == "bob" }
@@ -112,6 +114,8 @@ struct PostStatusViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
 
         // When
         await sessionService.clearSession()

@@ -96,14 +96,9 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
         responses[endpoint] = data
     }
 
-    func setFailing(
-        _ isFailing: Bool,
-        for endpoint: Endpoint
+    func stopFailing(
+        _ endpoint: Endpoint
     ) {
-        if isFailing {
-            failingEndpoints.insert(endpoint)
-        } else {
-            failingEndpoints.remove(endpoint)
-        }
+        failingEndpoints.remove(endpoint)
     }
 }

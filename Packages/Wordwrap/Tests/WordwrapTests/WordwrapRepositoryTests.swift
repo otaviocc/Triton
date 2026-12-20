@@ -205,7 +205,7 @@ struct WordwrapRepositoryTests {
         // Then
         #expect(
             networkService.calls.map(\.method) == [mutation],
-            "It should send the mutation and return before refetching"
+            "It should send the mutation without refetching"
         )
     }
 

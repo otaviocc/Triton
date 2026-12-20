@@ -49,10 +49,12 @@ struct AuthPersistenceServiceTests {
         )
     }
 
-    @Test
-    func `It should store the access token in the session`() async {
+    @Test(arguments: [nil, "old-token"])
+    func `It should store the access token in the session, replacing any earlier one`(
+        sessionToken: String?
+    ) async {
         // Given
-        let authSessionService = AuthSessionServiceProtocolMock()
+        let authSessionService = AuthSessionServiceProtocolMock(accessToken: sessionToken)
         let persistenceService = makePersistenceService(authSessionService: authSessionService)
 
         // When
@@ -61,27 +63,11 @@ struct AuthPersistenceServiceTests {
         // Then
         #expect(
             authSessionService.setAccessTokenCalls == ["new-token"],
-            "It should set the given token on the session once"
+            "It should set the given token on the session once, without clearing the earlier one first"
         )
         #expect(
             await persistenceService.fetchAccessToken() == "new-token",
-            "It should fetch back the stored token"
-        )
-    }
-
-    @Test
-    func `It should replace the stored access token`() async {
-        // Given
-        let authSessionService = AuthSessionServiceProtocolMock(accessToken: "old-token")
-        let persistenceService = makePersistenceService(authSessionService: authSessionService)
-
-        // When
-        await persistenceService.storeAccessToken(value: "new-token")
-
-        // Then
-        #expect(
-            await persistenceService.fetchAccessToken() == "new-token",
-            "It should fetch the latest stored token, not the earlier one"
+            "It should fetch back the stored token instead of any earlier one"
         )
     }
 
@@ -97,7 +83,7 @@ struct AuthPersistenceServiceTests {
         // Then
         #expect(
             authSessionService.setAccessTokenCalls == [nil],
-            "It should set a nil token on the session once, leaving logout events to the session"
+            "It should set a nil token on the session once"
         )
         #expect(
             await persistenceService.fetchAccessToken() == nil,
