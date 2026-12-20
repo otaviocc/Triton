@@ -87,6 +87,8 @@ final class AddPURLViewModel {
     // MARK: - Public
 
     func addPURL() {
+        guard !isSubmitting else { return }
+
         isSubmitting = true
 
         Task {
@@ -99,9 +101,7 @@ final class AddPURLViewModel {
                     url: urlString
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

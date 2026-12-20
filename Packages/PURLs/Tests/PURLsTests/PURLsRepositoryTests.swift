@@ -34,7 +34,7 @@ import Testing
 struct PURLsRepositoryTests {
 
     @Test
-    func `It should neither fetch nor delete when logged out`() async throws {
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
         let repository = makeRepository(
@@ -44,7 +44,6 @@ struct PURLsRepositoryTests {
 
         // When
         try await repository.fetchPURLs()
-        try await repository.deletePURL(address: "alice", name: "blog")
 
         // Then
         #expect(
@@ -53,14 +52,48 @@ struct PURLsRepositoryTests {
         )
     }
 
-    @Test
-    func `It should forward the arguments when adding a PURL, even when logged out`() async throws {
+    @Test(arguments: Operation.mutations)
+    func `It should throw without calling the network when changing a PURL while logged out`(
+        operation: Operation
+    ) async throws {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
+        let persistenceService = makePersistenceService()
         let repository = makeRepository(
             networkService: networkService,
+            persistenceService: persistenceService,
             authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
         )
+
+        try persistenceService.storePURLs(
+            address: "alice",
+            purls: [makeStorablePURL(name: "blog", address: "alice")]
+        )
+
+        // When
+        await #expect(
+            throws: PURLsRepositoryError.notLoggedIn,
+            "It should report that the user is logged out"
+        ) {
+            try await operation.perform(on: repository)
+        }
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should not call the network"
+        )
+        #expect(
+            try fetchPURLs(in: repository).map(\.name) == ["blog"],
+            "It should not change the store"
+        )
+    }
+
+    @Test
+    func `It should forward the arguments when adding a PURL`() async throws {
+        // Given
+        let networkService = PURLsNetworkServiceProtocolMock()
+        let repository = makeRepository(networkService: networkService)
 
         // When
         try await repository.addPURL(
@@ -74,7 +107,7 @@ struct PURLsRepositoryTests {
             networkService.calls == [
                 .addPURL(address: "bob", name: "blog", url: "https://example.com/blog")
             ],
-            "It should forward the arguments once, without refetching, even when logged out"
+            "It should forward the arguments once, without refetching"
         )
     }
 
@@ -189,6 +222,8 @@ extension PURLsRepositoryTests {
         case add
         case delete
 
+        static let mutations: [Operation] = [.add, .delete]
+
         var expectedCall: PURLsNetworkServiceProtocolMock.Call {
             switch self {
             case .fetch:
@@ -244,12 +279,18 @@ extension PURLsRepositoryTests {
         )
     }
 
-    func makePURLResponse(
-        name: String
-    ) -> PURLResponse {
-        PURLResponse(
-            name: name,
-            url: URL(string: "https://example.com/\(name)")!
+    func makeFetchedPURLs(
+        address: String,
+        names: [String]
+    ) -> FetchedPURLs {
+        FetchedPURLs(
+            address: address,
+            purls: names.map { name in
+                PURLResponse(
+                    name: name,
+                    url: URL(string: "https://example.com/\(name)")!
+                )
+            }
         )
     }
 

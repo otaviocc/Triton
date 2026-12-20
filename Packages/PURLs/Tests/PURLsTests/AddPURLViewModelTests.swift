@@ -246,6 +246,46 @@ struct AddPURLViewModelTests {
     }
 
     @Test
+    func `It should ignore a second submit while the PURL is being added`() async {
+        // Given
+        let repository = PURLsRepositoryProtocolMock(suspendsCalls: true)
+        let viewModel = makeViewModel(
+            name: "blog",
+            urlString: "https://example.com/blog",
+            repository: repository
+        )
+
+        viewModel.addPURL()
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        viewModel.addPURL()
+        repository.resumeSuspendedCalls()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        let firstCall = PURLsRepositoryProtocolMock.Call.addPURL(
+            address: "alice",
+            name: "blog",
+            url: "https://example.com/blog"
+        )
+        let nextCall = PURLsRepositoryProtocolMock.Call.addPURL(
+            address: "alice",
+            name: "code",
+            url: "https://example.com/blog"
+        )
+
+        viewModel.name = "code"
+        viewModel.addPURL()
+        await wait { repository.calls.contains(nextCall) }
+
+        // Then
+        #expect(
+            repository.calls == [firstCall, nextCall],
+            "It should add the PURL once while it is in flight and accept the next submit once it is done"
+        )
+    }
+
+    @Test
     func `It should stay open when adding the PURL fails`() async {
         // Given
         let repository = PURLsRepositoryProtocolMock(failingMethods: [.addPURL], suspendsCalls: true)

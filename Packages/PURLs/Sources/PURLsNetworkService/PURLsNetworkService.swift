@@ -38,15 +38,16 @@ public protocol PURLsNetworkServiceProtocol: AnyObject, Sendable {
 
     /// Provides a stream of PURL collection updates.
     ///
-    /// This method returns an AsyncStream that emits arrays of `PURLResponse` objects
-    /// whenever PURL collections are fetched or modified. This enables reactive UI updates
-    /// and real-time synchronization between network operations and local storage.
+    /// This method returns an AsyncStream that emits a `FetchedPURLs` value, pairing the
+    /// fetched `PURLResponse` objects with the address they were fetched for, whenever PURL
+    /// collections are fetched or modified. This enables reactive UI updates and real-time
+    /// synchronization between network operations and local storage.
     ///
     /// The stream emits updates when PURLs are fetched or when new PURLs are created,
     /// ensuring that observers receive the most current PURL collection state.
     ///
-    /// - Returns: An `AsyncStream<[PURLResponse]>` that emits PURL collection updates.
-    func purlsStream() -> AsyncStream<[PURLResponse]>
+    /// - Returns: An `AsyncStream<FetchedPURLs>` that emits PURL collection updates.
+    func purlsStream() -> AsyncStream<FetchedPURLs>
 
     /// Fetches all PURLs for a specific address and emits them through the stream.
     ///
@@ -63,9 +64,9 @@ public protocol PURLsNetworkServiceProtocol: AnyObject, Sendable {
     /// Creates a new PURL and refreshes the collection.
     ///
     /// This method creates a new permanent URL on the remote server with the specified
-    /// name and target URL. After successful creation, it automatically fetches and
-    /// emits the updated PURL collection through the stream to ensure all observers
-    /// receive the latest state including the newly created PURL.
+    /// name and target URL. After successful creation, it fetches and emits the updated
+    /// PURL collection through the stream. The refetch is best-effort: if it fails, the
+    /// method still succeeds, emits nothing, and the collection catches up on the next fetch.
     ///
     /// The PURL name must be unique within the address and will be used as the
     /// permanent identifier for the redirect.
@@ -74,7 +75,7 @@ public protocol PURLsNetworkServiceProtocol: AnyObject, Sendable {
     ///   - address: The address where the PURL should be created.
     ///   - name: The unique name/identifier for the PURL.
     ///   - url: The target URL that the PURL should redirect to.
-    /// - Throws: Network errors, validation errors, or API errors if the creation fails.
+    /// - Throws: Network errors, validation errors, or API errors if the creation request fails.
     func addPURL(
         address: String,
         name: String,
@@ -105,8 +106,8 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     // MARK: - Properties
 
     private let networkClient: NetworkClientProtocol
-    private let purlsStreamContinuation: AsyncStream<[PURLResponse]>.Continuation
-    private let purlsAsyncStream: AsyncStream<[PURLResponse]>
+    private let purlsStreamContinuation: AsyncStream<FetchedPURLs>.Continuation
+    private let purlsAsyncStream: AsyncStream<FetchedPURLs>
 
     // MARK: - Lifecycle
 
@@ -115,25 +116,23 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     ) {
         self.networkClient = networkClient
 
-        let (stream, continuation) = AsyncStream<[PURLResponse]>.makeStream()
+        let (stream, continuation) = AsyncStream<FetchedPURLs>.makeStream()
         purlsAsyncStream = stream
         purlsStreamContinuation = continuation
     }
 
     // MARK: - Public
 
-    nonisolated func purlsStream() -> AsyncStream<[PURLResponse]> {
+    nonisolated func purlsStream() -> AsyncStream<FetchedPURLs> {
         purlsAsyncStream
     }
 
     func fetchPURLs(
         for address: String
     ) async throws {
-        let purls = try await fetchPURLs(
+        try await fetchAndYieldPURLs(
             address: address
         )
-
-        purlsStreamContinuation.yield(purls)
     }
 
     func addPURL(
@@ -147,11 +146,9 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
             url: url
         )
 
-        let purls = try await fetchPURLs(
+        try? await fetchAndYieldPURLs(
             address: address
         )
-
-        purlsStreamContinuation.yield(purls)
     }
 
     func deletePURL(
@@ -167,6 +164,21 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
     }
 
     // MARK: - Private
+
+    private func fetchAndYieldPURLs(
+        address: String
+    ) async throws {
+        let purls = try await fetchPURLs(
+            address: address
+        )
+
+        purlsStreamContinuation.yield(
+            FetchedPURLs(
+                address: address,
+                purls: purls
+            )
+        )
+    }
 
     private func fetchPURLs(
         address: String

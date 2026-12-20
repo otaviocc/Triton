@@ -32,13 +32,13 @@ import Testing
 extension PURLsRepositoryTests {
 
     @Test
-    func `It should persist the lists the stream emits for the current address`() async throws {
+    func `It should persist the lists the stream emits under the address they were fetched for`() async throws {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit([makePURLResponse(name: "blog"), makePURLResponse(name: "code")])
+        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog", "code"]))
 
         await wait { (try? fetchPURLs(in: repository).count) == 2 }
 
@@ -51,12 +51,12 @@ extension PURLsRepositoryTests {
         )
         #expect(
             purls.allSatisfy { $0.address == "alice" },
-            "It should store the PURLs under the current address"
+            "It should store the PURLs under the address they were fetched for"
         )
     }
 
     @Test
-    func `It should store each list under the session address at the moment it arrives`() async throws {
+    func `It should store a list that arrives late under the address it was fetched for`() async throws {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
@@ -65,25 +65,25 @@ extension PURLsRepositoryTests {
             sessionService: sessionService
         )
 
-        networkService.emit([makePURLResponse(name: "blog")])
+        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
         await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
 
         // When
         await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePURLResponse(name: "code")])
+        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog", "code"]))
 
-        await wait { (try? fetchPURLs(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchPURLs(in: repository).count) == 2 }
 
         // Then
         let purls = try fetchPURLs(in: repository)
 
         #expect(
-            purls.filter { $0.address == "alice" }.map(\.name) == ["blog"],
-            "It should keep the first list under the address it arrived for"
+            purls.filter { $0.address == "alice" }.map(\.name) == ["blog", "code"],
+            "It should store the late list under the address it was fetched for"
         )
         #expect(
-            purls.filter { $0.address == "bob" }.map(\.name) == ["code"],
-            "It should store the second list under the new address"
+            !purls.contains { $0.address == "bob" },
+            "It should not store the late list under the new session address"
         )
     }
 
@@ -92,21 +92,18 @@ extension PURLsRepositoryTests {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
         let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let repository = makeRepository(
             networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
+            authSessionService: authSessionService
         )
 
-        networkService.emit([makePURLResponse(name: "blog")])
-        networkService.emit([makePURLResponse(name: "blog")])
+        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
+        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
         await wait { authSessionService.isLoggedInReadCount >= 2 }
 
         // When
-        await sessionService.setSelectedAddress("bob")
         await authSessionService.setAccessToken("token")
-        networkService.emit([makePURLResponse(name: "code")])
+        networkService.emit(makeFetchedPURLs(address: "bob", names: ["code"]))
 
         await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
 
@@ -124,28 +121,23 @@ extension PURLsRepositoryTests {
     }
 
     @Test
-    func `It should skip the lists the stream emits without an address`() async throws {
+    func `It should store the lists the stream emits even when the session has no address`() async throws {
         // Given
         let networkService = PURLsNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
         let repository = makeRepository(
             networkService: networkService,
-            sessionService: sessionService
+            sessionService: SessionServiceProtocolMock(address: .notSet)
         )
 
-        networkService.emit([makePURLResponse(name: "blog")])
-        await wait { sessionService.addressReadCount >= 1 }
-
         // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePURLResponse(name: "code")])
+        networkService.emit(makeFetchedPURLs(address: "bob", names: ["code"]))
 
         await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchPURLs(in: repository).map { "\($0.address)/\($0.name)" } == ["bob/code"],
-            "It should only store the list emitted once an address is set"
+            "It should store the list under the address it was fetched for"
         )
     }
 
@@ -163,7 +155,7 @@ extension PURLsRepositoryTests {
             )
             weakRepository = repository as AnyObject
 
-            networkService.emit([makePURLResponse(name: "blog")])
+            networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
 
             await wait { (try? fetchPURLs(in: repository).count) == 1 }
 

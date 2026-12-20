@@ -55,7 +55,7 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let purls = AsyncStream<[PURLResponse]>.makeStream()
+    private let purls = AsyncStream<FetchedPURLs>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -71,7 +71,7 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
     // MARK: - Public
 
-    func purlsStream() -> AsyncStream<[PURLResponse]> {
+    func purlsStream() -> AsyncStream<FetchedPURLs> {
         purls.stream
     }
 
@@ -97,9 +97,9 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
     }
 
     func emit(
-        _ purls: [PURLResponse]
+        _ fetched: FetchedPURLs
     ) {
-        self.purls.continuation.yield(purls)
+        purls.continuation.yield(fetched)
     }
 
     // MARK: - Private
