@@ -31,6 +31,7 @@ final class EditorViewModel {
 
     // MARK: - Properties
 
+    let address: String
     let tagsViewModel: ComposerTagsViewModel
 
     var body: String {
@@ -47,7 +48,6 @@ final class EditorViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private let address: String
     private let repository: any WeblogRepositoryProtocol
 
     // MARK: - Computed Properties
@@ -85,9 +85,11 @@ final class EditorViewModel {
     // MARK: - Public
 
     func publishWeblogEntry() {
-        Task {
-            isSubmitting = true
+        guard !isSubmitting, !shouldDismiss else { return }
 
+        isSubmitting = true
+
+        Task {
             defer { isSubmitting = false }
 
             do {
@@ -100,9 +102,7 @@ final class EditorViewModel {
                     date: date
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

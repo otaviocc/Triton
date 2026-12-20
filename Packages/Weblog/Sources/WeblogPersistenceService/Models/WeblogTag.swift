@@ -25,44 +25,50 @@ import SwiftData
 
 /// A SwiftData model representing a tag for categorizing and organizing weblog entries.
 ///
-/// This model stores unique tag titles that can be associated with weblog entries
-/// for organization, filtering, and discovery purposes. Tags enable users to
-/// group related content and facilitate content navigation through categorization.
+/// This model stores the tag titles used by the weblog entries of one address, for
+/// organization, filtering, and discovery purposes. Tags enable users to group related
+/// content and facilitate content navigation through categorization.
 ///
 /// The model uses SwiftData's `@Model` macro for automatic persistence capabilities
-/// and includes unique constraints on the tag title to prevent duplicate tags.
-/// Tags are designed to be reusable across multiple weblog entries.
+/// and is unique on its address and title together, so each address keeps its own
+/// tags and two addresses can hold a tag with the same title. Tags are designed to be
+/// reusable across the weblog entries of their address.
 ///
 /// Usage example:
 /// ```swift
-/// let tag = WeblogTag(title: "swift")
+/// let tag = WeblogTag(address: "alice", title: "swift")
 /// modelContext.insert(tag)
 /// ```
 @Model
 public final class WeblogTag {
 
+    /// The address whose weblog entries use the tag.
+    ///
+    /// Tags stored before tags had an address read back with an empty address, so no
+    /// address sees them until the store is cleared on logout.
+    public private(set) var address = ""
+
     /// The title or label of the tag.
     ///
-    /// This is the display text for the tag and serves as its unique identifier
-    /// within the local database. Tag titles are case-sensitive and should be
+    /// This is the display text for the tag and, together with the address, its unique
+    /// identifier within the local database. Tag titles are case-sensitive and should be
     /// user-friendly labels that describe the category or characteristic they represent.
     public private(set) var title: String
 
     // MARK: - Unique constraints
 
-    // Ensures each tag title is unique in the database.
-    //
-    // This constraint prevents duplicate tags from being created and ensures
-    // that tag titles remain unique across all stored tags. This enables
-    // consistent tag reuse and prevents fragmentation of categorization.
-    #Unique<WeblogTag>([\.title])
+    #Unique<WeblogTag>([\.address, \.title])
 
-    /// Initializes a new tag with the specified title.
+    /// Initializes a new tag of an address with the specified title.
     ///
-    /// - Parameter title: The display text and unique identifier for the tag.
+    /// - Parameters:
+    ///   - address: The address whose weblog entries use the tag.
+    ///   - title: The display text for the tag.
     public init(
+        address: String,
         title: String
     ) {
+        self.address = address
         self.title = title
     }
 }

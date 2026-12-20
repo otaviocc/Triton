@@ -33,10 +33,8 @@ import WeblogRepository
 @MainActor
 struct WeblogRepositoryTests {
 
-    @Test(arguments: Operation.allCases)
-    func `It should not call the network when logged out`(
-        operation: Operation
-    ) async throws {
+    @Test
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = WeblogNetworkServiceProtocolMock()
         let repository = try makeRepository(
@@ -45,7 +43,7 @@ struct WeblogRepositoryTests {
         )
 
         // When
-        try await perform(operation, on: repository)
+        try await repository.fetchEntries()
 
         // Then
         #expect(
@@ -157,6 +155,37 @@ struct WeblogRepositoryTests {
         #expect(
             try storedEntries(in: repository) == ["bob/bobs-post"],
             "It should prune the current address but keep the address of the response on the stored entry"
+        )
+    }
+
+    @Test
+    func `It should store the fetched entries under the address they were fetched for`() async throws {
+        // Given
+        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
+        let networkService = WeblogNetworkServiceProtocolMock(entries: [makeEntryResponse(id: "world")]) {
+            await sessionService.setSelectedAddress("bob")
+        }
+        let repository = try makeRepository(
+            networkService: networkService,
+            sessionService: sessionService,
+            seeding: ["alice": ["hello"], "bob": ["bobs-post"]]
+        )
+
+        // When
+        try await repository.fetchEntries()
+
+        // Then
+        #expect(
+            networkService.calls == [.fetchWeblogEntries(address: "alice")],
+            "It should fetch for the address in the session when the fetch starts"
+        )
+        #expect(
+            sessionService.addressSnapshot == .address(current: "bob"),
+            "It should have changed the session address while the fetch was in flight"
+        )
+        #expect(
+            try storedEntries(in: repository) == ["alice/world", "bob/bobs-post"],
+            "It should replace the entries of the fetched address and leave the newly selected address untouched"
         )
     }
 

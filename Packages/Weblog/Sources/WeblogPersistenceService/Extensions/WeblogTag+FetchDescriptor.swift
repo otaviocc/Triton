@@ -25,16 +25,22 @@ import SwiftData
 
 public extension WeblogTag {
 
-    /// Creates a fetch descriptor for retrieving tags sorted alphabetically by title.
+    /// Creates a fetch descriptor for retrieving the tags of an address sorted alphabetically by title.
     ///
-    /// This method provides a pre-configured fetch descriptor that sorts tags
-    /// by title in ascending order (A-Z). This is the standard sorting order
-    /// for displaying tag collections, presenting them in a predictable alphabetical
-    /// sequence for easy browsing and selection.
+    /// This method provides a pre-configured fetch descriptor that returns only the tags
+    /// of the given address and sorts them by title in ascending order (A-Z). This is the
+    /// standard sorting order for displaying tag collections, presenting them in a
+    /// predictable alphabetical sequence for easy browsing and selection.
     ///
-    /// - Returns: A `FetchDescriptor<WeblogTag>` configured for alphabetical title sorting.
-    static func fetchDescriptor() -> FetchDescriptor<WeblogTag> {
+    /// - Parameter address: The address whose tags to retrieve.
+    /// - Returns: A `FetchDescriptor<WeblogTag>` configured with the address filter and alphabetical title sorting.
+    static func fetchDescriptor(
+        for address: String
+    ) -> FetchDescriptor<WeblogTag> {
         .init(
+            predicate: #Predicate<WeblogTag> { tag in
+                tag.address == address
+            },
             sortBy: [.init(\.title)]
         )
     }

@@ -63,20 +63,13 @@ public protocol WeblogRepositoryProtocol: Sendable {
     /// Creates a new weblog entry or updates an existing one for the specified address.
     ///
     /// This method determines whether to create a new entry or update an existing one
-    /// based on the presence of an entry ID. It coordinates between the network and
-    /// persistence layers to ensure data consistency.
-    ///
-    /// For creation (when entryID is nil):
+    /// based on the presence of an entry ID, then refreshes the stored entries:
     /// 1. Validates the user is authenticated
-    /// 2. Creates the entry via network service for the specified address
-    /// 3. Stores the new entry in local persistence
-    ///
-    /// For updates (when entryID is provided):
-    /// 1. Validates the user is authenticated
-    /// 2. Updates the entry via network service for the specified address
-    /// 3. Updates the entry in local persistence
-    ///
-    /// The method will silently return if the user is not authenticated.
+    /// 2. Creates the entry (when entryID is nil) or updates it (when entryID is provided)
+    ///    via network service for the specified address
+    /// 3. Fetches the entries of the specified address and stores them in local persistence.
+    ///    The refetch is best-effort: if it fails, the method still succeeds and the entries
+    ///    catch up on the next fetch
     ///
     /// - Parameters:
     ///   - address: The address for which to create or update the weblog entry.
@@ -85,8 +78,8 @@ public protocol WeblogRepositoryProtocol: Sendable {
     ///   - status: The publication status of the entry (e.g., "Draft", "Live", "Feed Only", "Web Only", "Unlisted")
     ///   - tags: An array of tags associated with the entry
     ///   - date: The publication date for the entry
-    /// - Throws: Network errors from the remote operation or persistence errors
-    ///           from the local storage operations.
+    /// - Throws: `WeblogRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network errors if the creation or update request fails.
     func createOrUpdateEntry(
         address: String,
         entryID: String?,
@@ -96,17 +89,18 @@ public protocol WeblogRepositoryProtocol: Sendable {
         date: Date
     ) async throws
 
-    /// Deletes a weblog entry from both local storage and the server for the specified address.
+    /// Deletes a weblog entry on the server for the specified address.
     ///
-    /// This method performs a two-phase deletion: first removing the entry from
-    /// the server via the network service for the specified address, then removing
-    /// it from local persistence.
+    /// This method deletes the entry via the network service for the specified address,
+    /// then fetches the entries of that address and stores them in local persistence,
+    /// which is how the deleted entry leaves the local store. The refetch is best-effort:
+    /// if it fails, the method still succeeds and the entries catch up on the next fetch.
     ///
     /// - Parameters:
     ///   - address: The address that owns the weblog entry.
     ///   - entryID: The unique identifier of the weblog entry to delete
-    /// - Throws: Network errors if server deletion fails, or persistence errors
-    ///   if local deletion fails
+    /// - Throws: `WeblogRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network errors if the server deletion fails.
     func deleteEntry(
         address: String,
         entryID: String
@@ -150,15 +144,8 @@ actor WeblogRepository: WeblogRepositoryProtocol {
             return
         }
 
-        let entries = try await networkService.fetchWeblogEntries(
+        try await fetchEntries(
             for: current
-        )
-
-        let storableEntries = entries.map(StorableEntry.init)
-
-        try await persistenceService.storeEntries(
-            address: current,
-            entries: storableEntries
         )
     }
 
@@ -192,6 +179,21 @@ actor WeblogRepository: WeblogRepositoryProtocol {
 
     // MARK: - Private
 
+    private func fetchEntries(
+        for address: String
+    ) async throws {
+        let entries = try await networkService.fetchWeblogEntries(
+            for: address
+        )
+
+        let storableEntries = entries.map(StorableEntry.init)
+
+        try await persistenceService.storeEntries(
+            address: address,
+            entries: storableEntries
+        )
+    }
+
     private func createEntry(
         address: String,
         body: String,
@@ -200,7 +202,7 @@ actor WeblogRepository: WeblogRepositoryProtocol {
         date: Date
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WeblogRepositoryError.notLoggedIn
         }
 
         _ = try await networkService.createWeblogEntry(
@@ -211,7 +213,9 @@ actor WeblogRepository: WeblogRepositoryProtocol {
             date: date
         )
 
-        try await fetchEntries()
+        try? await fetchEntries(
+            for: address
+        )
     }
 
     private func updateEntry(
@@ -223,7 +227,7 @@ actor WeblogRepository: WeblogRepositoryProtocol {
         date: Date
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WeblogRepositoryError.notLoggedIn
         }
 
         _ = try await networkService.updateWeblogEntry(
@@ -235,7 +239,9 @@ actor WeblogRepository: WeblogRepositoryProtocol {
             date: date
         )
 
-        try await fetchEntries()
+        try? await fetchEntries(
+            for: address
+        )
     }
 
     func deleteEntry(
@@ -243,7 +249,7 @@ actor WeblogRepository: WeblogRepositoryProtocol {
         entryID: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WeblogRepositoryError.notLoggedIn
         }
 
         try await networkService.deleteWeblogEntry(
@@ -251,6 +257,8 @@ actor WeblogRepository: WeblogRepositoryProtocol {
             entryID: entryID
         )
 
-        try await fetchEntries()
+        try? await fetchEntries(
+            for: address
+        )
     }
 }
