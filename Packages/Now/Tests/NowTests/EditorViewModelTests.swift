@@ -22,6 +22,9 @@
 
 // swiftlint:disable identifier_name
 
+import NowPersistenceService
+import NowRepository
+import SessionServiceInterface
 import Testing
 @testable import Now
 
@@ -99,110 +102,37 @@ struct EditorViewModelTests {
             "It should disable submitting when the content becomes blank"
         )
     }
+}
 
-    @Test(
-        arguments: [true, false]
-    )
-    func `It should publish the now page and dismiss`(
-        isListed: Bool
-    ) async {
-        // Given
-        let repository = NowRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            address: "bob",
-            content: "Reading",
-            isListed: isListed,
-            repository: repository
-        )
+// MARK: - Builders
 
-        // When
-        viewModel.content = "Writing"
-        viewModel.publishNowPage()
+extension EditorViewModelTests {
 
-        // Then
-        #expect(
-            viewModel.isSubmitting,
-            "It should be submitting while the now page is being published"
-        )
-        #expect(
-            viewModel.isSubmitDisabled,
-            "It should disable submitting while the now page is being published"
-        )
-
-        await wait { !repository.calls.isEmpty }
-
-        #expect(
-            repository.calls == [
-                .updateNowPage(address: "bob", content: "Writing", isListed: isListed)
-            ],
-            "It should publish the edited content with the address and listed flag"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the now page is published"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            viewModel.shouldDismiss,
-            "It should dismiss once the now page is published"
-        )
-
-        await wait { !viewModel.isSubmitting }
-
-        #expect(
-            !viewModel.isSubmitting,
-            "It should stop submitting"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again"
-        )
-    }
-
-    @Test
-    func `It should stay open when publishing fails`() async {
-        // Given
-        let repository = NowRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
-        let viewModel = makeViewModel(content: "Writing", repository: repository)
-
-        viewModel.publishNowPage()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitting }
-
-        // Then
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again so the user can retry"
-        )
-        #expect(
-            viewModel.content == "Writing",
-            "It should keep what the user typed"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         address: String = "alice",
         content: String = "",
         isListed: Bool = true,
-        repository: NowRepositoryProtocolMock = NowRepositoryProtocolMock()
+        repository: any NowRepositoryProtocol = NowRepositoryProtocolMock()
     ) -> EditorViewModel {
         EditorViewModel(
             address: address,
             content: content,
             isListed: isListed,
             repository: repository
+        )
+    }
+
+    func makeRepository(
+        networkService: NowNetworkServiceProtocolMock
+    ) -> any NowRepositoryProtocol {
+        NowRepositoryFactory().makeNowRepository(
+            networkService: networkService,
+            persistenceService: NowPersistenceServiceFactory().makeNowPersistenceService(
+                inMemory: true,
+                authSessionService: AuthSessionServiceProtocolMock()
+            ),
+            authSessionService: AuthSessionServiceProtocolMock(),
+            sessionService: SessionServiceProtocolMock(address: .address(current: "alice"))
         )
     }
 }

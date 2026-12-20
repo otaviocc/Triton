@@ -29,15 +29,28 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
 
     struct Failure: Error {}
 
+    enum Method: Hashable {
+
+        case fetchNowPage
+        case updateNowPage
+    }
+
     enum Call: Equatable {
 
         case fetchNowPage(address: String)
         case updateNowPage(address: String, content: String, listed: Bool)
+
+        var method: Method {
+            switch self {
+            case .fetchNowPage: .fetchNowPage
+            case .updateNowPage: .updateNowPage
+            }
+        }
     }
 
     // MARK: - Properties
 
-    private let shouldFail: Bool
+    private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
     private let nowPages = AsyncStream<NowResponse>.makeStream()
 
@@ -48,9 +61,9 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false
+        failingMethods: Set<Method> = []
     ) {
-        self.shouldFail = shouldFail
+        self.failingMethods = failingMethods
     }
 
     // MARK: - Public
@@ -86,7 +99,7 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
     ) throws {
         recordedCalls.withLock { $0.append(call) }
 
-        if shouldFail {
+        if failingMethods.contains(call.method) {
             throw Failure()
         }
     }

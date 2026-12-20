@@ -87,7 +87,7 @@ struct WebpageRepositoryTests {
         // Then
         #expect(
             networkService.calls == [.updateWebpage(address: "bob", content: "# Hello")],
-            "It should publish to the given address and only skip the refetch, which needs a session address"
+            "It should publish to the given address and skip the refetch"
         )
     }
 
@@ -130,7 +130,7 @@ struct WebpageRepositoryTests {
     func `It should propagate the network error when fetching fails`() async {
         // Given
         let repository = makeRepository(
-            networkService: WebpageNetworkServiceProtocolMock(shouldFail: true)
+            networkService: WebpageNetworkServiceProtocolMock(failingMethods: [.fetchWebpage])
         )
 
         // When
@@ -148,7 +148,7 @@ struct WebpageRepositoryTests {
     @Test
     func `It should propagate the network error and not refetch when publishing fails`() async {
         // Given
-        let networkService = WebpageNetworkServiceProtocolMock(shouldFail: true)
+        let networkService = WebpageNetworkServiceProtocolMock(failingMethods: [.updateWebpage])
         let repository = makeRepository(networkService: networkService)
 
         // When
@@ -167,164 +167,37 @@ struct WebpageRepositoryTests {
     }
 
     @Test
-    func `It should persist the webpages the stream emits for the current address`() async throws {
+    func `It should propagate the refetch error after a successful publish`() async throws {
         // Given
-        let networkService = WebpageNetworkServiceProtocolMock()
+        let networkService = WebpageNetworkServiceProtocolMock(failingMethods: [.fetchWebpage])
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit(WebResponse(markdownContent: "# Hello", timestamp: 100))
-
-        await wait { (try? fetchWebpages(in: repository).count) == 1 }
-
-        // Then
-        let webpages = try fetchWebpages(in: repository)
-
-        #expect(
-            webpages.map(\.markdown) == ["# Hello"],
-            "It should store the emitted content"
-        )
-        #expect(
-            webpages.map(\.timestamp) == [100],
-            "It should store the emitted timestamp"
-        )
-        #expect(
-            webpages.map(\.address) == ["alice"],
-            "It should store the webpage under the current address"
-        )
-    }
-
-    @Test
-    func `It should store each webpage under the session address at the moment it arrives`() async throws {
-        // Given
-        let networkService = WebpageNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
-        let repository = makeRepository(
-            networkService: networkService,
-            sessionService: sessionService
-        )
-
-        networkService.emit(WebResponse(markdownContent: "# Alice", timestamp: 100))
-        await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit(WebResponse(markdownContent: "# Bob", timestamp: 200))
-
-        await wait { (try? fetchWebpages(in: repository).contains { $0.address == "bob" }) == true }
-
-        // Then
-        let webpages = try fetchWebpages(in: repository)
-
-        #expect(
-            webpages.filter { $0.address == "alice" }.map(\.markdown) == ["# Alice"],
-            "It should keep the first webpage under the address it arrived for"
-        )
-        #expect(
-            webpages.filter { $0.address == "bob" }.map(\.markdown) == ["# Bob"],
-            "It should store the second webpage under the new address"
-        )
-    }
-
-    @Test
-    func `It should skip the webpages the stream emits while logged out`() async throws {
-        // Given
-        let networkService = WebpageNetworkServiceProtocolMock()
-        let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
-        let repository = makeRepository(
-            networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
-        )
-
-        networkService.emit(WebResponse(markdownContent: "# Logged out", timestamp: 100))
-        await wait { authSessionService.isLoggedInReadCount >= 1 }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        await authSessionService.setAccessToken("token")
-        networkService.emit(WebResponse(markdownContent: "# Logged in", timestamp: 200))
-
-        await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
-
-        // Then
-        let webpages = try fetchWebpages(in: repository)
-
-        #expect(
-            !webpages.contains { $0.address == "alice" },
-            "It should not store the webpage emitted while logged out"
-        )
-        #expect(
-            webpages.map(\.markdown) == ["# Logged in"],
-            "It should store the webpage emitted after logging in"
-        )
-    }
-
-    @Test
-    func `It should skip the webpages the stream emits without an address`() async throws {
-        // Given
-        let networkService = WebpageNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
-        let repository = makeRepository(
-            networkService: networkService,
-            sessionService: sessionService
-        )
-
-        networkService.emit(WebResponse(markdownContent: "# No address", timestamp: 100))
-        await wait { sessionService.addressReadCount >= 1 }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit(WebResponse(markdownContent: "# Bob", timestamp: 200))
-
-        await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
-
-        // Then
-        #expect(
-            try fetchWebpages(in: repository).map { "\($0.address)/\($0.markdown)" } == ["bob/# Bob"],
-            "It should only store the webpage emitted once an address is set"
-        )
-    }
-
-    @Test
-    func `It should be deallocated while it is still observing the network stream`() async throws {
-        // Given
-        let networkService = WebpageNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
-        weak var weakRepository: AnyObject?
-
-        do {
-            let repository = makeRepository(
-                networkService: networkService,
-                persistenceService: persistenceService
-            )
-            weakRepository = repository as AnyObject
-
-            networkService.emit(WebResponse(markdownContent: "# Hello", timestamp: 100))
-
-            await wait { (try? fetchWebpages(in: repository).count) == 1 }
-
-            #expect(
-                try fetchWebpages(in: repository).count == 1,
-                "It should be observing the network stream"
-            )
+        await #expect(
+            throws: WebpageNetworkServiceProtocolMock.Failure.self,
+            "It should rethrow the error of the refetch even though the publish succeeded"
+        ) {
+            try await repository.updateWebpage(address: "bob", content: "# Hello")
         }
 
-        // When
-        await wait { weakRepository == nil }
-
         // Then
         #expect(
-            weakRepository == nil,
-            "It should not be kept alive by its observation task"
+            networkService.calls == [
+                .updateWebpage(address: "bob", content: "# Hello"),
+                .fetchWebpage(address: "alice")
+            ],
+            "It should have published before the failing refetch"
+        )
+        #expect(
+            try fetchWebpages(in: repository).isEmpty,
+            "It should not store the published content"
         )
     }
 }
 
-// MARK: - Private
+// MARK: - Builders
 
-private extension WebpageRepositoryTests {
+extension WebpageRepositoryTests {
 
     func makeRepository(
         networkService: WebpageNetworkServiceProtocolMock,

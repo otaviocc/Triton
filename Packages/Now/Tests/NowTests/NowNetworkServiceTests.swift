@@ -33,7 +33,7 @@ struct NowNetworkServiceTests {
     func `It should yield the fetched now page into the stream`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/now": makeNowPageData(content: "Reading", updated: 1_700_000_000, listed: 1)]
+            responses: [.fetch("alice"): makeNowPageData(content: "Reading", updated: 1_700_000_000, listed: 1)]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.nowStream().makeAsyncIterator()
@@ -65,7 +65,10 @@ struct NowNetworkServiceTests {
     ) async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/now": makeNowPageData(content: "Writing", updated: 1, listed: 1)]
+            responses: [
+                .update("alice"): makeUpdateNowPageData(),
+                .fetch("alice"): makeNowPageData(content: "Reading", updated: 2, listed: 0)
+            ]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.nowStream().makeAsyncIterator()
@@ -78,11 +81,6 @@ struct NowNetworkServiceTests {
         )
 
         let requestsAfterUpdate = await networkClient.requests
-
-        await networkClient.setResponse(
-            makeNowPageData(content: "Reading", updated: 2, listed: 0),
-            for: "/address/alice/now"
-        )
         try await networkService.fetchNowPage(for: "alice")
 
         // Then
@@ -110,8 +108,8 @@ struct NowNetworkServiceTests {
     func `It should throw and yield nothing when fetching fails`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/now": makeNowPageData(content: "Reading", updated: 1, listed: 1)],
-            failingPaths: ["/address/alice/now"]
+            responses: [.fetch("alice"): makeNowPageData(content: "Reading", updated: 1, listed: 1)],
+            failingEndpoints: [.fetch("alice")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.nowStream().makeAsyncIterator()
@@ -124,10 +122,10 @@ struct NowNetworkServiceTests {
             try await networkService.fetchNowPage(for: "alice")
         }
 
-        await networkClient.setFailing(false, for: "/address/alice/now")
+        await networkClient.setFailing(false, for: .fetch("alice"))
         await networkClient.setResponse(
             makeNowPageData(content: "Writing", updated: 2, listed: 0),
-            for: "/address/alice/now"
+            for: .fetch("alice")
         )
         try await networkService.fetchNowPage(for: "alice")
 
@@ -144,8 +142,11 @@ struct NowNetworkServiceTests {
     func `It should throw and yield nothing when updating fails`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/now": makeNowPageData(content: "Reading", updated: 1, listed: 1)],
-            failingPaths: ["/address/alice/now"]
+            responses: [
+                .update("alice"): makeUpdateNowPageData(),
+                .fetch("alice"): makeNowPageData(content: "Reading", updated: 1, listed: 1)
+            ],
+            failingEndpoints: [.update("alice")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.nowStream().makeAsyncIterator()
@@ -163,8 +164,6 @@ struct NowNetworkServiceTests {
         }
 
         let requestsAfterFailure = await networkClient.requests.count
-
-        await networkClient.setFailing(false, for: "/address/alice/now")
         try await networkService.fetchNowPage(for: "alice")
 
         // Then
@@ -207,12 +206,35 @@ struct NowNetworkServiceTests {
         )
     }
 
+    private func makeUpdateNowPageData() -> Data {
+        Data(
+            #"{"request":{"status_code":200,"success":true},"response":{"message":"Saved"}}"#.utf8
+        )
+    }
+
     private func decodeBody(
         of request: NetworkClientProtocolMock.Request?
     ) throws -> UpdateBody? {
         guard let body = request?.body else { return nil }
 
         return try JSONDecoder().decode(UpdateBody.self, from: body)
+    }
+}
+
+// MARK: - Private
+
+private extension NetworkClientProtocolMock.Endpoint {
+
+    static func fetch(
+        _ address: String
+    ) -> Self {
+        .init(method: .get, path: "/address/\(address)/now")
+    }
+
+    static func update(
+        _ address: String
+    ) -> Self {
+        .init(method: .post, path: "/address/\(address)/now")
     }
 }
 

@@ -57,6 +57,8 @@ struct WebpageAppViewModelTests {
         let sessionService = SessionServiceProtocolMock(address: .notSet)
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.addressObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.address == .address(current: "bob") }
@@ -73,6 +75,8 @@ struct WebpageAppViewModelTests {
         // Given
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.addressObserverCount == 1 }
 
         // When
         await sessionService.clearSession()
@@ -147,7 +151,7 @@ struct WebpageAppViewModelTests {
         // Then
         #expect(
             !viewModel.isLoading,
-            "It should swallow the error and stop loading"
+            "It should stop loading after the failed fetch"
         )
     }
 
