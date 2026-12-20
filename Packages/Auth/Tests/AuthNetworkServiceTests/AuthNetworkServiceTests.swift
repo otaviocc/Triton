@@ -20,7 +20,110 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import Testing
-@testable import AuthNetworkService
+// swiftlint:disable identifier_name
 
-struct AuthNetworkServiceTests {}
+import AuthNetworkService
+import Foundation
+import MicroClient
+import OMGAPI
+import Testing
+
+struct AuthNetworkServiceTests {
+
+    @Test
+    func `It should exchange the code for the access token`() async throws {
+        // Given
+        let networkClient = NetworkClientProtocolMock(
+            responses: [
+                .init(method: .get, path: "/oauth"): makeAccessTokenData(
+                    accessToken: "access-token",
+                    tokenType: "Bearer",
+                    scope: "everything"
+                )
+            ]
+        )
+        let networkService = makeNetworkService(networkClient: networkClient)
+
+        // When
+        let accessToken = try await networkService.accessToken(code: "auth-code")
+
+        // Then
+        #expect(
+            accessToken == "access-token",
+            "It should return the access token of the response, not its token type or scope"
+        )
+        #expect(
+            await networkClient.requests == [
+                .init(
+                    method: .get,
+                    path: "/oauth",
+                    queryItems: [
+                        .init(name: "client_id", value: "client-id"),
+                        .init(name: "client_secret", value: "client-secret"),
+                        .init(name: "redirect_uri", value: "omg://authenticate"),
+                        .init(name: "code", value: "auth-code"),
+                        .init(name: "scope", value: "everything")
+                    ],
+                    body: nil
+                )
+            ],
+            "It should send one GET to /oauth with the client credentials, redirect URI, code and scope, and no body"
+        )
+    }
+
+    @Test
+    func `It should throw when the client fails`() async {
+        // Given
+        let networkClient = NetworkClientProtocolMock(
+            responses: [
+                .init(method: .get, path: "/oauth"): makeAccessTokenData(
+                    accessToken: "access-token",
+                    tokenType: "Bearer",
+                    scope: "everything"
+                )
+            ],
+            failingEndpoints: [.init(method: .get, path: "/oauth")]
+        )
+        let networkService = makeNetworkService(networkClient: networkClient)
+
+        // When
+        let exchange = { try await networkService.accessToken(code: "auth-code") }
+
+        // Then
+        await #expect(
+            throws: NetworkClientProtocolMock.Failure.self,
+            "It should rethrow the client error"
+        ) {
+            try await exchange()
+        }
+    }
+
+    // MARK: - Private
+
+    private func makeNetworkService(
+        networkClient: NetworkClientProtocolMock
+    ) -> any AuthNetworkServiceProtocol {
+        AuthNetworkServiceFactory().makeAuthNetworkService(
+            networkClient: networkClient,
+            requestFactory: AuthRequestFactory(
+                configuration: OAuthClientConfiguration(
+                    id: "client-id",
+                    secret: "client-secret",
+                    redirectURI: "omg://authenticate"
+                )
+            )
+        )
+    }
+
+    private func makeAccessTokenData(
+        accessToken: String,
+        tokenType: String,
+        scope: String
+    ) -> Data {
+        Data(
+            #"{"access_token":"\#(accessToken)","token_type":"\#(tokenType)","scope":"\#(scope)"}"#.utf8
+        )
+    }
+}
+
+// swiftlint:enable identifier_name
