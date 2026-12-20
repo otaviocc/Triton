@@ -167,10 +167,73 @@ extension EditorViewModelTests {
     }
 
     @Test
-    func `It should stay open when the refetch fails after a successful update`() async {
+    func `It should ignore a second publish while the now page is being published`() async {
+        // Given
+        let repository = NowRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
+        let viewModel = makeViewModel(content: "Writing", repository: repository)
+
+        viewModel.publishNowPage()
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        viewModel.publishNowPage()
+        repository.resumeSuspendedCalls()
+        await wait { !viewModel.isSubmitting }
+
+        let firstCall = NowRepositoryProtocolMock.Call.updateNowPage(
+            address: "alice",
+            content: "Writing",
+            isListed: true
+        )
+        let nextCall = NowRepositoryProtocolMock.Call.updateNowPage(
+            address: "alice",
+            content: "Reading",
+            isListed: true
+        )
+
+        viewModel.content = "Reading"
+        viewModel.publishNowPage()
+        await wait { repository.calls.contains(nextCall) }
+
+        // Then
+        #expect(
+            repository.calls == [firstCall, nextCall],
+            "It should publish once while the now page is in flight and accept the next publish once it is done"
+        )
+    }
+
+    @Test
+    func `It should ignore a publish after the now page was published`() async {
+        // Given
+        let repository = NowRepositoryProtocolMock()
+        let viewModel = makeViewModel(content: "Writing", repository: repository)
+
+        viewModel.publishNowPage()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        // When
+        viewModel.content = "Reading"
+        viewModel.publishNowPage()
+        let isSubmittingAfterPublishing = viewModel.isSubmitting
+        await wait { !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            !isSubmittingAfterPublishing,
+            "It should not start submitting again"
+        )
+        #expect(
+            repository.calls == [.updateNowPage(address: "alice", content: "Writing", isListed: true)],
+            "It should only have published the first time"
+        )
+    }
+
+    @Test
+    func `It should dismiss when the refetch fails after a successful update`() async {
         // Given
         let networkService = NowNetworkServiceProtocolMock(failingMethods: [.fetchNowPage])
         let viewModel = makeViewModel(
+            address: "bob",
             content: "Writing",
             isListed: false,
             repository: makeRepository(networkService: networkService)
@@ -178,27 +241,19 @@ extension EditorViewModelTests {
 
         // When
         viewModel.publishNowPage()
-        await wait { networkService.calls.count == 2 && !viewModel.isSubmitting }
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
 
         // Then
         #expect(
             networkService.calls == [
-                .updateNowPage(address: "alice", content: "Writing", listed: false),
-                .fetchNowPage(address: "alice")
+                .updateNowPage(address: "bob", content: "Writing", listed: false),
+                .fetchNowPage(address: "bob")
             ],
-            "It should have sent the update before the refetch failed"
+            "It should have sent the update and then refetched the updated address"
         )
         #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss even though the now page was updated"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again"
-        )
-        #expect(
-            viewModel.content == "Writing",
-            "It should keep what the user typed"
+            viewModel.shouldDismiss,
+            "It should dismiss because the now page was updated"
         )
     }
 }

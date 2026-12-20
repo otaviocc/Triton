@@ -68,16 +68,18 @@ public protocol NowRepositoryProtocol: Sendable {
     /// This method coordinates a complete update cycle:
     /// 1. Verify the user is authenticated
     /// 2. Upload the new content to the remote server for the specified address with visibility settings
-    /// 3. Fetch the updated content to get the new timestamp and confirm the update
+    /// 3. Fetch the updated content of the same address to get the new timestamp
     /// 4. Store the updated content locally via the streaming mechanism
     ///
-    /// The method will silently return if the user is not authenticated.
+    /// The fetch after the upload is best-effort: if it fails, the update still succeeds
+    /// and the stored content catches up on the next fetch.
     ///
     /// - Parameters:
     ///   - address: The address for which to update the /now page content.
     ///   - content: The new markdown content for the /now page.
     ///   - isListed: Whether the /now page should be visible in public directories.
-    /// - Throws: Network errors from the remote update or fetch operations.
+    /// - Throws: `NowRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network errors from the remote update.
     func updateNowPage(
         address: String,
         content: String,
@@ -142,7 +144,7 @@ actor NowRepository: NowRepositoryProtocol {
         isListed: Bool
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw NowRepositoryError.notLoggedIn
         }
 
         try await networkService.updateNowPage(
@@ -151,25 +153,24 @@ actor NowRepository: NowRepositoryProtocol {
             listed: isListed
         )
 
-        try await fetchNowPage()
+        try? await networkService.fetchNowPage(
+            for: address
+        )
     }
 
     // MARK: - Private
 
     private func startNowPageSync() {
         streamTask = Task { [weak self, networkService] in
-            for await nowResponse in networkService.nowStream() {
+            for await fetched in networkService.nowStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
                 do {
                     let storableNow = StorableNow(
-                        address: current,
-                        nowResponse: nowResponse
+                        address: fetched.address,
+                        nowResponse: fetched.nowPage
                     )
 
                     try await persistenceService.storeNowPage(nowPage: storableNow)

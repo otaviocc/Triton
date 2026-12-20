@@ -52,7 +52,7 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let nowPages = AsyncStream<NowResponse>.makeStream()
+    private let nowPages = AsyncStream<FetchedNowPage>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -68,7 +68,7 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
 
     // MARK: - Public
 
-    func nowStream() -> AsyncStream<NowResponse> {
+    func nowStream() -> AsyncStream<FetchedNowPage> {
         nowPages.stream
     }
 
@@ -87,9 +87,9 @@ final class NowNetworkServiceProtocolMock: NowNetworkServiceProtocol {
     }
 
     func emit(
-        _ nowPage: NowResponse
+        _ fetched: FetchedNowPage
     ) {
-        nowPages.continuation.yield(nowPage)
+        nowPages.continuation.yield(fetched)
     }
 
     // MARK: - Private

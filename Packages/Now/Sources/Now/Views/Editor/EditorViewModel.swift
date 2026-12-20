@@ -65,6 +65,8 @@ final class EditorViewModel {
     // MARK: - Public
 
     func publishNowPage() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
         Task {
@@ -77,9 +79,7 @@ final class EditorViewModel {
                     isListed: isListed
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

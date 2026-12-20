@@ -34,7 +34,7 @@ import Testing
 struct NowRepositoryTests {
 
     @Test
-    func `It should neither fetch nor update when logged out`() async throws {
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = NowNetworkServiceProtocolMock()
         let repository = makeRepository(
@@ -44,12 +44,39 @@ struct NowRepositoryTests {
 
         // When
         try await repository.fetchNowPage()
-        try await repository.updateNowPage(address: "alice", content: "Writing", isListed: true)
 
         // Then
         #expect(
             networkService.calls.isEmpty,
             "It should return without calling the network"
+        )
+    }
+
+    @Test
+    func `It should throw without calling the network when updating while logged out`() async throws {
+        // Given
+        let networkService = NowNetworkServiceProtocolMock()
+        let repository = makeRepository(
+            networkService: networkService,
+            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
+        )
+
+        // When
+        await #expect(
+            throws: NowRepositoryError.notLoggedIn,
+            "It should report that the user is logged out"
+        ) {
+            try await repository.updateNowPage(address: "alice", content: "Writing", isListed: true)
+        }
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should not call the network"
+        )
+        #expect(
+            try fetchNowPages(in: repository).isEmpty,
+            "It should not change the store"
         )
     }
 
@@ -91,7 +118,7 @@ struct NowRepositoryTests {
     @Test(
         arguments: [true, false]
     )
-    func `It should update the given address and then refetch the current address`(
+    func `It should update the given address and then refetch that address`(
         isListed: Bool
     ) async throws {
         // Given
@@ -105,14 +132,14 @@ struct NowRepositoryTests {
         #expect(
             networkService.calls == [
                 .updateNowPage(address: "bob", content: "Writing", listed: isListed),
-                .fetchNowPage(address: "alice")
+                .fetchNowPage(address: "bob")
             ],
-            "It should forward the arguments, then refetch the address in the session rather than the updated one"
+            "It should forward the arguments, then refetch the updated address rather than the one in the session"
         )
     }
 
     @Test
-    func `It should update without refetching when there is no address`() async throws {
+    func `It should update and refetch the given address even when the session has no address`() async throws {
         // Given
         let networkService = NowNetworkServiceProtocolMock()
         let repository = makeRepository(
@@ -125,8 +152,11 @@ struct NowRepositoryTests {
 
         // Then
         #expect(
-            networkService.calls == [.updateNowPage(address: "bob", content: "Writing", listed: true)],
-            "It should update the given address and skip the refetch"
+            networkService.calls == [
+                .updateNowPage(address: "bob", content: "Writing", listed: true),
+                .fetchNowPage(address: "bob")
+            ],
+            "It should update the given address and refetch it without reading the session"
         )
     }
 
@@ -171,24 +201,19 @@ struct NowRepositoryTests {
     }
 
     @Test
-    func `It should propagate the refetch error after a successful update`() async throws {
+    func `It should succeed when the refetch fails after a successful update`() async throws {
         // Given
         let networkService = NowNetworkServiceProtocolMock(failingMethods: [.fetchNowPage])
         let repository = makeRepository(networkService: networkService)
 
         // When
-        await #expect(
-            throws: NowNetworkServiceProtocolMock.Failure.self,
-            "It should rethrow the error of the refetch even though the update succeeded"
-        ) {
-            try await repository.updateNowPage(address: "bob", content: "Writing", isListed: false)
-        }
+        try await repository.updateNowPage(address: "bob", content: "Writing", isListed: false)
 
         // Then
         #expect(
             networkService.calls == [
                 .updateNowPage(address: "bob", content: "Writing", listed: false),
-                .fetchNowPage(address: "alice")
+                .fetchNowPage(address: "bob")
             ],
             "It should have sent the update before the failing refetch"
         )
@@ -224,15 +249,19 @@ extension NowRepositoryTests {
         )
     }
 
-    func makeNowResponse(
+    func makeFetchedNowPage(
+        address: String,
         content: String,
         updated: Int,
         listed: Int = 1
-    ) -> NowResponse {
-        NowResponse(
-            markdownContent: content,
-            updated: updated,
-            listed: listed
+    ) -> FetchedNowPage {
+        FetchedNowPage(
+            address: address,
+            nowPage: NowResponse(
+                markdownContent: content,
+                updated: updated,
+                listed: listed
+            )
         )
     }
 

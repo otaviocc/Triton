@@ -33,7 +33,7 @@ extension NowRepositoryTests {
     @Test(
         arguments: [(1, true), (0, false), (2, false)]
     )
-    func `It should persist the now page the stream emits for the current address`(
+    func `It should persist the now page the stream emits under the address it was fetched for`(
         listed: Int,
         expectedListed: Bool
     ) async throws {
@@ -42,7 +42,9 @@ extension NowRepositoryTests {
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit(makeNowResponse(content: "Reading", updated: 1_700_000_000, listed: listed))
+        networkService.emit(
+            makeFetchedNowPage(address: "alice", content: "Reading", updated: 1_700_000_000, listed: listed)
+        )
 
         await wait { (try? fetchNowPages(in: repository).count) == 1 }
 
@@ -51,7 +53,7 @@ extension NowRepositoryTests {
 
         #expect(
             nowPage?.address == "alice",
-            "It should store the now page under the current address"
+            "It should store the now page under the address it was fetched for"
         )
         #expect(
             nowPage?.markdown == "Reading",
@@ -72,7 +74,7 @@ extension NowRepositoryTests {
     }
 
     @Test
-    func `It should store each now page under the session address at the moment it arrives`() async throws {
+    func `It should store a now page that arrives late under the address it was fetched for`() async throws {
         // Given
         let networkService = NowNetworkServiceProtocolMock()
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
@@ -81,25 +83,25 @@ extension NowRepositoryTests {
             sessionService: sessionService
         )
 
-        networkService.emit(makeNowResponse(content: "Reading", updated: 1))
+        networkService.emit(makeFetchedNowPage(address: "alice", content: "Reading", updated: 1))
         await wait { (try? fetchNowPages(in: repository).isEmpty) == false }
 
         // When
         await sessionService.setSelectedAddress("bob")
-        networkService.emit(makeNowResponse(content: "Writing", updated: 1))
+        networkService.emit(makeFetchedNowPage(address: "alice", content: "Writing", updated: 2))
 
-        await wait { (try? fetchNowPages(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchNowPages(in: repository).count) == 2 }
 
         // Then
         let nowPages = try fetchNowPages(in: repository)
 
         #expect(
-            nowPages.filter { $0.address == "alice" }.map(\.markdown) == ["Reading"],
-            "It should keep the first now page under the address it arrived for"
+            nowPages.filter { $0.address == "alice" }.map(\.markdown).sorted() == ["Reading", "Writing"],
+            "It should store the late now page under the address it was fetched for"
         )
         #expect(
-            nowPages.filter { $0.address == "bob" }.map(\.markdown) == ["Writing"],
-            "It should store the second now page under the new address"
+            !nowPages.contains { $0.address == "bob" },
+            "It should not store the late now page under the new session address"
         )
     }
 
@@ -108,21 +110,18 @@ extension NowRepositoryTests {
         // Given
         let networkService = NowNetworkServiceProtocolMock()
         let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let repository = makeRepository(
             networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
+            authSessionService: authSessionService
         )
 
-        networkService.emit(makeNowResponse(content: "Reading", updated: 1))
-        networkService.emit(makeNowResponse(content: "Reading", updated: 1))
+        networkService.emit(makeFetchedNowPage(address: "alice", content: "Reading", updated: 1))
+        networkService.emit(makeFetchedNowPage(address: "alice", content: "Reading", updated: 1))
         await wait { authSessionService.isLoggedInReadCount >= 2 }
 
         // When
-        await sessionService.setSelectedAddress("bob")
         await authSessionService.setAccessToken("token")
-        networkService.emit(makeNowResponse(content: "Writing", updated: 2))
+        networkService.emit(makeFetchedNowPage(address: "bob", content: "Writing", updated: 2))
 
         await wait { (try? fetchNowPages(in: repository).isEmpty) == false }
 
@@ -140,28 +139,23 @@ extension NowRepositoryTests {
     }
 
     @Test
-    func `It should skip the now pages the stream emits without an address`() async throws {
+    func `It should store the now pages the stream emits even when the session has no address`() async throws {
         // Given
         let networkService = NowNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
         let repository = makeRepository(
             networkService: networkService,
-            sessionService: sessionService
+            sessionService: SessionServiceProtocolMock(address: .notSet)
         )
 
-        networkService.emit(makeNowResponse(content: "Reading", updated: 1))
-        await wait { sessionService.addressReadCount >= 1 }
-
         // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit(makeNowResponse(content: "Writing", updated: 2))
+        networkService.emit(makeFetchedNowPage(address: "bob", content: "Writing", updated: 2))
 
         await wait { (try? fetchNowPages(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchNowPages(in: repository).map { "\($0.address)/\($0.markdown)" } == ["bob/Writing"],
-            "It should only store the now page emitted once an address is set"
+            "It should store the now page under the address it was fetched for"
         )
     }
 
@@ -179,7 +173,7 @@ extension NowRepositoryTests {
             )
             weakRepository = repository as AnyObject
 
-            networkService.emit(makeNowResponse(content: "Reading", updated: 1))
+            networkService.emit(makeFetchedNowPage(address: "alice", content: "Reading", updated: 1))
 
             await wait { (try? fetchNowPages(in: repository).count) == 1 }
 
