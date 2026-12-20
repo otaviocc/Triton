@@ -55,22 +55,34 @@ public enum AuthRepositoryError: Error {
 /// management throughout the application.
 public protocol AuthRepositoryProtocol: Sendable {
 
+    /// Starts a login attempt and returns the authorization URL to open in the browser.
+    ///
+    /// Each call issues a new `state` value and makes it the only one a callback is accepted
+    /// with, replacing the value of any earlier attempt. The value is held in memory only.
+    ///
+    /// - Returns: The authorization URL, or `nil` if it cannot be built, in which case no attempt is started.
+    func makeAuthorizationURL() async -> URL?
+
     /// Handles OAuth callback URLs containing authorization codes.
     ///
     /// This method processes deep link URLs that result from OAuth authentication flows.
     /// When users complete authentication with the external provider, they are redirected
     /// back to the application with a URL containing an authorization code. This method:
     ///
-    /// 1. Parses the URL to extract the authorization code
-    /// 2. Validates that the URL is an authentication callback (host == "authenticate")
-    /// 3. Exchanges the code for an access token via the network service
-    /// 4. Securely stores the access token using the persistence service
+    /// 1. Checks that the scheme is the configured redirect scheme and the host is
+    ///    `authenticate`, both compared case-insensitively
+    /// 2. Checks that a login attempt is pending and that the callback's `state` equals its own
+    /// 3. Consumes the pending `state`, so a callback is accepted at most once, then checks
+    ///    that the callback has a non-empty `code`
+    /// 4. Exchanges the code for an access token via the network service
+    /// 5. Securely stores the access token using the persistence service
     ///
-    /// The method silently returns if the URL is not a valid authentication callback,
-    /// allowing other URL handlers to process non-authentication deep links.
+    /// Every rejected URL, including one that is not an authentication callback at all, throws
+    /// an `AuthCallbackError` before any network call or storage. Only a callback whose `state`
+    /// matches consumes the pending attempt; every earlier rejection leaves it in place.
     ///
     /// - Parameter url: The deep link URL containing the OAuth authorization code.
-    /// - Throws: Network errors from the token exchange or validation errors if the flow fails.
+    /// - Throws: `AuthCallbackError` when the URL is rejected, or the network service's error if the exchange fails.
     func handleDeepLinkURL(
         _ url: URL
     ) async throws
@@ -116,18 +128,35 @@ actor AuthRepository: AuthRepositoryProtocol {
 
     private let networkService: AuthNetworkServiceProtocol
     private let persistenceService: AuthPersistenceServiceProtocol
+    private let redirectScheme: String?
+    private let stateGenerator: any OAuthStateGeneratorProtocol
+    private var pendingState: String?
 
     // MARK: - Lifecycle
 
     init(
         networkService: AuthNetworkServiceProtocol,
-        persistenceService: AuthPersistenceServiceProtocol
+        persistenceService: AuthPersistenceServiceProtocol,
+        redirectScheme: String?,
+        stateGenerator: any OAuthStateGeneratorProtocol
     ) {
         self.networkService = networkService
         self.persistenceService = persistenceService
+        self.redirectScheme = redirectScheme
+        self.stateGenerator = stateGenerator
     }
 
     // MARK: - Public
+
+    func makeAuthorizationURL() async -> URL? {
+        let state = stateGenerator.makeState()
+
+        guard let url = networkService.authorizationURL(state: state) else { return nil }
+
+        pendingState = state
+
+        return url
+    }
 
     func handleDeepLinkURL(
         _ url: URL
@@ -137,12 +166,34 @@ actor AuthRepository: AuthRepositoryProtocol {
             resolvingAgainstBaseURL: true
         )
 
-        let host = components?.host
-        let code = components?.queryItems?
-            .first { $0.name == "code" }?
-            .value
+        guard let redirectScheme,
+              let scheme = components?.scheme,
+              scheme.lowercased() == redirectScheme.lowercased()
+        else {
+            throw AuthCallbackError.invalidScheme
+        }
 
-        guard host == "authenticate", let code else { return }
+        guard components?.host?.lowercased() == "authenticate" else {
+            throw AuthCallbackError.invalidHost
+        }
+
+        guard let expectedState = pendingState else {
+            throw AuthCallbackError.noPendingLogin
+        }
+
+        guard let state = queryValue(named: "state", in: components), !state.isEmpty else {
+            throw AuthCallbackError.missingState
+        }
+
+        guard constantTimeEquals(state, expectedState) else {
+            throw AuthCallbackError.stateMismatch
+        }
+
+        pendingState = nil
+
+        guard let code = queryValue(named: "code", in: components), !code.isEmpty else {
+            throw AuthCallbackError.missingCode
+        }
 
         let accessToken = try await networkService.accessToken(
             code: code
@@ -171,5 +222,30 @@ actor AuthRepository: AuthRepositoryProtocol {
 
     func removeAccessToken() async {
         await persistenceService.removeAccessToken()
+    }
+
+    // MARK: - Private
+
+    private func queryValue(
+        named name: String,
+        in components: URLComponents?
+    ) -> String? {
+        components?.queryItems?
+            .first { $0.name == name }?
+            .value
+    }
+
+    private func constantTimeEquals(
+        _ lhs: String,
+        _ rhs: String
+    ) -> Bool {
+        let lhsBytes = Array(lhs.utf8)
+        let rhsBytes = Array(rhs.utf8)
+
+        guard lhsBytes.count == rhsBytes.count else { return false }
+
+        let difference = zip(lhsBytes, rhsBytes).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) }
+
+        return difference == 0
     }
 }

@@ -29,11 +29,11 @@ import Testing
 struct AuthRepositoryTests {
 
     @Test(arguments: [
-        "omg://authenticate?code=auth-code",
-        "https://authenticate/callback?state=xyz&code=auth-code",
-        "omg://authenticate?code=auth-code&code=other-code"
+        "omg://authenticate?code=auth-code&state=issued-state",
+        "omg://authenticate/callback?state=issued-state&code=auth-code",
+        "omg://authenticate?code=auth-code&code=other-code&state=issued-state"
     ])
-    func `It should exchange the first code of an authenticate URL and store the token`(
+    func `It should exchange the first code of the pending login's callback, store the token and clear the login`(
         url: String
     ) async throws {
         // Given
@@ -44,29 +44,38 @@ struct AuthRepositoryTests {
             networkService: networkService,
             persistenceService: persistenceService
         )
+        _ = await repository.makeAuthorizationURL()
 
         // When
         try await repository.handleDeepLinkURL(url)
 
         // Then
         #expect(
-            networkService.calls == [.accessToken(code: "auth-code")],
-            "It should exchange the first code query item once, whatever the scheme, path or other query items"
+            networkService.calls == [
+                .authorizationURL(state: "issued-state"),
+                .accessToken(code: "auth-code")
+            ],
+            "It should exchange the first code query item once, whatever the path or the order of the query items"
         )
         #expect(
             persistenceService.calls == [.storeAccessToken(value: "token-for-auth-code")],
             "It should store the token the network service returned, and nothing else"
         )
+        await #expect(
+            throws: AuthCallbackError.noPendingLogin,
+            "It should have cleared the pending login, so the same callback is not accepted again"
+        ) {
+            try await repository.handleDeepLinkURL(url)
+        }
     }
 
     @Test(arguments: [
-        "omg://login?code=auth-code",
-        "omg://authenticate",
-        "omg://authenticate?state=xyz",
-        "omg://authenticate?code",
-        "omg:authenticate?code=auth-code"
+        ("omg", "OMG://AUTHENTICATE?code=auth-code&state=issued-state"),
+        ("omg", "Omg://Authenticate?code=auth-code&state=issued-state"),
+        ("OMG", "omg://authenticate?code=auth-code&state=issued-state")
     ])
-    func `It should ignore a URL that is not an authenticate callback with a code`(
+    func `It should compare the scheme and the host case-insensitively`(
+        redirectScheme: String,
         url: String
     ) async throws {
         // Given
@@ -75,28 +84,73 @@ struct AuthRepositoryTests {
         let persistenceService = AuthPersistenceServiceProtocolMock()
         let repository = makeRepository(
             networkService: networkService,
-            persistenceService: persistenceService
+            persistenceService: persistenceService,
+            redirectScheme: redirectScheme
         )
+        _ = await repository.makeAuthorizationURL()
 
         // When
         try await repository.handleDeepLinkURL(url)
 
         // Then
         #expect(
-            networkService.calls.isEmpty,
-            "It should return without exchanging a code"
+            networkService.calls.last == .accessToken(code: "auth-code"),
+            "It should exchange the code whatever the case of the scheme and the host"
         )
         #expect(
-            persistenceService.calls.isEmpty,
-            "It should return without touching the stored token"
+            persistenceService.calls == [.storeAccessToken(value: "token-for-auth-code")],
+            "It should store the exchanged token"
         )
     }
 
     @Test
-    func `It should exchange an empty code`() async throws {
+    func `It should issue a different, URL-safe state for each login with the real generator`() async throws {
         // Given
-        let url = try #require(URL(string: "omg://authenticate?code="))
         let networkService = AuthNetworkServiceProtocolMock()
+        let persistenceService = AuthPersistenceServiceProtocolMock()
+        let repository = AuthRepositoryFactory().makeAuthRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            redirectScheme: "omg"
+        )
+
+        // When
+        let firstURL = try #require(await repository.makeAuthorizationURL())
+        let secondURL = try #require(await repository.makeAuthorizationURL())
+
+        // Then
+        let issuedStates = networkService.calls.compactMap { call -> String? in
+            guard case let .authorizationURL(state) = call else { return nil }
+            return state
+        }
+        try #require(issuedStates.count == 2, "It should ask for one authorization URL per login")
+        #expect(
+            issuedStates[0] != issuedStates[1],
+            "It should issue a new state for each login"
+        )
+        #expect(
+            [stateValue(of: firstURL), stateValue(of: secondURL)] == issuedStates,
+            "It should return the authorization URL that carries the issued state"
+        )
+        #expect(
+            issuedStates.allSatisfy { state in
+                state.count == 43 && state.unicodeScalars.allSatisfy(Self.urlSafeCharacters.contains)
+            },
+            "It should issue 256 random bits as unpadded base64url"
+        )
+        try await repository.handleDeepLinkURL(
+            #require(URL(string: "omg://authenticate?code=auth-code&state=\(issuedStates[1])"))
+        )
+        #expect(
+            persistenceService.calls == [.storeAccessToken(value: "token-for-auth-code")],
+            "It should accept the callback carrying the latest issued state"
+        )
+    }
+
+    @Test
+    func `It should start no login when the authorization URL cannot be built`() async {
+        // Given
+        let networkService = AuthNetworkServiceProtocolMock(buildsAuthorizationURL: false)
         let persistenceService = AuthPersistenceServiceProtocolMock()
         let repository = makeRepository(
             networkService: networkService,
@@ -104,29 +158,42 @@ struct AuthRepositoryTests {
         )
 
         // When
-        try await repository.handleDeepLinkURL(url)
+        let url = await repository.makeAuthorizationURL()
 
         // Then
         #expect(
-            networkService.calls == [.accessToken(code: "")],
-            "It should treat an empty code value as present and exchange it"
+            url == nil,
+            "It should return no URL"
+        )
+        await #expect(
+            throws: AuthCallbackError.noPendingLogin,
+            "It should leave no pending login, so even a callback with the generated state is rejected"
+        ) {
+            try await repository.handleDeepLinkURL(
+                #require(URL(string: "omg://authenticate?code=auth-code&state=issued-state"))
+            )
+        }
+        #expect(
+            networkService.calls == [.authorizationURL(state: "issued-state")],
+            "It should not exchange a code"
         )
         #expect(
-            persistenceService.calls == [.storeAccessToken(value: "token-for-")],
-            "It should store the token returned for the empty code"
+            persistenceService.calls.isEmpty,
+            "It should not touch the stored token"
         )
     }
 
     @Test
     func `It should propagate the network error and store nothing when the exchange fails`() async throws {
         // Given
-        let url = try #require(URL(string: "omg://authenticate?code=auth-code"))
+        let url = try #require(URL(string: "omg://authenticate?code=auth-code&state=issued-state"))
         let networkService = AuthNetworkServiceProtocolMock(shouldFail: true)
         let persistenceService = AuthPersistenceServiceProtocolMock()
         let repository = makeRepository(
             networkService: networkService,
             persistenceService: persistenceService
         )
+        _ = await repository.makeAuthorizationURL()
 
         // When
         await #expect(
@@ -138,7 +205,10 @@ struct AuthRepositoryTests {
 
         // Then
         #expect(
-            networkService.calls == [.accessToken(code: "auth-code")],
+            networkService.calls == [
+                .authorizationURL(state: "issued-state"),
+                .accessToken(code: "auth-code")
+            ],
             "It should have attempted the exchange once"
         )
         #expect(
@@ -237,18 +307,34 @@ struct AuthRepositoryTests {
     }
 }
 
-// MARK: - Private
+// MARK: - Builders
 
-private extension AuthRepositoryTests {
+extension AuthRepositoryTests {
+
+    static let urlSafeCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    )
 
     func makeRepository(
         networkService: AuthNetworkServiceProtocolMock = AuthNetworkServiceProtocolMock(),
-        persistenceService: AuthPersistenceServiceProtocolMock = AuthPersistenceServiceProtocolMock()
+        persistenceService: AuthPersistenceServiceProtocolMock = AuthPersistenceServiceProtocolMock(),
+        redirectScheme: String? = "omg"
     ) -> any AuthRepositoryProtocol {
         AuthRepositoryFactory().makeAuthRepository(
             networkService: networkService,
-            persistenceService: persistenceService
+            persistenceService: persistenceService,
+            redirectScheme: redirectScheme,
+            stateGenerator: OAuthStateGeneratorProtocolMock(state: "issued-state")
         )
+    }
+
+    func stateValue(
+        of url: URL
+    ) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: true)?
+            .queryItems?
+            .first { $0.name == "state" }?
+            .value
     }
 }
 

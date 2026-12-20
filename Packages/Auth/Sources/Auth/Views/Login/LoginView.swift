@@ -51,7 +51,10 @@ struct LoginView: View {
                 .font(.body)
 
             Button {
-                openURL(viewModel.codeRequestURL)
+                Task {
+                    guard let url = await viewModel.makeCodeRequestURL() else { return }
+                    openURL(url)
+                }
             } label: {
                 Text("Log in")
             }

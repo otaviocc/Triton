@@ -36,7 +36,7 @@ struct AuthRequestFactoryTests {
     func `It should create OAuth authorization URL with correct parameters`() throws {
         // When
         let url = try #require(
-            factory.makeOAuthCodeRequestURL(),
+            factory.makeOAuthCodeRequestURL(state: "login-state"),
             "It should create a non-nil URL"
         )
 
@@ -84,6 +84,11 @@ struct AuthRequestFactoryTests {
         #expect(
             queryItems.contains { $0.name == "redirect_uri" },
             "It should include redirect_uri parameter"
+        )
+
+        #expect(
+            queryItems.filter { $0.name == "state" }.map(\.value) == ["login-state"],
+            "It should include the given state once"
         )
     }
 

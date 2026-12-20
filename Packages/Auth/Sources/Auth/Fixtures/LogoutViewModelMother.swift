@@ -31,6 +31,7 @@
 
         private final class FakeAuthRepository: AuthRepositoryProtocol {
 
+            func makeAuthorizationURL() async -> URL? { nil }
             func handleDeepLinkURL(_ url: URL) async throws {}
             func storeToken(accessToken: String) {}
             func removeAccessToken() {}

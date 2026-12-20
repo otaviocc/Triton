@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
 import MicroClient
 import OMGAPI
 
@@ -34,6 +35,11 @@ import OMGAPI
 /// code (typically received via URL callback or deep link) is exchanged for a persistent
 /// access token that can be used for authenticated API requests.
 public protocol AuthNetworkServiceProtocol: AnyObject, Sendable {
+
+    /// Builds the omg.lol authorization URL carrying the given `state`, or `nil` if it cannot be built.
+    func authorizationURL(
+        state: String
+    ) -> URL?
 
     /// Exchanges an authorization code for an access token.
     ///
@@ -74,6 +80,14 @@ actor AuthNetworkService: AuthNetworkServiceProtocol {
     }
 
     // MARK: - Public
+
+    nonisolated func authorizationURL(
+        state: String
+    ) -> URL? {
+        requestFactory.makeOAuthCodeRequestURL(
+            state: state
+        )
+    }
 
     func accessToken(
         code: String

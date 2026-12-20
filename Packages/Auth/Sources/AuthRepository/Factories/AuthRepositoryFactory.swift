@@ -42,19 +42,41 @@ public protocol AuthRepositoryFactoryProtocol {
     /// management and secure token storage.
     ///
     /// The created repository handles:
+    /// - OAuth authorization URLs carrying a `state` for each login attempt
     /// - OAuth authorization code exchange via the network service
     /// - Secure token storage and retrieval via the persistence service
-    /// - Deep link URL parsing for authentication callbacks
+    /// - Validation of deep link URLs as callbacks of the pending login attempt
     /// - Token lifecycle management (store, retrieve, remove)
     ///
     /// - Parameters:
     ///   - networkService: The network service for OAuth token exchange operations.
     ///   - persistenceService: The persistence service for secure token storage.
+    ///   - redirectScheme: The scheme a callback must use; when `nil`, every callback is rejected.
+    ///   - stateGenerator: The source of the `state` value issued for each login attempt.
     /// - Returns: A configured `AuthRepositoryProtocol` instance ready for use.
     func makeAuthRepository(
         networkService: AuthNetworkServiceProtocol,
-        persistenceService: AuthPersistenceServiceProtocol
+        persistenceService: AuthPersistenceServiceProtocol,
+        redirectScheme: String?,
+        stateGenerator: any OAuthStateGeneratorProtocol
     ) -> AuthRepositoryProtocol
+}
+
+public extension AuthRepositoryFactoryProtocol {
+
+    /// Creates a repository whose `state` values come from the system's secure random source.
+    func makeAuthRepository(
+        networkService: AuthNetworkServiceProtocol,
+        persistenceService: AuthPersistenceServiceProtocol,
+        redirectScheme: String?
+    ) -> AuthRepositoryProtocol {
+        makeAuthRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            redirectScheme: redirectScheme,
+            stateGenerator: SecureOAuthStateGenerator()
+        )
+    }
 }
 
 public struct AuthRepositoryFactory: AuthRepositoryFactoryProtocol {
@@ -67,11 +89,15 @@ public struct AuthRepositoryFactory: AuthRepositoryFactoryProtocol {
 
     public func makeAuthRepository(
         networkService: AuthNetworkServiceProtocol,
-        persistenceService: AuthPersistenceServiceProtocol
+        persistenceService: AuthPersistenceServiceProtocol,
+        redirectScheme: String?,
+        stateGenerator: any OAuthStateGeneratorProtocol
     ) -> AuthRepositoryProtocol {
         AuthRepository(
             networkService: networkService,
-            persistenceService: persistenceService
+            persistenceService: persistenceService,
+            redirectScheme: redirectScheme,
+            stateGenerator: stateGenerator
         )
     }
 }
