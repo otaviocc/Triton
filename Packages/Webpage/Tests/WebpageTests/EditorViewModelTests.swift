@@ -200,7 +200,61 @@ struct EditorViewModelTests {
     }
 
     @Test
-    func `It should stay open when the refetch fails after a successful publish`() async {
+    func `It should ignore a second publish while the webpage is being published`() async {
+        // Given
+        let repository = WebpageRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
+        let viewModel = makeViewModel(content: "# Hello", repository: repository)
+
+        viewModel.publishWebpage()
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        viewModel.content = "# Again"
+        viewModel.publishWebpage()
+        repository.resumeSuspendedCalls()
+        await wait { !viewModel.isSubmitting }
+
+        let firstCall = WebpageRepositoryProtocolMock.Call.updateWebpage(address: "alice", content: "# Hello")
+        let retryCall = WebpageRepositoryProtocolMock.Call.updateWebpage(address: "alice", content: "# Retry")
+
+        viewModel.content = "# Retry"
+        viewModel.publishWebpage()
+        await wait { repository.calls.contains(retryCall) }
+
+        // Then
+        #expect(
+            repository.calls == [firstCall, retryCall],
+            "It should publish once while a publish is in flight and accept the retry once it has failed"
+        )
+    }
+
+    @Test
+    func `It should ignore a publish after the webpage has been published`() async {
+        // Given
+        let repository = WebpageRepositoryProtocolMock()
+        let viewModel = makeViewModel(content: "# Hello", repository: repository)
+
+        viewModel.publishWebpage()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        // When
+        viewModel.publishWebpage()
+        let isSubmittingAfterPublish = viewModel.isSubmitting
+        await wait { !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            !isSubmittingAfterPublish,
+            "It should not start publishing again"
+        )
+        #expect(
+            repository.calls == [.updateWebpage(address: "alice", content: "# Hello")],
+            "It should have published the webpage only once"
+        )
+    }
+
+    @Test
+    func `It should dismiss when the refetch fails after a successful publish`() async {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock(failingMethods: [.fetchWebpage])
         let viewModel = makeViewModel(
@@ -221,16 +275,8 @@ struct EditorViewModelTests {
             "It should have published the content before the refetch failed"
         )
         #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss even though the content was published"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable publishing again"
-        )
-        #expect(
-            viewModel.content == "# Hello",
-            "It should keep what the user typed"
+            viewModel.shouldDismiss,
+            "It should dismiss because the content was published"
         )
     }
 

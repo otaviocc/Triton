@@ -52,7 +52,7 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let webpages = AsyncStream<WebResponse>.makeStream()
+    private let webpages = AsyncStream<FetchedWebpage>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -68,7 +68,7 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
 
     // MARK: - Public
 
-    func webpageStream() -> AsyncStream<WebResponse> {
+    func webpageStream() -> AsyncStream<FetchedWebpage> {
         webpages.stream
     }
 
@@ -86,9 +86,9 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
     }
 
     func emit(
-        _ webpage: WebResponse
+        _ fetched: FetchedWebpage
     ) {
-        webpages.continuation.yield(webpage)
+        webpages.continuation.yield(fetched)
     }
 
     // MARK: - Private
