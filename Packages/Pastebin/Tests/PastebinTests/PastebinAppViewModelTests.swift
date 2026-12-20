@@ -75,6 +75,8 @@ struct PastebinAppViewModelTests {
         let sessionService = SessionServiceProtocolMock(address: .notSet)
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.addressObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.address == .address(current: "bob") }
@@ -95,6 +97,8 @@ struct PastebinAppViewModelTests {
         // Given
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.addressObserverCount == 1 }
 
         // When
         await sessionService.clearSession()
@@ -173,7 +177,7 @@ struct PastebinAppViewModelTests {
         // Then
         #expect(
             !viewModel.isLoading,
-            "It should swallow the error and stop loading"
+            "It should stop loading after the failed fetch"
         )
     }
 

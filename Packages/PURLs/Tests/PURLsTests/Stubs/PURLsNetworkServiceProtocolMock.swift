@@ -29,16 +29,31 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
     struct Failure: Error {}
 
+    enum Method: Hashable {
+
+        case fetchPURLs
+        case addPURL
+        case deletePURL
+    }
+
     enum Call: Equatable {
 
         case fetchPURLs(address: String)
         case addPURL(address: String, name: String, url: String)
         case deletePURL(address: String, name: String)
+
+        var method: Method {
+            switch self {
+            case .fetchPURLs: .fetchPURLs
+            case .addPURL: .addPURL
+            case .deletePURL: .deletePURL
+            }
+        }
     }
 
     // MARK: - Properties
 
-    private let shouldFail: Bool
+    private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
     private let purls = AsyncStream<[PURLResponse]>.makeStream()
 
@@ -49,9 +64,9 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false
+        failingMethods: Set<Method> = []
     ) {
-        self.shouldFail = shouldFail
+        self.failingMethods = failingMethods
     }
 
     // MARK: - Public
@@ -94,7 +109,7 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
     ) throws {
         recordedCalls.withLock { $0.append(call) }
 
-        if shouldFail {
+        if failingMethods.contains(call.method) {
             throw Failure()
         }
     }

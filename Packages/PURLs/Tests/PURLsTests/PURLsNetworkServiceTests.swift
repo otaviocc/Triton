@@ -33,7 +33,7 @@ struct PURLsNetworkServiceTests {
     func `It should yield the fetched PURLs into the stream`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/purls": makePURLsData(names: ["blog", "code"])]
+            responses: [.fetch("alice"): makePURLsData(names: ["blog", "code"])]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.purlsStream().makeAsyncIterator()
@@ -61,8 +61,8 @@ struct PURLsNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/purl": makeCreatePURLData(name: "blog"),
-                "/address/alice/purls": makePURLsData(names: ["blog"])
+                .create("alice"): makeCreatePURLData(name: "blog"),
+                .fetch("alice"): makePURLsData(names: ["blog"])
             ]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
@@ -123,8 +123,8 @@ struct PURLsNetworkServiceTests {
     func `It should throw and yield nothing when fetching fails`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/purls": makePURLsData(names: ["blog"])],
-            failingPaths: ["/address/alice/purls"]
+            responses: [.fetch("alice"): makePURLsData(names: ["blog"])],
+            failingEndpoints: [.fetch("alice")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.purlsStream().makeAsyncIterator()
@@ -137,7 +137,7 @@ struct PURLsNetworkServiceTests {
             try await networkService.fetchPURLs(for: "alice")
         }
 
-        await networkClient.setFailing(false, for: "/address/alice/purls")
+        await networkClient.setFailing(false, for: .fetch("alice"))
         try await networkService.fetchPURLs(for: "alice")
 
         // Then
@@ -153,8 +153,8 @@ struct PURLsNetworkServiceTests {
     func `It should throw and neither refetch nor yield when creating fails`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/purls": makePURLsData(names: ["code"])],
-            failingPaths: ["/address/alice/purl"]
+            responses: [.fetch("alice"): makePURLsData(names: ["code"])],
+            failingEndpoints: [.create("alice")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.purlsStream().makeAsyncIterator()
@@ -188,10 +188,52 @@ struct PURLsNetworkServiceTests {
     }
 
     @Test
+    func `It should throw and yield nothing when the refetch fails after creating`() async throws {
+        // Given
+        let networkClient = NetworkClientProtocolMock(
+            responses: [
+                .create("alice"): makeCreatePURLData(name: "blog"),
+                .fetch("alice"): makePURLsData(names: ["blog"])
+            ],
+            failingEndpoints: [.fetch("alice")]
+        )
+        let networkService = makeNetworkService(networkClient: networkClient)
+        var iterator = networkService.purlsStream().makeAsyncIterator()
+
+        // When
+        await #expect(
+            throws: NetworkClientProtocolMock.Failure.self,
+            "It should rethrow the error of the refetch"
+        ) {
+            try await networkService.addPURL(
+                address: "alice",
+                name: "blog",
+                url: "https://example.com/blog"
+            )
+        }
+
+        let methodsAfterFailure = await networkClient.requests.map(\.method)
+        await networkClient.setFailing(false, for: .fetch("alice"))
+        try await networkService.fetchPURLs(for: "alice")
+
+        // Then
+        let purls = await iterator.next()
+
+        #expect(
+            methodsAfterFailure == [.post, .get],
+            "It should have sent the creation before the failing refetch"
+        )
+        #expect(
+            purls == [makePURLResponse(name: "blog")],
+            "It should only yield the list of the successful fetch"
+        )
+    }
+
+    @Test
     func `It should throw when deleting fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            failingPaths: ["/address/alice/purl/blog"]
+            failingEndpoints: [.delete("alice", name: "blog")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -253,6 +295,30 @@ struct PURLsNetworkServiceTests {
         guard let body = request?.body else { return nil }
 
         return try JSONDecoder().decode([String: String].self, from: body)
+    }
+}
+
+// MARK: - Private
+
+private extension NetworkClientProtocolMock.Endpoint {
+
+    static func fetch(
+        _ address: String
+    ) -> Self {
+        .init(method: .get, path: "/address/\(address)/purls")
+    }
+
+    static func create(
+        _ address: String
+    ) -> Self {
+        .init(method: .post, path: "/address/\(address)/purl")
+    }
+
+    static func delete(
+        _ address: String,
+        name: String
+    ) -> Self {
+        .init(method: .delete, path: "/address/\(address)/purl/\(name)")
     }
 }
 

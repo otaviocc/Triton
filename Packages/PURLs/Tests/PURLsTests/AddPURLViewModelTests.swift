@@ -96,6 +96,8 @@ struct AddPURLViewModelTests {
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.sessionObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.selectedAddress == "bob" }
@@ -112,6 +114,8 @@ struct AddPURLViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
 
         // When
         await sessionService.clearSession()
@@ -244,7 +248,7 @@ struct AddPURLViewModelTests {
     @Test
     func `It should stay open when adding the PURL fails`() async {
         // Given
-        let repository = PURLsRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
+        let repository = PURLsRepositoryProtocolMock(failingMethods: [.addPURL], suspendsCalls: true)
         let viewModel = makeViewModel(
             name: "blog",
             urlString: "https://example.com/blog",

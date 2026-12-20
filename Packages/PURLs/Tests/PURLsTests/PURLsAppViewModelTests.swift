@@ -75,6 +75,8 @@ struct PURLsAppViewModelTests {
         let sessionService = SessionServiceProtocolMock(address: .notSet)
         let viewModel = makeViewModel(sessionService: sessionService)
 
+        await wait { sessionService.addressObserverCount == 1 }
+
         // When
         await sessionService.setSelectedAddress("bob")
         await wait { viewModel.address == .address(current: "bob") }
@@ -95,6 +97,8 @@ struct PURLsAppViewModelTests {
         // Given
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.addressObserverCount == 1 }
 
         // When
         await sessionService.clearSession()
@@ -160,7 +164,7 @@ struct PURLsAppViewModelTests {
     @Test
     func `It should stop loading when fetching fails`() async {
         // Given
-        let repository = PURLsRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
+        let repository = PURLsRepositoryProtocolMock(failingMethods: [.fetchPURLs], suspendsCalls: true)
         let viewModel = makeViewModel(repository: repository)
 
         viewModel.fetchPURLs()
@@ -173,7 +177,11 @@ struct PURLsAppViewModelTests {
         // Then
         #expect(
             !viewModel.isLoading,
-            "It should swallow the error and stop loading"
+            "It should stop loading after the failed fetch"
+        )
+        #expect(
+            viewModel.address == .address(current: "alice") && !viewModel.disableAddButton,
+            "It should keep the address and leave adding PURLs enabled"
         )
     }
 

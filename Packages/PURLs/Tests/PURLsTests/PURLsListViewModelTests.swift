@@ -50,7 +50,7 @@ struct PURLsListViewModelTests {
     func `It should rethrow when fetching fails`() async {
         // Given
         let viewModel = makeViewModel(
-            repository: PURLsRepositoryProtocolMock(shouldFail: true)
+            repository: PURLsRepositoryProtocolMock(failingMethods: [.fetchPURLs])
         )
 
         // When
@@ -111,6 +111,25 @@ struct PURLsListViewModelTests {
         #expect(
             repository.calls == [.deletePURL(address: "alice", name: "blog")],
             "It should forward the address and name of the PURL"
+        )
+    }
+
+    @Test
+    func `It should still fetch after a deletion fails`() async throws {
+        // Given
+        let repository = PURLsRepositoryProtocolMock(failingMethods: [.deletePURL])
+        let viewModel = makeViewModel(repository: repository)
+
+        viewModel.delete(makePURL())
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        try await viewModel.fetchPURLs()
+
+        // Then
+        #expect(
+            repository.calls == [.deletePURL(address: "alice", name: "blog"), .fetchPURLs],
+            "It should have tried the deletion and then fetched"
         )
     }
 

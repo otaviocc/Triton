@@ -222,7 +222,7 @@ struct PastebinRepositoryTests {
         operation: Operation
     ) async throws {
         // Given
-        let networkService = PastebinNetworkServiceProtocolMock(shouldFail: true)
+        let networkService = PastebinNetworkServiceProtocolMock(failingMethods: [operation.expectedCall.method])
         let persistenceService = makePersistenceService()
         let repository = makeRepository(
             networkService: networkService,

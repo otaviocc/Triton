@@ -31,11 +31,26 @@ final class PURLsRepositoryProtocolMock: PURLsRepositoryProtocol {
 
     struct Failure: Error {}
 
+    enum Method: Hashable {
+
+        case fetchPURLs
+        case addPURL
+        case deletePURL
+    }
+
     enum Call: Equatable {
 
         case fetchPURLs
         case addPURL(address: String, name: String, url: String)
         case deletePURL(address: String, name: String)
+
+        var method: Method {
+            switch self {
+            case .fetchPURLs: .fetchPURLs
+            case .addPURL: .addPURL
+            case .deletePURL: .deletePURL
+            }
+        }
     }
 
     private struct State {
@@ -49,7 +64,7 @@ final class PURLsRepositoryProtocolMock: PURLsRepositoryProtocol {
 
     let purlsContainer: ModelContainer
 
-    private let shouldFail: Bool
+    private let failingMethods: Set<Method>
     private let state: Mutex<State>
 
     var calls: [Call] {
@@ -59,10 +74,10 @@ final class PURLsRepositoryProtocolMock: PURLsRepositoryProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false,
+        failingMethods: Set<Method> = [],
         suspendsCalls: Bool = false
     ) {
-        self.shouldFail = shouldFail
+        self.failingMethods = failingMethods
         state = Mutex(State(isSuspendingCalls: suspendsCalls))
 
         guard let container = try? ModelContainer(
@@ -126,7 +141,7 @@ final class PURLsRepositoryProtocolMock: PURLsRepositoryProtocol {
             }
         }
 
-        if shouldFail {
+        if failingMethods.contains(call.method) {
             throw Failure()
         }
     }

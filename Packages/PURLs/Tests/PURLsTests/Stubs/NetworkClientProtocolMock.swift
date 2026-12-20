@@ -29,6 +29,12 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
 
     struct Failure: Error {}
 
+    struct Endpoint: Hashable {
+
+        let method: HTTPMethod
+        let path: String
+    }
+
     struct Request: Equatable {
 
         let method: HTTPMethod
@@ -39,17 +45,17 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
     // MARK: - Properties
 
     private(set) var requests: [Request] = []
-    private var responses: [String: Data]
-    private var failingPaths: Set<String>
+    private var responses: [Endpoint: Data]
+    private var failingEndpoints: Set<Endpoint>
 
     // MARK: - Lifecycle
 
     init(
-        responses: [String: Data] = [:],
-        failingPaths: Set<String> = []
+        responses: [Endpoint: Data] = [:],
+        failingEndpoints: Set<Endpoint> = []
     ) {
         self.responses = responses
-        self.failingPaths = failingPaths
+        self.failingEndpoints = failingEndpoints
     }
 
     // MARK: - Public
@@ -57,44 +63,40 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
     func run<ResponseModel>(
         _ networkRequest: NetworkRequest<some Any, ResponseModel>
     ) async throws -> NetworkResponse<ResponseModel> {
-        let path = networkRequest.path ?? ""
+        let endpoint = Endpoint(
+            method: networkRequest.method,
+            path: networkRequest.path ?? ""
+        )
 
         try requests.append(
             Request(
-                method: networkRequest.method,
-                path: path,
+                method: endpoint.method,
+                path: endpoint.path,
                 body: networkRequest.body.map { try JSONEncoder().encode($0) }
             )
         )
 
-        if failingPaths.contains(path) {
+        if failingEndpoints.contains(endpoint) {
             throw Failure()
         }
 
         return try NetworkResponse(
             value: JSONDecoder().decode(
                 ResponseModel.self,
-                from: responses[path] ?? Data("{}".utf8)
+                from: responses[endpoint] ?? Data("{}".utf8)
             ),
             response: URLResponse()
         )
     }
 
-    func setResponse(
-        _ data: Data,
-        for path: String
-    ) {
-        responses[path] = data
-    }
-
     func setFailing(
         _ isFailing: Bool,
-        for path: String
+        for endpoint: Endpoint
     ) {
         if isFailing {
-            failingPaths.insert(path)
+            failingEndpoints.insert(endpoint)
         } else {
-            failingPaths.remove(path)
+            failingEndpoints.remove(endpoint)
         }
     }
 }
