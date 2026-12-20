@@ -39,14 +39,15 @@ public protocol NowNetworkServiceProtocol: AnyObject, Sendable {
 
     /// Provides a stream of /now page content changes.
     ///
-    /// This method returns an AsyncStream that emits `NowResponse` objects whenever
-    /// /now page content is fetched or updated. This enables reactive UI updates and
-    /// real-time synchronization between the network and persistence layers.
+    /// This method returns an AsyncStream that emits a `FetchedNowPage` value, pairing the
+    /// fetched `NowResponse` with the address it was fetched for, whenever /now page content
+    /// is fetched. This enables reactive UI updates and real-time synchronization between
+    /// the network and persistence layers.
     ///
     /// The stream continues indefinitely until the service is deallocated.
     ///
-    /// - Returns: An `AsyncStream<NowResponse>` that emits /now page updates.
-    func nowStream() -> AsyncStream<NowResponse>
+    /// - Returns: An `AsyncStream<FetchedNowPage>` that emits /now page updates.
+    func nowStream() -> AsyncStream<FetchedNowPage>
 
     /// Fetches the current /now page content for a specific address.
     ///
@@ -87,8 +88,8 @@ actor NowNetworkService: NowNetworkServiceProtocol {
     // MARK: - Properties
 
     private let networkClient: NetworkClientProtocol
-    private let nowStreamContinuation: AsyncStream<NowResponse>.Continuation
-    private let nowAsyncStream: AsyncStream<NowResponse>
+    private let nowStreamContinuation: AsyncStream<FetchedNowPage>.Continuation
+    private let nowAsyncStream: AsyncStream<FetchedNowPage>
 
     // MARK: - Lifecycle
 
@@ -97,14 +98,14 @@ actor NowNetworkService: NowNetworkServiceProtocol {
     ) {
         self.networkClient = networkClient
 
-        let (stream, continuation) = AsyncStream<NowResponse>.makeStream()
+        let (stream, continuation) = AsyncStream<FetchedNowPage>.makeStream()
         nowAsyncStream = stream
         nowStreamContinuation = continuation
     }
 
     // MARK: - Public
 
-    nonisolated func nowStream() -> AsyncStream<NowResponse> {
+    nonisolated func nowStream() -> AsyncStream<FetchedNowPage> {
         nowAsyncStream
     }
 
@@ -121,7 +122,12 @@ actor NowNetworkService: NowNetworkServiceProtocol {
             nowResponse: response.value.response.now
         )
 
-        nowStreamContinuation.yield(now)
+        nowStreamContinuation.yield(
+            FetchedNowPage(
+                address: address,
+                nowPage: now
+            )
+        )
     }
 
     func updateNowPage(

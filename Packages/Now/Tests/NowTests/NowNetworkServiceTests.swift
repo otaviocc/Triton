@@ -45,8 +45,11 @@ struct NowNetworkServiceTests {
         let nowPage = await iterator.next()
 
         #expect(
-            nowPage == NowResponse(markdownContent: "Reading", updated: 1_700_000_000, listed: 1),
-            "It should map the content, update time and listed flag of the response"
+            nowPage == FetchedNowPage(
+                address: "alice",
+                nowPage: NowResponse(markdownContent: "Reading", updated: 1_700_000_000, listed: 1)
+            ),
+            "It should map the content, update time and listed flag of the response and pair them with the address"
         )
         #expect(
             await networkClient.requests == [
@@ -99,7 +102,10 @@ struct NowNetworkServiceTests {
             "It should send the content and the listed flag as an integer"
         )
         #expect(
-            nowPage == NowResponse(markdownContent: "Reading", updated: 2, listed: 0),
+            nowPage == FetchedNowPage(
+                address: "alice",
+                nowPage: NowResponse(markdownContent: "Reading", updated: 2, listed: 0)
+            ),
             "It should not yield anything for the update, so the first value is the later fetch"
         )
     }
@@ -133,7 +139,10 @@ struct NowNetworkServiceTests {
         let nowPage = await iterator.next()
 
         #expect(
-            nowPage == NowResponse(markdownContent: "Writing", updated: 2, listed: 0),
+            nowPage == FetchedNowPage(
+                address: "alice",
+                nowPage: NowResponse(markdownContent: "Writing", updated: 2, listed: 0)
+            ),
             "It should only yield the now page of the successful fetch"
         )
     }
@@ -171,7 +180,10 @@ struct NowNetworkServiceTests {
             "It should not send any request after the failed update"
         )
         #expect(
-            nowPage == NowResponse(markdownContent: "Reading", updated: 1, listed: 1),
+            nowPage == FetchedNowPage(
+                address: "alice",
+                nowPage: NowResponse(markdownContent: "Reading", updated: 1, listed: 1)
+            ),
             "It should only yield the now page of the successful fetch"
         )
     }
