@@ -22,7 +22,7 @@ Key principles of this SPM-based architecture:
 2. **Explicit dependencies:** Each `Package.swift` declares its dependencies, making relationships clear and enforceable
 3. **Target-based layering:** Within feature packages, I use multiple targets (main module, Repository, NetworkService, PersistenceService, and a Service target where a feature needs one) to enforce layer boundaries
 4. **Public API surfaces:** Packages expose only necessary APIs; implementation details stay internal
-5. **Independent testing:** Packages with logic to test have their own test targets, enabling isolated unit testing. Account, AccountUpdate, DesignSystem and Route have none
+5. **Independent testing:** Packages with logic to test have their own test targets, enabling isolated unit testing. Route has none, and the targets in Account, AccountUpdate and DesignSystem are still empty
 6. **Shared utilities first:** Foundation packages (FoundationExtensions, Utilities) have no feature dependencies
 
 **Consequences:**

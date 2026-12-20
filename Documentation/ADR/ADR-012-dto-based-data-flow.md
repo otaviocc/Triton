@@ -47,7 +47,7 @@ Views ← Read @Model objects with @Query
 
 3. **Repository Layer**
    - Maps response models to `Storable…` value types, adding what the response lacks, such as the current address
-   - Coordinates between the network stream and local storage
+   - Coordinates between the network stream and local storage. The direct-style features of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md) (Pics, Weblog, Statuslog, AccountUpdate) are the exception: their network service returns the response models and the repository maps and stores them itself. In Weblog, for example, `WeblogNetworkService.fetchWeblogEntries(for:)` returns `[EntryResponse]` and `WeblogRepository.fetchEntries()` stores them
 
 4. **PersistenceService Layer**
    - Defines the `Storable…` structs and the `@Model` types

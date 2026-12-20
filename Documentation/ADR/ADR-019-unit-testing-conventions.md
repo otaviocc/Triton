@@ -22,7 +22,9 @@ Each layer is tested through its public protocol and factory, with hand-written 
 
 - One `<Feature>Tests` target per feature package, depending on the feature target (`PURLsTests` depends on `PURLs`). The layer targets come in through it, so the tests import `PURLsRepository`, `PURLsPersistenceService` and `PURLsNetworkService` directly.
 - One test file per type under test, named `<Type>Tests.swift`: `PURLsNetworkServiceTests`, `PURLsPersistenceServiceTests`, `PURLsRepositoryTests`, `PURLsAppViewModelTests`, `PURLsListViewModelTests`, `AddPURLViewModelTests`.
-- `@testable import` only for a module whose internal types or initialisers the test needs; every other module is imported plainly. The view model tests use `@testable import PURLs` because the view models are internal. `PURLsNetworkServiceTests` and `PURLsRepositoryTests` use `@testable import PURLsNetworkService` to build `PURLResponse` values with its internal memberwise initialiser; the repository tests import `PURLsRepository` plainly.
+- `@testable import` only for a module whose internal types or initialisers the test needs; every other module is imported plainly. The view model tests use `@testable import PURLs` because the view models are internal. `PURLsNetworkServiceTests` and `PURLsRepositoryTests` use `@testable import PURLsNetworkService` to build `PURLResponse` values with its internal memberwise initialiser; the repository tests import `PURLsRepository` plainly. `PastebinTests` does the same for `PasteResponse`. `WebResponse`, `NowResponse` and `EntryResponse` have public initialisers, so `WebpageTests`, `NowTests` and `WeblogTests` import their network service plainly.
+- A suite that would go over SwiftLint's length limits is split into `<Type>Tests+<Concern>.swift` files, each an `extension` of the same suite: `PastebinRepositoryTests+Stream.swift` and `WeblogRepositoryTests+Mutations.swift`. The builders and the `Operation` enum then sit in plain, internal extensions in `<Type>Tests.swift`, under `// MARK: - Operation` and `// MARK: - Builders`, so the other files of the suite can use them. Every split file wraps its contents in the same `identifier_name` disable and enable as the main file. No test file disables any other SwiftLint rule.
+- Every package test target is listed in the test action of the `OMG` scheme (`OMG.xcodeproj/xcshareddata/xcschemes/OMG.xcscheme`). `AccountTests`, `AccountUpdateTests` and `DesignSystemTests` exist but hold only an empty suite. `AccountUpdateTests` depends on the four AccountUpdate layer targets, because the package has no feature target. Route is the only package without a test target.
 
 ```
 PURLs/Tests/PURLsTests/
@@ -50,8 +52,10 @@ A Mock implements its protocol and adds only the capabilities its tests need:
 
 - **Recording what it was asked:** `PURLsNetworkServiceProtocolMock` and `PURLsRepositoryProtocolMock` record an `Equatable` `Call` enum, so one `#expect(mock.calls == [...])` checks the order and the arguments. `NetworkClientProtocolMock` records a `requests` array of method, path and encoded body. `ClipboardServiceProtocolMock` records `copiedStrings`.
 - **Failing on demand:** the network service and repository Mocks take `shouldFail`, and `NetworkClientProtocolMock` takes `failingPaths` (changeable with `setFailing(_:for:)`). Each throws a nested `Failure` that the test names in `#expect(throws:)`. The session, auth session and clipboard Mocks never fail.
+  - To fail one method and let the others succeed, a network service Mock takes `failingMethods`, a set of its nested `Method` enum, and each `Call` maps to its `Method` through a `method` property. `WeblogNetworkServiceProtocolMock` takes only `failingMethods`. `PastebinNetworkServiceProtocolMock` takes both, and `shouldFail: true` there means every method fails. The PURLs, Webpage and Now network service Mocks and every repository Mock take only `shouldFail`.
+  - Where a GET and a POST share a path, `NetworkClientProtocolMock` can be keyed by method and path instead. `WebpageTests` does this: its Mock takes `responses: [Endpoint: Data]` and `failingEndpoints: Set<Endpoint>`, where `Endpoint` holds an `HTTPMethod` and a path, and `setFailing(_:for:)` takes an `Endpoint`. `NowTests` (GET and POST on `/address/{address}/now`) and `WeblogTests` (`fetchWeblogEntry` and `updateWeblogEntry` on `/address/{address}/weblog/entry/{id}`) have shared paths too but keep the path-keyed Mock from PURLs. The Weblog copy also records a body that is already `Data` as it is, without JSON-encoding it.
 - **Thread safety where the protocol is `Sendable`:** most Mocks are `final class`es that keep their state in a `Mutex` from `Synchronization`. `NetworkClientProtocolMock` is an `actor` instead. `ClipboardServiceProtocol` is not `Sendable`, so its Mock is a plain class with no lock.
-- **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields into the stream the repository observes, and `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer.
+- **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields into the stream the repository observes, and `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer. Weblog uses the direct style of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md), so `WeblogNetworkServiceProtocolMock` has no stream: it takes in its initialiser the `entries` that `fetchWeblogEntries(for:)` returns.
 - **Holding a call in flight** when a test needs to see the state while work is pending: `PURLsRepositoryProtocolMock(suspendsCalls: true)` parks each call on a continuation until `resumeSuspendedCalls()`.
 
 ```swift
@@ -95,6 +99,10 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
 Real actors are always built through their public factories, the same way the feature environment builds them, never by naming the internal implementation. Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`.
 
+`WeblogRepositoryTests` fills the in-memory store through the persistence service before it builds the repository (`makeRepository(networkService:authSessionService:sessionService:seeding:)`). Its repository stores the fetched entries before `fetchEntries()` returns, so these tests wait only for the repository to be released.
+
+When the same guard or error path applies to every operation of a type, the test is parameterised over an `Operation` enum with one case per operation and an `expectedCall` for the `Call` the operation should record: `@Test(arguments: Operation.allCases)` in `PastebinRepositoryTests`, `WeblogRepositoryTests` and `WeblogNetworkServiceTests`, and `Operation.mutations` for the create, update and delete cases in `WeblogRepositoryTests+Mutations.swift`. The suites run the operation in different ways. Pastebin's enum has a `perform(on:)` method, and `WeblogRepositoryTests` and `WeblogNetworkServiceTests` have a `perform(_:on:)` builder. The enum in `WeblogNetworkServiceTests` gives a `path` instead of an `expectedCall`, for the failing request.
+
 ### Waiting for Asynchronous Work
 
 Each test target has a `Wait.swift` with one `@MainActor` helper that polls a condition every millisecond and records an issue at the caller's location if the condition is not met within the timeout (five seconds by default). It returns instead of throwing, so the assertions after it still run and report.
@@ -129,6 +137,8 @@ networkService.emit([makePURLResponse(name: "blog")])
 await wait { sessionService.addressReadCount >= 1 }
 ```
 
+The skip tests in `PURLsRepositoryTests`, `WebpageRepositoryTests` and `NowRepositoryTests` emit once and wait for one read. `PastebinRepositoryTests+Stream.swift` is not the same in both of its tests. The logged-out test emits twice and waits for `isLoggedInReadCount >= 2`, and the no-address test emits once and waits for `addressReadCount >= 1`.
+
 When the code under test subscribes to a stream from a task it starts on its own, a test must wait for the subscription before sending the event, or the event is lost. `AuthSessionServiceProtocolMock.logoutObserverCount` counts the calls to `observeLogoutEvents()`, and `PURLsPersistenceServiceTests` waits for it before calling `logOut()`:
 
 ```swift
@@ -144,7 +154,7 @@ authSessionService.logOut()
 - Bodies are split with `// Given`, `// When` and `// Then`.
 - Every `#expect` carries a message saying what should be true.
 - Varying inputs use `@Test(arguments:)` instead of copied tests.
-- Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `PURLsRepositoryTests`. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies.
+- Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `PURLsRepositoryTests`. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies. A suite split across files is the exception: its builders are internal, as described under Targets and Files.
 
 **Consequences:**
 
@@ -157,7 +167,7 @@ authSessionService.logOut()
 
 ### Negative
 
-- **Duplicated doubles:** `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock` are written again in each test target that needs them (Wordwrap already has its own `SessionServiceProtocolMock`), and `Wait.swift` is copied per target.
+- **Duplicated doubles:** `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock` are written again in each test target that needs them (Wordwrap already has its own `SessionServiceProtocolMock`), and `Wait.swift` is copied per target. The copies already differ: `NetworkClientProtocolMock` is path-keyed in PURLs, Now, Pastebin and Weblog, keyed by method and path in Webpage, and records raw `Data` bodies only in Weblog.
 - **Mocks follow the protocols:** A protocol change means updating its Mocks in every test target.
 - **Two kinds of double:** Contributors have to know when to reach for a Mother and when for a Mock.
 
@@ -183,4 +193,4 @@ This ADR contradicts the accepted decisions that Mothers serve both previews and
 
 **Notes:**
 
-`PURLsTests` is the pilot; the other feature packages are expected to follow it. At the time of writing, the older tests do not: `PicsTests`, `WordwrapTests` and `AuthSessionServiceTests` build their dependencies from Mothers, `WordwrapRepositoryTests` waits with fixed sleeps, `UploadViewModelTests` has a private polling helper, and Auth and Status split their tests into one target per layer (`AuthRepositoryTests`, `StatusNetworkServiceTests` and so on).
+`PURLsTests` is the pilot; the other feature packages are expected to follow it. `WebpageTests`, `NowTests`, `WeblogTests` and `PastebinTests` have since followed it, with the variations recorded above: method-and-path keys in Webpage, `failingMethods` in Weblog and Pastebin, split suites and `Operation`-parameterised tests in Weblog and Pastebin, and a Weblog repository with no stream. At the time of writing, the older tests do not: `PicsTests`, `WordwrapTests` and `AuthSessionServiceTests` build their dependencies from Mothers, `WordwrapRepositoryTests` waits with fixed sleeps, `UploadViewModelTests` has a private polling helper, and Auth and Status split their tests into one target per layer (`AuthRepositoryTests`, `StatusNetworkServiceTests` and so on).
