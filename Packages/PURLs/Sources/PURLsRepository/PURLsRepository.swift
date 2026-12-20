@@ -63,9 +63,10 @@ public protocol PURLsRepositoryProtocol: Sendable {
     /// Creates a new PURL on the remote server.
     ///
     /// This method coordinates the creation of a new PURL by:
-    /// 1. Sending the PURL creation request to the remote server
-    /// 2. The updated PURL collection is automatically fetched and stored locally
-    ///    via the network service's automatic refresh mechanism
+    /// 1. Verifying the user is authenticated
+    /// 2. Sending the PURL creation request to the remote server
+    /// 3. The updated PURL collection is fetched and stored locally via the network
+    ///    service's best-effort refresh, which does not fail the creation
     ///
     /// The PURL name must be unique within the address and will serve as the
     /// permanent identifier for the redirect URL.
@@ -74,7 +75,8 @@ public protocol PURLsRepositoryProtocol: Sendable {
     ///   - address: The address where the PURL should be created.
     ///   - name: The unique name/identifier for the new PURL.
     ///   - url: The target URL that the PURL should redirect to.
-    /// - Throws: Network errors, validation errors, or API errors if the creation fails.
+    /// - Throws: `PURLsRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network, validation, or API errors if the creation fails.
     func addPURL(
         address: String,
         name: String,
@@ -92,12 +94,11 @@ public protocol PURLsRepositoryProtocol: Sendable {
     /// If the local deletion fails, an error is logged but the operation continues
     /// since the remote deletion was successful.
     ///
-    /// The method will silently return if the user is not authenticated.
-    ///
     /// - Parameters:
     ///   - address: The address that owns the PURL.
     ///   - name: The name/identifier of the PURL to delete.
-    /// - Throws: Network errors or authentication errors if the remote deletion fails.
+    /// - Throws: `PURLsRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or authentication errors if the remote deletion fails.
     func deletePURL(
         address: String,
         name: String
@@ -160,6 +161,10 @@ actor PURLsRepository: PURLsRepositoryProtocol {
         name: String,
         url: String
     ) async throws {
+        guard await authSessionService.isLoggedIn else {
+            throw PURLsRepositoryError.notLoggedIn
+        }
+
         try await networkService.addPURL(
             address: address,
             name: name,
@@ -172,7 +177,7 @@ actor PURLsRepository: PURLsRepositoryProtocol {
         name: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PURLsRepositoryError.notLoggedIn
         }
 
         try await networkService.deletePURL(
@@ -194,22 +199,19 @@ actor PURLsRepository: PURLsRepositoryProtocol {
 
     private func startPURLsSync() {
         streamTask = Task { [weak self, networkService] in
-            for await purls in networkService.purlsStream() {
+            for await fetched in networkService.purlsStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
                 do {
-                    let storablePurls = purls.map { purlResponse in
+                    let storablePurls = fetched.purls.map { purlResponse in
                         StorablePURL(
-                            address: current,
+                            address: fetched.address,
                             purlResponse: purlResponse
                         )
                     }
-                    try await persistenceService.storePURLs(address: current, purls: storablePurls)
+                    try await persistenceService.storePURLs(address: fetched.address, purls: storablePurls)
                 } catch {
                     print("Failed to persist PURLs: \(error)")
                 }

@@ -42,11 +42,11 @@ struct PURLsNetworkServiceTests {
         try await networkService.fetchPURLs(for: "alice")
 
         // Then
-        let purls = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            purls == [makePURLResponse(name: "blog"), makePURLResponse(name: "code")],
-            "It should map every PURL in the response"
+            fetched == makeFetchedPURLs(address: "alice", names: ["blog", "code"]),
+            "It should map every PURL in the response and pair them with the address"
         )
         #expect(
             await networkClient.requests == [
@@ -76,7 +76,7 @@ struct PURLsNetworkServiceTests {
         )
 
         // Then
-        let purls = await iterator.next()
+        let fetched = await iterator.next()
         let requests = await networkClient.requests
 
         #expect(
@@ -96,8 +96,8 @@ struct PURLsNetworkServiceTests {
             "It should send the address, name and URL"
         )
         #expect(
-            purls == [makePURLResponse(name: "blog")],
-            "It should yield the refetched list"
+            fetched == makeFetchedPURLs(address: "alice", names: ["blog"]),
+            "It should yield the refetched list with its address"
         )
     }
 
@@ -141,10 +141,10 @@ struct PURLsNetworkServiceTests {
         try await networkService.fetchPURLs(for: "alice")
 
         // Then
-        let purls = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            purls == [makePURLResponse(name: "blog")],
+            fetched == makeFetchedPURLs(address: "alice", names: ["blog"]),
             "It should only yield the list of the successful fetch"
         )
     }
@@ -175,25 +175,25 @@ struct PURLsNetworkServiceTests {
         try await networkService.fetchPURLs(for: "alice")
 
         // Then
-        let purls = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterFailure == 1,
             "It should not refetch the list after a failed creation"
         )
         #expect(
-            purls == [makePURLResponse(name: "code")],
+            fetched == makeFetchedPURLs(address: "alice", names: ["code"]),
             "It should only yield the list of the successful fetch"
         )
     }
 
     @Test
-    func `It should throw and yield nothing when the refetch fails after creating`() async throws {
+    func `It should succeed without yielding when the refetch fails after creating`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
                 .create("alice"): makeCreatePURLData(name: "blog"),
-                .fetch("alice"): makePURLsData(names: ["blog"])
+                .fetch("alice"): makePURLsData(names: ["blog", "code"])
             ],
             failingEndpoints: [.fetch("alice")]
         )
@@ -201,31 +201,26 @@ struct PURLsNetworkServiceTests {
         var iterator = networkService.purlsStream().makeAsyncIterator()
 
         // When
-        await #expect(
-            throws: NetworkClientProtocolMock.Failure.self,
-            "It should rethrow the error of the refetch"
-        ) {
-            try await networkService.addPURL(
-                address: "alice",
-                name: "blog",
-                url: "https://example.com/blog"
-            )
-        }
+        try await networkService.addPURL(
+            address: "alice",
+            name: "blog",
+            url: "https://example.com/blog"
+        )
 
-        let methodsAfterFailure = await networkClient.requests.map(\.method)
+        let methodsAfterAdding = await networkClient.requests.map(\.method)
         await networkClient.setFailing(false, for: .fetch("alice"))
         try await networkService.fetchPURLs(for: "alice")
 
         // Then
-        let purls = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            methodsAfterFailure == [.post, .get],
+            methodsAfterAdding == [.post, .get],
             "It should have sent the creation before the failing refetch"
         )
         #expect(
-            purls == [makePURLResponse(name: "blog")],
-            "It should only yield the list of the successful fetch"
+            fetched == makeFetchedPURLs(address: "alice", names: ["blog", "code"]),
+            "It should only yield the list of the next successful fetch"
         )
     }
 
@@ -259,12 +254,18 @@ struct PURLsNetworkServiceTests {
         )
     }
 
-    private func makePURLResponse(
-        name: String
-    ) -> PURLResponse {
-        PURLResponse(
-            name: name,
-            url: URL(string: "https://example.com/\(name)")!
+    private func makeFetchedPURLs(
+        address: String,
+        names: [String]
+    ) -> FetchedPURLs {
+        FetchedPURLs(
+            address: address,
+            purls: names.map { name in
+                PURLResponse(
+                    name: name,
+                    url: URL(string: "https://example.com/\(name)")!
+                )
+            }
         )
     }
 
