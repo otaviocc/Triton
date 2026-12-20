@@ -20,7 +20,48 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+// swiftlint:disable identifier_name
+
 import Testing
 @testable import Webpage
 
-struct WebpageTests {}
+@MainActor
+struct WebpageListViewModelTests {
+
+    @Test
+    func `It should fetch the webpage from the repository`() async throws {
+        // Given
+        let repository = WebpageRepositoryProtocolMock()
+        let viewModel = WebpageListViewModel(repository: repository)
+
+        // When
+        try await viewModel.fetchWebpages()
+
+        // Then
+        #expect(
+            repository.calls == [.fetchWebpage],
+            "It should fetch the webpage once"
+        )
+    }
+
+    @Test
+    func `It should rethrow when fetching fails`() async {
+        // Given
+        let viewModel = WebpageListViewModel(
+            repository: WebpageRepositoryProtocolMock(shouldFail: true)
+        )
+
+        // When
+        let fetch = { try await viewModel.fetchWebpages() }
+
+        // Then
+        await #expect(
+            throws: WebpageRepositoryProtocolMock.Failure.self,
+            "It should let the caller handle the error"
+        ) {
+            try await fetch()
+        }
+    }
+}
+
+// swiftlint:enable identifier_name
