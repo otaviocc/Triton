@@ -48,7 +48,7 @@ extension WordwrapNetworkServiceTests {
         }
 
         await networkClient.setResponse(makeEntriesData([Self.secondEntryJSON]), for: Self.entriesEndpoint)
-        await networkClient.setFailing(false, for: Self.entriesEndpoint)
+        await networkClient.stopFailing(Self.entriesEndpoint)
         try await networkService.fetchEntries(for: "alice")
 
         // Then

@@ -68,7 +68,7 @@ extension CreateEntryViewModelTests {
         )
         #expect(
             viewModel.selectedAddress.isEmpty,
-            "It should have no selected address, even when the session has one"
+            "It should have no selected address"
         )
         #expect(
             !viewModel.showAddressesPicker,
@@ -81,6 +81,8 @@ extension CreateEntryViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
 
         // When
         await sessionService.setSelectedAddress("bob")
@@ -98,6 +100,8 @@ extension CreateEntryViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
 
         // When
         await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob", "carol"]))
@@ -119,6 +123,8 @@ extension CreateEntryViewModelTests {
         // Given
         let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
         let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
 
         // When
         await sessionService.clearSession()

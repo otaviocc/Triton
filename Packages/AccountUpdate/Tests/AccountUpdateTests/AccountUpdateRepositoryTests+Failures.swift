@@ -44,7 +44,7 @@ extension AccountUpdateRepositoryTests {
         }
 
         // When
-        networkService.setFailing(false, for: .fetchAccount)
+        networkService.stopFailing(.fetchAccount)
         authSessionService.logOut()
         authSessionService.logIn()
 
@@ -85,7 +85,7 @@ extension AccountUpdateRepositoryTests {
         }
 
         // When
-        networkService.setFailing(false, for: .fetchAddresses)
+        networkService.stopFailing(.fetchAddresses)
         authSessionService.logOut()
         authSessionService.logIn()
 
@@ -126,7 +126,7 @@ extension AccountUpdateRepositoryTests {
         }
 
         // When
-        persistenceService.setShouldFail(false)
+        persistenceService.stopFailing()
         authSessionService.logOut()
         authSessionService.logIn()
 

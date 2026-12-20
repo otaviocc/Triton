@@ -67,9 +67,7 @@ final class AccountUpdatePersistenceServiceProtocolMock: AccountUpdatePersistenc
         }
     }
 
-    func setShouldFail(
-        _ shouldFail: Bool
-    ) {
-        state.withLock { $0.shouldFail = shouldFail }
+    func stopFailing() {
+        state.withLock { $0.shouldFail = false }
     }
 }

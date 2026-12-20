@@ -75,13 +75,6 @@ struct AuthNetworkServiceTests {
     func `It should throw when the client fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: [
-                .init(method: .get, path: "/oauth"): makeAccessTokenData(
-                    accessToken: "access-token",
-                    tokenType: "Bearer",
-                    scope: "everything"
-                )
-            ],
             failingEndpoints: [.init(method: .get, path: "/oauth")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)

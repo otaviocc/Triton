@@ -105,7 +105,7 @@ struct EmojiPickerViewModelTests {
     }
 
     @Test
-    func `It should keep the loaded emojis when loading again`() async {
+    func `It should have the same emojis and search results after loading again`() async {
         // Given
         let viewModel = EmojiPickerViewModel()
         await viewModel.loadEmojis()
@@ -117,11 +117,11 @@ struct EmojiPickerViewModelTests {
         // Then
         #expect(
             viewModel.emojisByCategory[.activities]?.count == 86,
-            "It should keep the same emojis in each category"
+            "It should still have the 86 activities emojis"
         )
         #expect(
             viewModel.filteredEmojis.map(\.emoji) == ["🎉"],
-            "It should keep the search results"
+            "It should still find only 🎉 for the search term"
         )
     }
 

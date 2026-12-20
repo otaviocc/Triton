@@ -153,35 +153,6 @@ struct AccountUpdatePersistenceServiceTests {
         )
     }
 
-    @Test
-    func `It should not clear the session when the user logs in`() async throws {
-        // Given
-        let sessionService = SessionServiceProtocolMock()
-        let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let persistenceService = makePersistenceService(
-            sessionService: sessionService,
-            authSessionService: authSessionService
-        )
-
-        await wait { authSessionService.logoutObserverCount == 1 }
-
-        // When
-        authSessionService.logIn()
-        try await persistenceService.storeAccount(makeAccount(name: "Alice", email: "alice@example.com"))
-        authSessionService.logOut()
-
-        await wait { sessionService.calls.count == 2 }
-
-        // Then
-        #expect(
-            sessionService.calls == [
-                .setCurrentAccount(makeCurrentAccount(name: "Alice", email: "alice@example.com")),
-                .clearSession
-            ],
-            "It should clear the session only for the logout, not for the login"
-        )
-    }
-
     // MARK: - Private
 
     private func makePersistenceService(

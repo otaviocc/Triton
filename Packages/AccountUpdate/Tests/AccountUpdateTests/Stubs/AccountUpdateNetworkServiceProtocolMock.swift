@@ -90,17 +90,10 @@ final class AccountUpdateNetworkServiceProtocolMock: AccountUpdateNetworkService
         return addresses
     }
 
-    func setFailing(
-        _ isFailing: Bool,
-        for method: Method
+    func stopFailing(
+        _ method: Method
     ) {
-        state.withLock { state in
-            if isFailing {
-                state.failingMethods.insert(method)
-            } else {
-                state.failingMethods.remove(method)
-            }
-        }
+        state.withLock { _ = $0.failingMethods.remove(method) }
     }
 
     func count(
