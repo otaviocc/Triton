@@ -23,7 +23,6 @@
 import AuthRepository
 import Foundation
 import MicroContainer
-import OMGAPI
 
 final class ViewModelFactory: Sendable {
 
@@ -51,8 +50,7 @@ final class ViewModelFactory: Sendable {
     @MainActor
     func makeLoginViewModel() -> LoginViewModel {
         .init(
-            repository: container.resolve(),
-            requestFactory: container.resolve()
+            repository: container.resolve()
         )
     }
 

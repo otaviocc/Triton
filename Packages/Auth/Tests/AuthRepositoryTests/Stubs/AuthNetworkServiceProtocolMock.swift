@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AuthNetworkService
+import Foundation
 import Synchronization
 
 final class AuthNetworkServiceProtocolMock: AuthNetworkServiceProtocol {
@@ -31,12 +32,14 @@ final class AuthNetworkServiceProtocolMock: AuthNetworkServiceProtocol {
 
     enum Call: Equatable {
 
+        case authorizationURL(state: String)
         case accessToken(code: String)
     }
 
     // MARK: - Properties
 
     private let shouldFail: Bool
+    private let buildsAuthorizationURL: Bool
     private let recordedCalls = Mutex<[Call]>([])
 
     var calls: [Call] {
@@ -46,12 +49,27 @@ final class AuthNetworkServiceProtocolMock: AuthNetworkServiceProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false
+        shouldFail: Bool = false,
+        buildsAuthorizationURL: Bool = true
     ) {
         self.shouldFail = shouldFail
+        self.buildsAuthorizationURL = buildsAuthorizationURL
     }
 
     // MARK: - Public
+
+    func authorizationURL(
+        state: String
+    ) -> URL? {
+        recordedCalls.withLock { $0.append(.authorizationURL(state: state)) }
+
+        guard buildsAuthorizationURL else { return nil }
+
+        var components = URLComponents(string: "https://auth.example/authorize")
+        components?.queryItems = [.init(name: "state", value: state)]
+
+        return components?.url
+    }
 
     func accessToken(
         code: String

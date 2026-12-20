@@ -23,7 +23,6 @@
 import AuthRepository
 import Foundation
 import Observation
-import OMGAPI
 
 @MainActor
 @Observable
@@ -32,25 +31,20 @@ final class LoginViewModel {
     // MARK: - Properties
 
     private let repository: AuthRepositoryProtocol
-    private let requestFactory: AuthRequestFactory
-
-    // MARK: - Computed Properties
-
-    var codeRequestURL: URL {
-        requestFactory.makeOAuthCodeRequestURL()!
-    }
 
     // MARK: - Lifecycle
 
     init(
-        repository: AuthRepositoryProtocol,
-        requestFactory: AuthRequestFactory
+        repository: AuthRepositoryProtocol
     ) {
         self.repository = repository
-        self.requestFactory = requestFactory
     }
 
     // MARK: - Public
+
+    func makeCodeRequestURL() async -> URL? {
+        await repository.makeAuthorizationURL()
+    }
 
     func handleDeeplinkURL(
         _ url: URL

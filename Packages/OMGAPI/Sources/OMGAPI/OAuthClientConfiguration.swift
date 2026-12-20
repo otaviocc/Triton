@@ -20,6 +20,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
+
 /// OAuth client credentials for the OMG.LOL API.
 public struct OAuthClientConfiguration: Sendable {
 
@@ -28,6 +30,11 @@ public struct OAuthClientConfiguration: Sendable {
     public let id: String
     public let secret: String
     public let redirectURI: String
+
+    /// The scheme of `redirectURI`, or `nil` when it has none.
+    public var redirectScheme: String? {
+        URLComponents(string: redirectURI)?.scheme
+    }
 
     // MARK: - Lifecycle
 

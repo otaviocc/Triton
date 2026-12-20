@@ -115,7 +115,8 @@ struct AuthEnvironment {
             repositoryFactory
                 .makeAuthRepository(
                     networkService: container.resolve(),
-                    persistenceService: container.resolve()
+                    persistenceService: container.resolve(),
+                    redirectScheme: oauthConfiguration.redirectScheme
                 )
         }
 

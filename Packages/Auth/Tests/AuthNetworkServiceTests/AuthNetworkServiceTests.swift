@@ -72,6 +72,40 @@ struct AuthNetworkServiceTests {
     }
 
     @Test
+    func `It should build the authorization URL with the given state without calling the client`() async throws {
+        // Given
+        let networkClient = NetworkClientProtocolMock()
+        let networkService = makeNetworkService(networkClient: networkClient)
+
+        // When
+        let url = try #require(
+            networkService.authorizationURL(state: "login-state"),
+            "It should build a URL"
+        )
+
+        // Then
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: true))
+        #expect(
+            components.host == "home.omg.lol" && components.path == "/oauth/authorize",
+            "It should point at the omg.lol authorize endpoint"
+        )
+        #expect(
+            components.queryItems == [
+                .init(name: "client_id", value: "client-id"),
+                .init(name: "scope", value: "everything"),
+                .init(name: "redirect_uri", value: "omg://authenticate"),
+                .init(name: "response_type", value: "code"),
+                .init(name: "state", value: "login-state")
+            ],
+            "It should send the client id, scope, redirect URI, response type and the given state, and no secret"
+        )
+        #expect(
+            await networkClient.requests.isEmpty,
+            "It should not send any request"
+        )
+    }
+
+    @Test
     func `It should throw when the client fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(

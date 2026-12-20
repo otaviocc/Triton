@@ -48,8 +48,11 @@ public struct AuthRequestFactory: Sendable {
 
     /// Creates the OAuth authorization URL to start the authentication process.
     ///
+    /// - Parameter state: The value the callback must echo back for this login attempt.
     /// - Returns: The OAuth authorization URL, or `nil` if URL construction fails.
-    public func makeOAuthCodeRequestURL() -> URL? {
+    public func makeOAuthCodeRequestURL(
+        state: String
+    ) -> URL? {
         let url = URL(string: "https://home.omg.lol/oauth/authorize")!
         var components = URLComponents(url: url, resolvingAgainstBaseURL: true)
 
@@ -57,7 +60,8 @@ public struct AuthRequestFactory: Sendable {
             .init(name: "client_id", value: configuration.id),
             .init(name: "scope", value: "everything"),
             .init(name: "redirect_uri", value: configuration.redirectURI),
-            .init(name: "response_type", value: "code")
+            .init(name: "response_type", value: "code"),
+            .init(name: "state", value: state)
         ]
 
         return components?.url

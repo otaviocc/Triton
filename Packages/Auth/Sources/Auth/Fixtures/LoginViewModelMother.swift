@@ -24,7 +24,6 @@
 
     import AuthRepository
     import Foundation
-    import OMGAPI
 
     enum LoginViewModelMother {
 
@@ -32,6 +31,7 @@
 
         private final class FakeAuthRepository: AuthRepositoryProtocol {
 
+            func makeAuthorizationURL() async -> URL? { nil }
             func handleDeepLinkURL(_ url: URL) async throws {}
             func storeToken(accessToken: String) {}
             func removeAccessToken() {}
@@ -46,10 +46,7 @@
         @MainActor
         static func makeLoginViewModel() -> LoginViewModel {
             .init(
-                repository: FakeAuthRepository(),
-                requestFactory: .init(
-                    configuration: .init(id: "", secret: "", redirectURI: "")
-                )
+                repository: FakeAuthRepository()
             )
         }
     }
