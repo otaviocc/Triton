@@ -89,7 +89,7 @@ Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.
 ## Testing
 
 ### [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md)
-Decision (proposed) to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests`.
+Decision (proposed) to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests` and `PastebinTests`.
 
 ## Contributing
 
