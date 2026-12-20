@@ -29,15 +29,28 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
 
     struct Failure: Error {}
 
+    enum Method: Hashable {
+
+        case fetchWebpage
+        case updateWebpage
+    }
+
     enum Call: Equatable {
 
         case fetchWebpage(address: String)
         case updateWebpage(address: String, content: String)
+
+        var method: Method {
+            switch self {
+            case .fetchWebpage: .fetchWebpage
+            case .updateWebpage: .updateWebpage
+            }
+        }
     }
 
     // MARK: - Properties
 
-    private let shouldFail: Bool
+    private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
     private let webpages = AsyncStream<WebResponse>.makeStream()
 
@@ -48,9 +61,9 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false
+        failingMethods: Set<Method> = []
     ) {
-        self.shouldFail = shouldFail
+        self.failingMethods = failingMethods
     }
 
     // MARK: - Public
@@ -85,7 +98,7 @@ final class WebpageNetworkServiceProtocolMock: WebpageNetworkServiceProtocol {
     ) throws {
         recordedCalls.withLock { $0.append(call) }
 
-        if shouldFail {
+        if failingMethods.contains(call.method) {
             throw Failure()
         }
     }

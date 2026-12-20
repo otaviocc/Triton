@@ -22,7 +22,10 @@
 
 // swiftlint:disable identifier_name
 
+import SessionServiceInterface
 import Testing
+import WebpagePersistenceService
+import WebpageRepository
 @testable import Webpage
 
 @MainActor
@@ -164,7 +167,7 @@ struct EditorViewModelTests {
         // Then
         #expect(
             repository.calls == [.updateWebpage(address: "alice", content: "  ")],
-            "It should leave the validation to the view and not check isSubmitDisabled itself"
+            "It should publish blank content without checking isSubmitDisabled"
         )
     }
 
@@ -196,16 +199,65 @@ struct EditorViewModelTests {
         )
     }
 
+    @Test
+    func `It should stay open when the refetch fails after a successful publish`() async {
+        // Given
+        let networkService = WebpageNetworkServiceProtocolMock(failingMethods: [.fetchWebpage])
+        let viewModel = makeViewModel(
+            content: "# Hello",
+            repository: makeRepository(networkService: networkService)
+        )
+
+        // When
+        viewModel.publishWebpage()
+        await wait { networkService.calls.count == 2 && !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            networkService.calls == [
+                .updateWebpage(address: "alice", content: "# Hello"),
+                .fetchWebpage(address: "alice")
+            ],
+            "It should have published the content before the refetch failed"
+        )
+        #expect(
+            !viewModel.shouldDismiss,
+            "It should not dismiss even though the content was published"
+        )
+        #expect(
+            !viewModel.isSubmitDisabled,
+            "It should enable publishing again"
+        )
+        #expect(
+            viewModel.content == "# Hello",
+            "It should keep what the user typed"
+        )
+    }
+
     // MARK: - Private
 
     private func makeViewModel(
         content: String = "",
-        repository: WebpageRepositoryProtocolMock = WebpageRepositoryProtocolMock()
+        repository: any WebpageRepositoryProtocol = WebpageRepositoryProtocolMock()
     ) -> EditorViewModel {
         EditorViewModel(
             address: "alice",
             content: content,
             repository: repository
+        )
+    }
+
+    private func makeRepository(
+        networkService: WebpageNetworkServiceProtocolMock
+    ) -> any WebpageRepositoryProtocol {
+        WebpageRepositoryFactory().makeWebpageRepository(
+            networkService: networkService,
+            persistenceService: WebpagePersistenceServiceFactory().makeWebpagePersistenceService(
+                inMemory: true,
+                authSessionService: AuthSessionServiceProtocolMock()
+            ),
+            authSessionService: AuthSessionServiceProtocolMock(),
+            sessionService: SessionServiceProtocolMock(address: .address(current: "alice"))
         )
     }
 }

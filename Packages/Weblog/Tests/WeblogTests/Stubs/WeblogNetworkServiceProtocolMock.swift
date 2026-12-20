@@ -56,7 +56,7 @@ final class WeblogNetworkServiceProtocolMock: WeblogNetworkServiceProtocol {
         }
     }
 
-    enum Method: CaseIterable {
+    enum Method: Hashable {
 
         case fetchWeblogEntries
         case fetchWeblogEntry

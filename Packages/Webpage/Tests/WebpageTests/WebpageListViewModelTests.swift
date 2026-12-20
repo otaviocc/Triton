@@ -57,7 +57,7 @@ struct WebpageListViewModelTests {
         // Then
         await #expect(
             throws: WebpageRepositoryProtocolMock.Failure.self,
-            "It should let the caller handle the error"
+            "It should rethrow the repository error"
         ) {
             try await fetch()
         }

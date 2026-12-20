@@ -57,7 +57,7 @@ struct NowListViewModelTests {
         // Then
         await #expect(
             throws: NowRepositoryProtocolMock.Failure.self,
-            "It should let the caller handle the error"
+            "It should rethrow the repository error"
         ) {
             try await fetch()
         }
