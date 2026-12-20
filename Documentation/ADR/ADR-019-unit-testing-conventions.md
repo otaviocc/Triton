@@ -1,0 +1,186 @@
+# ADR-019: Unit Testing Conventions for Repositories, Services and View Models
+
+**Status:** Proposed
+
+**Date:** 2026-12-20
+
+**Context:**
+
+Most repositories, services and view models had no unit tests. The few feature tests that existed did not agree on how to build their dependencies or how to wait for asynchronous work:
+
+- `PicsTests` and parts of `WordwrapTests` build their dependencies from the Mother Objects used by previews ([ADR-016](ADR-016-swiftui-previews-with-mother-objects.md)). Those fakes do nothing and record nothing, so a test cannot assert what a view model asked its repository to do.
+- `WordwrapRepositoryTests` waits for the repository's observation task with fixed `Task.sleep` calls, and `UploadViewModelTests` has its own private polling helper.
+- Repositories and services are actors that start observation tasks in their initialisers and talk through `AsyncStream`s ([ADR-011](ADR-011-actor-isolation-for-repository-concurrency.md), [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md)), so a test has to wait for work it cannot await directly.
+
+I needed one pattern that every feature package can copy when it adds tests. `PURLsTests` is the pilot.
+
+**Decision:**
+
+Each layer is tested through its public protocol and factory, with hand-written test doubles for the layer below. Tests use Swift Testing and wait by polling a condition, never by sleeping for a fixed time.
+
+### Targets and Files
+
+- One `<Feature>Tests` target per feature package, depending on the feature target (`PURLsTests` depends on `PURLs`). The layer targets come in through it, so the tests import `PURLsRepository`, `PURLsPersistenceService` and `PURLsNetworkService` directly.
+- One test file per type under test, named `<Type>Tests.swift`: `PURLsNetworkServiceTests`, `PURLsPersistenceServiceTests`, `PURLsRepositoryTests`, `PURLsAppViewModelTests`, `PURLsListViewModelTests`, `AddPURLViewModelTests`.
+- `@testable import` only for a module whose internal types or initialisers the test needs; every other module is imported plainly. The view model tests use `@testable import PURLs` because the view models are internal. `PURLsNetworkServiceTests` and `PURLsRepositoryTests` use `@testable import PURLsNetworkService` to build `PURLResponse` values with its internal memberwise initialiser; the repository tests import `PURLsRepository` plainly.
+
+```
+PURLs/Tests/PURLsTests/
+├── AddPURLViewModelTests.swift
+├── PURLsAppViewModelTests.swift
+├── PURLsListViewModelTests.swift
+├── PURLsNetworkServiceTests.swift
+├── PURLsPersistenceServiceTests.swift
+├── PURLsRepositoryTests.swift
+├── Wait.swift
+└── Stubs/
+    ├── AuthSessionServiceProtocolMock.swift
+    ├── ClipboardServiceProtocolMock.swift
+    ├── NetworkClientProtocolMock.swift
+    ├── PURLsNetworkServiceProtocolMock.swift
+    ├── PURLsRepositoryProtocolMock.swift
+    └── SessionServiceProtocolMock.swift
+```
+
+### Test Doubles
+
+Doubles live in the test target's `Stubs/` folder, one per file, named `<Protocol>Mock` after the protocol they implement. They are separate from the `Fixtures/` Mothers: a Mother gives a preview realistic data, a Mock lets a test control behaviour and inspect what happened.
+
+A Mock implements its protocol and adds only the capabilities its tests need:
+
+- **Recording what it was asked:** `PURLsNetworkServiceProtocolMock` and `PURLsRepositoryProtocolMock` record an `Equatable` `Call` enum, so one `#expect(mock.calls == [...])` checks the order and the arguments. `NetworkClientProtocolMock` records a `requests` array of method, path and encoded body. `ClipboardServiceProtocolMock` records `copiedStrings`.
+- **Failing on demand:** the network service and repository Mocks take `shouldFail`, and `NetworkClientProtocolMock` takes `failingPaths` (changeable with `setFailing(_:for:)`). Each throws a nested `Failure` that the test names in `#expect(throws:)`. The session, auth session and clipboard Mocks never fail.
+- **Thread safety where the protocol is `Sendable`:** most Mocks are `final class`es that keep their state in a `Mutex` from `Synchronization`. `NetworkClientProtocolMock` is an `actor` instead. `ClipboardServiceProtocol` is not `Sendable`, so its Mock is a plain class with no lock.
+- **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields into the stream the repository observes, and `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer.
+- **Holding a call in flight** when a test needs to see the state while work is pending: `PURLsRepositoryProtocolMock(suspendsCalls: true)` parks each call on a continuation until `resumeSuspendedCalls()`.
+
+```swift
+final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
+
+    struct Failure: Error {}
+
+    enum Call: Equatable {
+
+        case fetchPURLs(address: String)
+        case addPURL(address: String, name: String, url: String)
+        case deletePURL(address: String, name: String)
+    }
+
+    private let shouldFail: Bool
+    private let recordedCalls = Mutex<[Call]>([])
+    private let purls = AsyncStream<[PURLResponse]>.makeStream()
+
+    var calls: [Call] {
+        recordedCalls.withLock { $0 }
+    }
+
+    // ...
+
+    func emit(
+        _ purls: [PURLResponse]
+    ) {
+        self.purls.continuation.yield(purls)
+    }
+}
+```
+
+### What Each Layer's Tests Use
+
+| Under test | Built with | Doubles |
+|---|---|---|
+| Network service | `PURLsNetworkServiceFactory().makePURLsNetworkService(networkClient:)` | `NetworkClientProtocolMock` returning canned JSON per path |
+| Persistence service | `PURLsPersistenceServiceFactory().makePURLsPersistenceService(inMemory: true, authSessionService:)` | `AuthSessionServiceProtocolMock` |
+| Repository | `PURLsRepositoryFactory().makePURLsRepository(...)` with a real in-memory persistence service | `PURLsNetworkServiceProtocolMock`, `AuthSessionServiceProtocolMock`, `SessionServiceProtocolMock` |
+| View models | Their initialisers | `PURLsRepositoryProtocolMock`, `SessionServiceProtocolMock`, `AuthSessionServiceProtocolMock`, `ClipboardServiceProtocolMock` |
+
+Real actors are always built through their public factories, the same way the feature environment builds them, never by naming the internal implementation. Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`.
+
+### Waiting for Asynchronous Work
+
+Each test target has a `Wait.swift` with one `@MainActor` helper that polls a condition every millisecond and records an issue at the caller's location if the condition is not met within the timeout (five seconds by default). It returns instead of throwing, so the assertions after it still run and report.
+
+```swift
+@MainActor
+func wait(
+    timeout: Duration = .seconds(5),
+    sourceLocation: SourceLocation = #_sourceLocation,
+    until condition: @MainActor () -> Bool
+) async {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record(
+                "Timed out after \(timeout) waiting for the condition",
+                sourceLocation: sourceLocation
+            )
+            return
+        }
+
+        try? await Task.sleep(for: .milliseconds(1))
+    }
+}
+```
+
+The condition is something observable: a recorded call, a view model property, the rows in the store, or a released `weak` reference. When a test needs to know that the code under test has *seen* an event that leaves no trace (a stream value it is expected to ignore), the Mock counts how often a property was read and the test waits on the counter: `SessionServiceProtocolMock.addressReadCount` and `AuthSessionServiceProtocolMock.isLoggedInReadCount`.
+
+```swift
+networkService.emit([makePURLResponse(name: "blog")])
+await wait { sessionService.addressReadCount >= 1 }
+```
+
+When the code under test subscribes to a stream from a task it starts on its own, a test must wait for the subscription before sending the event, or the event is lost. `AuthSessionServiceProtocolMock.logoutObserverCount` counts the calls to `observeLogoutEvents()`, and `PURLsPersistenceServiceTests` waits for it before calling `logOut()`:
+
+```swift
+await wait { authSessionService.logoutObserverCount == 1 }
+
+authSessionService.logOut()
+```
+
+### Test Style
+
+- Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest. A test type is a `struct`, marked `@MainActor` when it touches view models or a `ModelContainer`'s `mainContext`.
+- Test names are raw identifiers that read as a sentence: ``func `It should fetch the PURLs of the current address`()``. Files wrap the type in `// swiftlint:disable identifier_name` / `// swiftlint:enable identifier_name`.
+- Bodies are split with `// Given`, `// When` and `// Then`.
+- Every `#expect` carries a message saying what should be true.
+- Varying inputs use `@Test(arguments:)` instead of copied tests.
+- Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `PURLsRepositoryTests`. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies.
+
+**Consequences:**
+
+### Positive
+
+- **Behaviour is visible:** Call-recording Mocks let view model and repository tests assert what was asked of the layer below, not only what came out.
+- **Real wiring is covered:** Building actors through their public factories exercises the same initialisers and observation tasks the app runs.
+- **No timing guesses:** Polling a condition finishes as soon as the work is done and fails with a located issue instead of hanging or flaking on a slow machine.
+- **Copyable:** Most feature packages have the same shape of repository, network and persistence services and view models, so the PURLs files map closely onto them. Packages that differ (Pics with `PicsAltTextService`, AccountUpdate with `AccountUpdateService` and no feature UI target, Auth and Status with one test target per layer) need adapting.
+
+### Negative
+
+- **Duplicated doubles:** `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock` are written again in each test target that needs them (Wordwrap already has its own `SessionServiceProtocolMock`), and `Wait.swift` is copied per target.
+- **Mocks follow the protocols:** A protocol change means updating its Mocks in every test target.
+- **Two kinds of double:** Contributors have to know when to reach for a Mother and when for a Mock.
+
+### Neutral
+
+- **Polling cost:** A one-millisecond poll is cheap but not free; the timeout only matters when a test is already failing.
+
+**Related Decisions:**
+
+- [ADR-011: Actor Isolation for Repository and Service Concurrency](ADR-011-actor-isolation-for-repository-concurrency.md) - Why tests wait instead of awaiting directly
+- [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md) - The stream-to-SwiftData flow repository tests drive
+- [ADR-016: SwiftUI Previews with Mother Objects](ADR-016-swiftui-previews-with-mother-objects.md) - Conflicts: Mothers would stay for previews; tests would use Mocks
+- [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Conflicts: its package layout describes `Fixtures/` as Mother Objects for previews and tests
+- [ADR-009: Protocol-First Repository and Service Boundaries](ADR-009-protocol-first-repository-and-service-boundaries.md) - Mocks implement the public protocols. Conflicts: it says Mother Objects return the fakes for previews and tests
+
+**Conflicts with Accepted ADRs:**
+
+This ADR contradicts the accepted decisions that Mothers serve both previews and unit tests. Those ADRs stay as they are while this one is Proposed. If it is accepted, they change as follows:
+
+- **ADR-016** frames the Mother Object pattern as the source of fixtures for previews *and* tests throughout: the Context ("Be reusable across previews and tests"), the Decision ("fixtures used in SwiftUI Previews and unit tests"), the Benefits ("Same fixtures used in previews and tests", "Uniform test data across features"), the Positive consequences ("Same code for previews and tests"), the "Integration with Testing" section ("Unit tests use the same Mothers") and the Notes. That framing becomes previews only, and the "Integration with Testing" section points here.
+- **ADR-003**, line 33: the `Fixtures/` comment "Mother Objects for previews and tests" becomes previews only, and `Tests/` gains the `Stubs/` folder.
+- **ADR-009**, line 143: "Previews and tests: Mother Objects return fakes that conform to the protocols" splits into Mothers for previews and Mocks for tests.
+
+**Notes:**
+
+`PURLsTests` is the pilot; the other feature packages are expected to follow it. At the time of writing, the older tests do not: `PicsTests`, `WordwrapTests` and `AuthSessionServiceTests` build their dependencies from Mothers, `WordwrapRepositoryTests` waits with fixed sleeps, `UploadViewModelTests` has a private polling helper, and Auth and Status split their tests into one target per layer (`AuthRepositoryTests`, `StatusNetworkServiceTests` and so on).
