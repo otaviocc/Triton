@@ -23,8 +23,8 @@ Each layer is tested through its public protocol and factory, with hand-written 
 - One `<Feature>Tests` target per feature package, depending on the feature target (`PURLsTests` depends on `PURLs`). The layer targets come in through it, so the tests import `PURLsRepository`, `PURLsPersistenceService` and `PURLsNetworkService` directly.
 - One test file per type under test, named `<Type>Tests.swift`: `PURLsNetworkServiceTests`, `PURLsPersistenceServiceTests`, `PURLsRepositoryTests`, `PURLsAppViewModelTests`, `PURLsListViewModelTests`, `AddPURLViewModelTests`.
 - `@testable import` only for a module whose internal types or initialisers the test needs; every other module is imported plainly. The view model tests use `@testable import PURLs` because the view models are internal. `PURLsNetworkServiceTests` and `PURLsRepositoryTests` use `@testable import PURLsNetworkService` to build `PURLResponse` values with its internal memberwise initialiser; the repository tests import `PURLsRepository` plainly. `PastebinTests` does the same for `PasteResponse`. `WebResponse`, `NowResponse` and `EntryResponse` have public initialisers, so `WebpageTests`, `NowTests` and `WeblogTests` import their network service plainly.
-- A suite that would go over SwiftLint's length limits is split into `<Type>Tests+<Concern>.swift` files, each an `extension` of the same suite: `PastebinRepositoryTests+Stream.swift` and `WeblogRepositoryTests+Mutations.swift`. The builders and the `Operation` enum then sit in plain, internal extensions in `<Type>Tests.swift`, under `// MARK: - Operation` and `// MARK: - Builders`, so the other files of the suite can use them. Every split file wraps its contents in the same `identifier_name` disable and enable as the main file. No test file disables any other SwiftLint rule.
-- Every package test target is listed in the test action of the `OMG` scheme (`OMG.xcodeproj/xcshareddata/xcschemes/OMG.xcscheme`). `AccountTests`, `AccountUpdateTests` and `DesignSystemTests` exist but hold only an empty suite. `AccountUpdateTests` depends on the four AccountUpdate layer targets, because the package has no feature target. Route is the only package without a test target.
+- A suite that would go over SwiftLint's length limits is split into `<Type>Tests+<Concern>.swift` files, each an `extension` of the same suite: `PURLsRepositoryTests+Stream.swift`, `PastebinRepositoryTests+Stream.swift` and `WeblogRepositoryTests+Mutations.swift`. The builders and the `Operation` enum then sit in plain, internal extensions in `<Type>Tests.swift`, under `// MARK: - Operation` and `// MARK: - Builders`, so the other files of the suite can use them. Every split file wraps its contents in the same `identifier_name` disable and enable as the main file. No test file disables any other SwiftLint rule.
+- Every package test target is listed in the test action of the `OMG` scheme (`OMG.xcodeproj/xcshareddata/xcschemes/OMG.xcscheme`). `ArchiverTests` in Utilities exists but holds only an empty suite. `AccountUpdateTests` depends on the four AccountUpdate layer targets, because the package has no feature target. Route is the only package without a test target.
 
 ```
 PURLs/Tests/PURLsTests/
@@ -34,6 +34,7 @@ PURLs/Tests/PURLsTests/
 ├── PURLsNetworkServiceTests.swift
 ├── PURLsPersistenceServiceTests.swift
 ├── PURLsRepositoryTests.swift
+├── PURLsRepositoryTests+Stream.swift
 ├── Wait.swift
 └── Stubs/
     ├── AuthSessionServiceProtocolMock.swift
@@ -51,9 +52,10 @@ Doubles live in the test target's `Stubs/` folder, one per file, named `<Protoco
 A Mock implements its protocol and adds only the capabilities its tests need:
 
 - **Recording what it was asked:** `PURLsNetworkServiceProtocolMock` and `PURLsRepositoryProtocolMock` record an `Equatable` `Call` enum, so one `#expect(mock.calls == [...])` checks the order and the arguments. `NetworkClientProtocolMock` records a `requests` array of method, path and encoded body. `ClipboardServiceProtocolMock` records `copiedStrings`.
-- **Failing on demand:** the network service and repository Mocks take `shouldFail`, `failingMethods` or both, as below, and `NetworkClientProtocolMock` takes `failingPaths` (changeable with `setFailing(_:for:)`). Each throws a nested `Failure` that the test names in `#expect(throws:)`. The session, auth session, clipboard, `AuthPersistenceServiceProtocolMock` and `PicsAltTextServiceProtocolMock` Mocks never fail.
-  - To fail one method and let the others succeed, a network service or repository Mock takes `failingMethods`, a set of its nested `Method` enum, and each `Call` maps to its `Method` through a `method` property. `WeblogNetworkServiceProtocolMock`, `StatusNetworkServiceProtocolMock`, `WordwrapNetworkServiceProtocolMock`, `StatusRepositoryProtocolMock` and `PicsRepositoryProtocolMock` take only `failingMethods`, and `StatusNetworkServiceProtocolMock` can change it with `setFailing(_:for:)`. `PastebinNetworkServiceProtocolMock` takes both, and `shouldFail: true` there means every method fails. The PURLs, Webpage, Now, Pics and Auth network service Mocks and the PURLs, Webpage, Now, Pastebin, Weblog and Wordwrap repository Mocks take only `shouldFail`.
-  - Where a GET and a POST share a path, `NetworkClientProtocolMock` can be keyed by method and path instead. `WebpageTests` does this: its Mock takes `responses: [Endpoint: Data]` and `failingEndpoints: Set<Endpoint>`, where `Endpoint` holds an `HTTPMethod` and a path, and `setFailing(_:for:)` takes an `Endpoint`. `AuthNetworkServiceTests`, `PicsTests` and `WordwrapTests` use the same keyed Mock; the Auth and Pics copies take their responses and failures only in the initialiser, the Auth copy also records the `queryItems` of each request, and the Wordwrap copy adds `setResponse(_:for:)`. `NowTests` (GET and POST on `/address/{address}/now`) and `WeblogTests` (`fetchWeblogEntry` and `updateWeblogEntry` on `/address/{address}/weblog/entry/{id}`) have shared paths too but keep the path-keyed Mock from PURLs. `StatusNetworkServiceTests` keeps it as well, set only in the initialiser. The Weblog copy also records a body that is already `Data` as it is, without JSON-encoding it.
+- **Failing on demand:** a network service or repository Mock takes `failingMethods`, `shouldFail` or a mix, as below, and `NetworkClientProtocolMock` takes a set of failing endpoints or paths. Each throws a nested `Failure` that the test names in `#expect(throws:)`. The session, auth session, clipboard, `AuthPersistenceServiceProtocolMock` and `PicsAltTextServiceProtocolMock` Mocks never fail.
+  - To fail one method and let the others succeed, a Mock takes `failingMethods`, a set of its nested `Method` enum, and each `Call` maps to its `Method` through a `method` property. Every network service Mock does this except Pics and Auth: PURLs, Webpage, Now, Pastebin, Weblog, Status, Wordwrap and AccountUpdate. So do the PURLs, Pics and Status repository Mocks. The Pics and Auth network service Mocks, the Webpage, Now, Pastebin, Weblog and Wordwrap repository Mocks, and `AccountUpdatePersistenceServiceProtocolMock` take `shouldFail`, which fails every method.
+  - A test that needs a failure to start or stop part-way changes it on the Mock. `StatusNetworkServiceProtocolMock` has `setFailing(_:for:)`, and its tests both start and stop a failure with it. The AccountUpdate Mocks, whose tests only stop a failure, have `stopFailing` instead: `AccountUpdateNetworkServiceProtocolMock.stopFailing(_:)` takes a `Method`, and `AccountUpdatePersistenceServiceProtocolMock.stopFailing()` takes nothing.
+  - `NetworkClientProtocolMock` is keyed by method and path, so a GET and a POST on the same path can answer and fail apart. It takes `responses: [Endpoint: Data]` and `failingEndpoints: Set<Endpoint>`, where `Endpoint` holds an `HTTPMethod` and a path. PURLs, Webpage, Now, Auth, Pics, Wordwrap and AccountUpdate use this Mock. The copies differ in what can change after the initialiser: PURLs and Webpage add `setFailing(_:for:)`, Now adds `setFailing(_:for:)` and `setResponse(_:for:)`, Wordwrap adds `setResponse(_:for:)` and `stopFailing(_:)`, and Auth, Pics and AccountUpdate add nothing. The Auth copy also records the `queryItems` of each request. Pastebin, Weblog and Status keep an older copy keyed by path alone, with `responses: [String: Data]` and `failingPaths: Set<String>`, although Weblog has a shared path (`fetchWeblogEntry` and `updateWeblogEntry` on `/address/{address}/weblog/entry/{id}`). The Pastebin and Weblog copies add `setFailing(_:for:)` and `setResponse(_:for:)`. The Status copy takes its responses and failures only in the initialiser. The Weblog copy also records a body that is already `Data` as it is, without JSON-encoding it.
 - **Thread safety where the protocol is `Sendable`:** most Mocks are `final class`es that keep their state in a `Mutex` from `Synchronization`. `NetworkClientProtocolMock` is an `actor` instead. `ClipboardServiceProtocol` is not `Sendable`, so its Mock is a plain class with no lock.
 - **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields into the stream the repository observes, and `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer. Weblog uses the direct style of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md), so `WeblogNetworkServiceProtocolMock` has no stream: it takes in its initialiser the `entries` that `fetchWeblogEntries(for:)` returns.
 - **Holding a call in flight** when a test needs to see the state while work is pending: `PURLsRepositoryProtocolMock(suspendsCalls: true)` parks each call on a continuation until `resumeSuspendedCalls()`.
@@ -63,14 +65,25 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
     struct Failure: Error {}
 
+    enum Method: Hashable {
+
+        case fetchPURLs
+        case addPURL
+        case deletePURL
+    }
+
     enum Call: Equatable {
 
         case fetchPURLs(address: String)
         case addPURL(address: String, name: String, url: String)
         case deletePURL(address: String, name: String)
+
+        var method: Method {
+            // ...
+        }
     }
 
-    private let shouldFail: Bool
+    private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
     private let purls = AsyncStream<[PURLResponse]>.makeStream()
 
@@ -92,20 +105,30 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
 | Under test | Built with | Doubles |
 |---|---|---|
-| Network service | `PURLsNetworkServiceFactory().makePURLsNetworkService(networkClient:)` | `NetworkClientProtocolMock` returning canned JSON per path |
+| Network service | `PURLsNetworkServiceFactory().makePURLsNetworkService(networkClient:)` | `NetworkClientProtocolMock` returning canned JSON per method and path |
 | Persistence service | `PURLsPersistenceServiceFactory().makePURLsPersistenceService(inMemory: true, authSessionService:)` | `AuthSessionServiceProtocolMock` |
 | Repository | `PURLsRepositoryFactory().makePURLsRepository(...)` with a real in-memory persistence service | `PURLsNetworkServiceProtocolMock`, `AuthSessionServiceProtocolMock`, `SessionServiceProtocolMock` |
 | View models | Their initialisers | `PURLsRepositoryProtocolMock`, `SessionServiceProtocolMock`, `AuthSessionServiceProtocolMock`, `ClipboardServiceProtocolMock` |
 
-Real actors are always built through their public factories, the same way the feature environment builds them, never by naming the internal implementation. Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`.
+Real actors are always built through their public factories, the same way the feature environment builds them, never by naming the internal implementation. Three suites break this rule. In each, the public factory hard-codes something the test has to replace, and the suite reaches the internal type through `@testable import`:
+
+- `PicsAltTextServiceTests` builds `UnavailablePicsAltTextService()` in two tests. `PicsAltTextServiceFactory` picks between `PicsAltTextService` and `UnavailablePicsAltTextService` by OS availability, so it cannot produce the unavailable service on a machine that supports the model.
+- `SessionServiceTests`, which predates this ADR, builds the internal `SessionService` actor. It passes archivers backed by an `InMemoryFileManager`, because `SessionServiceFactory.makeSessionService()` creates archivers on the real file system.
+- `ShortcutsServiceTests`, which predates this ADR, builds the internal `ShortcutsService(notificationCenter:)` with a notification centre Mock. `ShortcutsServiceFactory.makeShortcutsService()` passes `NotificationCenter.default`.
+
+Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`.
+
+The Auth and AccountUpdate persistence services keep no SwiftData store: they write through the auth session and session services. Their repository tests therefore use `AuthPersistenceServiceProtocolMock` and `AccountUpdatePersistenceServiceProtocolMock`, and their persistence service tests check what was written to the session Mocks. `AccountUpdateServiceTests` builds the whole AccountUpdate stack through `AccountUpdateAppFactory(...).makeAccountUpdateService()`, with only `NetworkClientProtocolMock` and the session Mocks below it.
+
+The editor view model tests in Webpage and Now need a refetch that fails after a publish that succeeds. Their repository Mocks take only `shouldFail`, which would fail the publish too. So `It should stay open when the refetch fails after a successful publish` in `WebpageTests` and `It should stay open when the refetch fails after a successful update` in `NowTests` build the real repository through its factory, with in-memory persistence and a network service Mock that has `failingMethods: [.fetchWebpage]` or `[.fetchNowPage]`. These are the only view model tests that use a real repository.
 
 `WeblogRepositoryTests` fills the in-memory store through the persistence service before it builds the repository (`makeRepository(networkService:authSessionService:sessionService:seeding:)`). Its repository stores the fetched entries before `fetchEntries()` returns, so these tests wait only for the repository to be released.
 
-When the same guard or error path applies to every operation of a type, the test is parameterised over an `Operation` enum with one case per operation and an `expectedCall` for the `Call` the operation should record: `@Test(arguments: Operation.allCases)` in `PastebinRepositoryTests`, `WeblogRepositoryTests` and `WeblogNetworkServiceTests`, and `Operation.mutations` for the create, update and delete cases in `WeblogRepositoryTests+Mutations.swift`. The suites run the operation in different ways. Pastebin's enum has a `perform(on:)` method, and `WeblogRepositoryTests` and `WeblogNetworkServiceTests` have a `perform(_:on:)` builder. The enum in `WeblogNetworkServiceTests` gives a `path` instead of an `expectedCall`, for the failing request.
+When the same guard or error path applies to every operation of a type, the test is parameterised over an `Operation` enum with one case per operation and an `expectedCall` for the `Call` the operation should record: `@Test(arguments: Operation.allCases)` in `PURLsRepositoryTests`, `PastebinRepositoryTests`, `WeblogRepositoryTests`, `WeblogNetworkServiceTests`, `PicsNetworkServiceTests` and `AccountUpdateNetworkServiceTests`, and `Operation.mutations` for the create, update and delete cases in `WeblogRepositoryTests+Mutations.swift`. The suites run the operation in different ways. The PURLs, Pastebin and Pics enums have a `perform(on:)` method, and `WeblogRepositoryTests`, `WeblogNetworkServiceTests` and `AccountUpdateNetworkServiceTests` have a `perform(_:on:)` builder. The network service enums give the failing request instead of an `expectedCall`: a `path` in Weblog, an `endpoint` in Pics and AccountUpdate.
 
 ### Waiting for Asynchronous Work
 
-Each feature package test target that waits for asynchronous work has a `Wait.swift` with one `@MainActor` helper that polls a condition every millisecond and records an issue at the caller's location if the condition is not met within the timeout (five seconds by default). It returns instead of throwing, so the assertions after it still run and report. The three Auth test targets and `StatusNetworkServiceTests` await everything directly and have no `Wait.swift`.
+Each feature package test target that waits for asynchronous work has a `Wait.swift` with one `@MainActor` helper that polls a condition every millisecond and records an issue at the caller's location if the condition is not met within the timeout (five seconds by default). It returns instead of throwing, so the assertions after it still run and report. The three Auth test targets, `StatusNetworkServiceTests` and `DesignSystemTests` await everything directly and have no `Wait.swift`.
 
 ```swift
 @MainActor
@@ -137,15 +160,17 @@ networkService.emit([makePURLResponse(name: "blog")])
 await wait { sessionService.addressReadCount >= 1 }
 ```
 
-The skip tests in `PURLsRepositoryTests`, `WebpageRepositoryTests` and `NowRepositoryTests` emit once and wait for one read. `PastebinRepositoryTests+Stream.swift` is not the same in both of its tests. The logged-out test emits twice and waits for `isLoggedInReadCount >= 2`, and the no-address test emits once and waits for `addressReadCount >= 1`.
+The skip tests in the `+Stream.swift` files of `PURLsRepositoryTests`, `WebpageRepositoryTests`, `NowRepositoryTests` and `PastebinRepositoryTests` all do the same. The logged-out test emits twice and waits for `isLoggedInReadCount >= 2`, and the no-address test emits once and waits for `addressReadCount >= 1`.
 
-When the code under test subscribes to a stream from a task it starts on its own, a test must wait for the subscription before sending the event, or the event is lost. `AuthSessionServiceProtocolMock.logoutObserverCount` counts the calls to `observeLogoutEvents()`, and `PURLsPersistenceServiceTests` waits for it before calling `logOut()`:
+When the code under test subscribes to a stream from a task it starts on its own, a test must wait for the subscription before it sends an event or changes a value the stream carries. Otherwise the event is lost, or, because the session and auth session Mocks replay the current value to each new observer, the observer starts from the changed value and the test never sees the change happen. Each Mock counts its observers, and the test waits for the count before it acts. `AuthSessionServiceProtocolMock.logoutObserverCount` counts the calls to `observeLogoutEvents()`, and `PURLsPersistenceServiceTests` waits for it before calling `logOut()`:
 
 ```swift
 await wait { authSessionService.logoutObserverCount == 1 }
 
 authSessionService.logOut()
 ```
+
+The other counters work the same way: `addressObserverCount`, `sessionObserverCount` and `accountObserverCount` on `SessionServiceProtocolMock`, and `loginStateObserverCount` on `AuthSessionServiceProtocolMock`. Most count the open continuations. The Account and Sidebar Mocks count active observers instead (`activeAccountObserverCount` and `activeAddressObserverCount` in `AccountTests`, `activeLoginStateObserverCount` in `SidebarTests`), and the count goes down when a stream ends, so a test can also wait for a released view model to stop observing. `AccountUpdateRepositoryTests` waits the same way for `loginStateObserverCount == 0` after the repository is released.
 
 ### Test Style
 
@@ -155,7 +180,7 @@ authSessionService.logOut()
 - Every `#expect` carries a message saying what should be true.
 - Varying inputs use `@Test(arguments:)` instead of copied tests.
 - A defect in production code that a test confirms but the testing work does not fix is marked, not hidden: the failing `#expect` goes inside `withKnownIssue("...")` with a message naming the defect, next to a check that shows what the store actually holds. `WordwrapPersistenceServiceTests` and `WordwrapRepositoryTests+Stream.swift` do this for `WordwrapEntry.updated`, which reads back as zero once the entry is stored; a fetch with a `#Predicate` on `updated` still finds the stored values. When the defect is fixed, the known issue starts failing and the wrapper is removed.
-- Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `PURLsRepositoryTests`. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies. A suite split across files is the exception: its builders are internal, as described under Targets and Files.
+- Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `StatusRepositoryTests` and `AuthRepositoryTests`. `PURLsNetworkServiceTests`, `WebpageNetworkServiceTests`, `NowNetworkServiceTests`, `PicsNetworkServiceTests` and `AccountUpdateNetworkServiceTests` put their endpoint builders in a `private extension NetworkClientProtocolMock.Endpoint`, under its own `// MARK: - Private` after the test struct, so a test writes `.fetch("alice")`. The other suites that use the keyed Mock do not: `AuthNetworkServiceTests` writes `.init(method: .get, path: "/oauth")` inline, and `WordwrapNetworkServiceTests` declares static `Endpoint` constants such as `entriesEndpoint` inside the test struct. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies. A suite split across files is the exception: its builders are internal, as described under Targets and Files.
 
 **Consequences:**
 
@@ -168,7 +193,7 @@ authSessionService.logOut()
 
 ### Negative
 
-- **Duplicated doubles:** `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock` are written again in each test target that needs them, and `Wait.swift` is copied per target. The copies already differ: `NetworkClientProtocolMock` is path-keyed in PURLs, Now, Pastebin, Weblog and Status, keyed by method and path in Webpage, Auth, Pics and Wordwrap, records raw `Data` bodies only in Weblog, and records query items only in Auth.
+- **Duplicated doubles:** `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock` are written again in each test target that needs them, and `Wait.swift` is copied per target. The copies already differ: `NetworkClientProtocolMock` is keyed by method and path in PURLs, Webpage, Now, Auth, Pics, Wordwrap and AccountUpdate, keyed by path in Pastebin, Weblog and Status, records raw `Data` bodies only in Weblog, and records query items only in Auth.
 - **Mocks follow the protocols:** A protocol change means updating its Mocks in every test target.
 - **Two kinds of double:** Contributors have to know when to reach for a Mother and when for a Mock.
 
@@ -189,11 +214,17 @@ authSessionService.logOut()
 This ADR contradicts the accepted decisions that Mothers serve both previews and unit tests. Those ADRs stay as they are while this one is Proposed. If it is accepted, they change as follows:
 
 - **ADR-016** frames the Mother Object pattern as the source of fixtures for previews *and* tests throughout: the Context ("Be reusable across previews and tests"), the Decision ("fixtures used in SwiftUI Previews and unit tests"), the Benefits ("Same fixtures used in previews and tests", "Uniform test data across features"), the Positive consequences ("Same code for previews and tests"), the "Integration with Testing" section ("Unit tests use the same Mothers") and the Notes. That framing becomes previews only, and the "Integration with Testing" section points here.
-- **ADR-003**, line 33: the `Fixtures/` comment "Mother Objects for previews and tests" becomes previews only, and `Tests/` gains the `Stubs/` folder.
-- **ADR-009**, line 143: "Previews and tests: Mother Objects return fakes that conform to the protocols" splits into Mothers for previews and Mocks for tests.
+- **ADR-003**, in the Package Structure Pattern: the `Fixtures/` comment "Mother Objects for previews and tests" becomes previews only, and `Tests/` gains the `Stubs/` folder.
+- **ADR-009**, under Integration with Architecture: "Previews and tests: Mother Objects return fakes that conform to the protocols" splits into Mothers for previews and Mocks for tests.
 
 **Notes:**
 
-`PURLsTests` is the pilot; the other feature packages are expected to follow it. `WebpageTests`, `NowTests`, `WeblogTests` and `PastebinTests` have since followed it, with the variations recorded above: method-and-path keys in Webpage, `failingMethods` in Weblog and Pastebin, split suites and `Operation`-parameterised tests in Weblog and Pastebin, and a Weblog repository with no stream. `PicsTests`, `WordwrapTests`, the Status test targets and the Auth test targets have since moved to the same Mocks and factories, and those that wait (`PicsTests`, `WordwrapTests`, `StatusPersistenceServiceTests`, `StatusRepositoryTests` and `StatusTests`) to the same `wait` helper; the fixed sleeps in `WordwrapRepositoryTests` and the private polling helper in `UploadViewModelTests` are gone. At the time of writing, some older tests still build their dependencies from Mothers: the alt text tests in `UploadViewModelTests` (`PicsAltTextServiceMother`), two tests in `CreateEntryViewModelTests` and one in `WordwrapAppViewModelTests` (`WordwrapRepositoryMother`, `AuthSessionServiceMother`), one test in `EntriesListViewModelTests` (`EntriesListViewModelMother`) and `AuthSessionServiceTests` (`KeychainStoreMother`). `PicsTests` also takes image data from `DataMother`. Auth and Status still split their tests into one target per layer, each with its own `Stubs/`: `AuthNetworkServiceTests`, `AuthPersistenceServiceTests` and `AuthRepositoryTests`, and `StatusNetworkServiceTests`, `StatusPersistenceServiceTests` and `StatusRepositoryTests`, with `StatusTests` for the Status view models and `StatusQuoteTests`.
+`PURLsTests` is the pilot; the other feature packages are expected to follow it. `WebpageTests`, `NowTests`, `WeblogTests` and `PastebinTests` have since followed it, with the variations recorded above, such as split suites and `Operation`-parameterised tests in Weblog and Pastebin and a Weblog repository with no stream. PURLs itself later moved to method-and-path keys and `failingMethods`. `PicsTests`, `WordwrapTests`, the Status test targets and the Auth test targets have since moved to the same Mocks and factories, and those that wait (`PicsTests`, `WordwrapTests`, `StatusPersistenceServiceTests`, `StatusRepositoryTests` and `StatusTests`) to the same `wait` helper; the fixed sleeps in `WordwrapRepositoryTests` and the private polling helper in `UploadViewModelTests` are gone. At the time of writing, some older tests still build their dependencies from Mothers: the alt text tests in `UploadViewModelTests` (`PicsAltTextServiceMother`), two tests in `CreateEntryViewModelTests` and one in `WordwrapAppViewModelTests` (`WordwrapRepositoryMother`, `AuthSessionServiceMother`), one test in `EntriesListViewModelTests` (`EntriesListViewModelMother`) and `AuthSessionServiceTests` (`KeychainStoreMother`). `PicsTests` also takes image data from `DataMother`. Auth and Status still split their tests into one target per layer, each with its own `Stubs/`: `AuthNetworkServiceTests`, `AuthPersistenceServiceTests` and `AuthRepositoryTests`, and `StatusNetworkServiceTests`, `StatusPersistenceServiceTests` and `StatusRepositoryTests`, with `StatusTests` for the Status view models and `StatusQuoteTests`.
 
-Two pieces have no seam a test can control and are left untested: the 30-second refetch in `StatusRepository`, which builds its own `AsyncTimerSequence` on the continuous clock, and the available path of `PicsAltTextService`, which calls `SystemLanguageModel.default` directly. `PicsAltTextServiceTests` covers only the factory and the unavailable service.
+`AccountUpdateTests`, `AccountTests`, `SidebarTests` and `DesignSystemTests` now hold tests too. `AccountUpdateTests` covers the network service, persistence service, repository and `AccountUpdateService` in one target. `AccountTests` and `SidebarTests` test their view models against session Mocks, and `DesignSystemTests` tests `ComposerTagsViewModel` and `EmojiPickerViewModel`, which need no doubles.
+
+Four pieces have no seam a test can control and are left untested:
+
+- The 30-second refetch in `StatusRepository` and the one-hour refetch in `AccountUpdateRepository`. Each builds its own `AsyncTimerSequence` on the continuous clock.
+- The available path of `PicsAltTextService`, which calls `SystemLanguageModel.default` directly. `PicsAltTextServiceTests` covers only the factory and the unavailable service.
+- The failure to load the emoji list in `EmojiPickerViewModel`, which reads `Emojis.json` from `Bundle.designSystem` in a private static method and drops the error with `try?`.
