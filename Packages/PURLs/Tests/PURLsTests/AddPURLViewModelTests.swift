@@ -199,127 +199,13 @@ struct AddPURLViewModelTests {
             "It should accept http and https URLs"
         )
     }
+}
 
-    @Test
-    func `It should add the PURL to the selected address and dismiss`() async {
-        // Given
-        let repository = PURLsRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            name: "blog",
-            urlString: "https://example.com/blog",
-            repository: repository
-        )
+// MARK: - Builders
 
-        // When
-        viewModel.addPURL()
+extension AddPURLViewModelTests {
 
-        // Then
-        #expect(
-            viewModel.isSubmitDisabled,
-            "It should disable submitting while the PURL is being added"
-        )
-
-        await wait { !repository.calls.isEmpty }
-
-        #expect(
-            repository.calls == [
-                .addPURL(address: "alice", name: "blog", url: "https://example.com/blog")
-            ],
-            "It should add the PURL with the selected address, name and URL"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the PURL is added"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            viewModel.shouldDismiss,
-            "It should dismiss once the PURL is added"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again"
-        )
-    }
-
-    @Test
-    func `It should ignore a second submit while the PURL is being added`() async {
-        // Given
-        let repository = PURLsRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            name: "blog",
-            urlString: "https://example.com/blog",
-            repository: repository
-        )
-
-        viewModel.addPURL()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        viewModel.addPURL()
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
-
-        let firstCall = PURLsRepositoryProtocolMock.Call.addPURL(
-            address: "alice",
-            name: "blog",
-            url: "https://example.com/blog"
-        )
-        let nextCall = PURLsRepositoryProtocolMock.Call.addPURL(
-            address: "alice",
-            name: "code",
-            url: "https://example.com/blog"
-        )
-
-        viewModel.name = "code"
-        viewModel.addPURL()
-        await wait { repository.calls.contains(nextCall) }
-
-        // Then
-        #expect(
-            repository.calls == [firstCall, nextCall],
-            "It should add the PURL once while it is in flight and accept the next submit once it is done"
-        )
-    }
-
-    @Test
-    func `It should stay open when adding the PURL fails`() async {
-        // Given
-        let repository = PURLsRepositoryProtocolMock(failingMethods: [.addPURL], suspendsCalls: true)
-        let viewModel = makeViewModel(
-            name: "blog",
-            urlString: "https://example.com/blog",
-            repository: repository
-        )
-
-        viewModel.addPURL()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitDisabled }
-
-        // Then
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again so the user can retry"
-        )
-        #expect(
-            viewModel.name == "blog" && viewModel.urlString == "https://example.com/blog",
-            "It should keep what the user typed"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         name: String = "",
         urlString: String = "",
         repository: PURLsRepositoryProtocolMock = PURLsRepositoryProtocolMock(),
@@ -333,7 +219,7 @@ struct AddPURLViewModelTests {
         )
     }
 
-    private func makeSessionService(
+    func makeSessionService(
         addresses: [String],
         selectedAddress: String
     ) -> SessionServiceProtocolMock {
