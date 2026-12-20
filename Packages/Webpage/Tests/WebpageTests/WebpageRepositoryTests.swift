@@ -34,7 +34,7 @@ import WebpageRepository
 struct WebpageRepositoryTests {
 
     @Test
-    func `It should neither fetch nor publish when logged out`() async throws {
+    func `It should not fetch when logged out`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let repository = makeRepository(
@@ -44,12 +44,35 @@ struct WebpageRepositoryTests {
 
         // When
         try await repository.fetchWebpage()
-        try await repository.updateWebpage(address: "alice", content: "# Hello")
 
         // Then
         #expect(
             networkService.calls.isEmpty,
             "It should return without calling the network"
+        )
+    }
+
+    @Test
+    func `It should throw without calling the network when publishing while logged out`() async {
+        // Given
+        let networkService = WebpageNetworkServiceProtocolMock()
+        let repository = makeRepository(
+            networkService: networkService,
+            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
+        )
+
+        // When
+        await #expect(
+            throws: WebpageRepositoryError.notLoggedIn,
+            "It should report that the user is logged out"
+        ) {
+            try await repository.updateWebpage(address: "alice", content: "# Hello")
+        }
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should not call the network"
         )
     }
 
@@ -73,7 +96,7 @@ struct WebpageRepositoryTests {
     }
 
     @Test
-    func `It should publish without an address but skip the refetch`() async throws {
+    func `It should publish and refetch the given address even when the session has no address`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let repository = makeRepository(
@@ -86,8 +109,11 @@ struct WebpageRepositoryTests {
 
         // Then
         #expect(
-            networkService.calls == [.updateWebpage(address: "bob", content: "# Hello")],
-            "It should publish to the given address and skip the refetch"
+            networkService.calls == [
+                .updateWebpage(address: "bob", content: "# Hello"),
+                .fetchWebpage(address: "bob")
+            ],
+            "It should publish to the given address and refetch it"
         )
     }
 
@@ -108,7 +134,7 @@ struct WebpageRepositoryTests {
     }
 
     @Test
-    func `It should publish to the given address and then refetch the current address`() async throws {
+    func `It should publish to the given address and then refetch the same address`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let repository = makeRepository(networkService: networkService)
@@ -120,9 +146,9 @@ struct WebpageRepositoryTests {
         #expect(
             networkService.calls == [
                 .updateWebpage(address: "bob", content: "# Hello"),
-                .fetchWebpage(address: "alice")
+                .fetchWebpage(address: "bob")
             ],
-            "It should forward the address and content, then refetch for the address in the session"
+            "It should forward the address and content, then refetch the given address, not the one in the session"
         )
     }
 
@@ -167,24 +193,19 @@ struct WebpageRepositoryTests {
     }
 
     @Test
-    func `It should propagate the refetch error after a successful publish`() async throws {
+    func `It should succeed when the refetch fails after a successful publish`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock(failingMethods: [.fetchWebpage])
         let repository = makeRepository(networkService: networkService)
 
         // When
-        await #expect(
-            throws: WebpageNetworkServiceProtocolMock.Failure.self,
-            "It should rethrow the error of the refetch even though the publish succeeded"
-        ) {
-            try await repository.updateWebpage(address: "bob", content: "# Hello")
-        }
+        try await repository.updateWebpage(address: "bob", content: "# Hello")
 
         // Then
         #expect(
             networkService.calls == [
                 .updateWebpage(address: "bob", content: "# Hello"),
-                .fetchWebpage(address: "alice")
+                .fetchWebpage(address: "bob")
             ],
             "It should have published before the failing refetch"
         )
@@ -217,6 +238,20 @@ extension WebpageRepositoryTests {
         WebpagePersistenceServiceFactory().makeWebpagePersistenceService(
             inMemory: true,
             authSessionService: AuthSessionServiceProtocolMock()
+        )
+    }
+
+    func makeFetchedWebpage(
+        address: String,
+        content: String,
+        timestamp: Double
+    ) -> FetchedWebpage {
+        FetchedWebpage(
+            address: address,
+            webpage: WebResponse(
+                markdownContent: content,
+                timestamp: timestamp
+            )
         )
     }
 

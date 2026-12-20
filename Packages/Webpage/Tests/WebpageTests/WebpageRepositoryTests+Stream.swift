@@ -31,13 +31,13 @@ import WebpageRepository
 extension WebpageRepositoryTests {
 
     @Test
-    func `It should persist the webpages the stream emits for the current address`() async throws {
+    func `It should persist the webpages the stream emits under the address they were fetched for`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit(WebResponse(markdownContent: "# Hello", timestamp: 100))
+        networkService.emit(makeFetchedWebpage(address: "alice", content: "# Hello", timestamp: 100))
 
         await wait { (try? fetchWebpages(in: repository).count) == 1 }
 
@@ -54,12 +54,12 @@ extension WebpageRepositoryTests {
         )
         #expect(
             webpages.map(\.address) == ["alice"],
-            "It should store the webpage under the current address"
+            "It should store the webpage under the address it was fetched for"
         )
     }
 
     @Test
-    func `It should store each webpage under the session address at the moment it arrives`() async throws {
+    func `It should store a webpage that arrives late under the address it was fetched for`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
@@ -68,25 +68,25 @@ extension WebpageRepositoryTests {
             sessionService: sessionService
         )
 
-        networkService.emit(WebResponse(markdownContent: "# Alice", timestamp: 100))
+        networkService.emit(makeFetchedWebpage(address: "alice", content: "# Alice", timestamp: 100))
         await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
 
         // When
         await sessionService.setSelectedAddress("bob")
-        networkService.emit(WebResponse(markdownContent: "# Bob", timestamp: 200))
+        networkService.emit(makeFetchedWebpage(address: "alice", content: "# Alice again", timestamp: 200))
 
-        await wait { (try? fetchWebpages(in: repository).contains { $0.address == "bob" }) == true }
+        await wait { (try? fetchWebpages(in: repository).count) == 2 }
 
         // Then
         let webpages = try fetchWebpages(in: repository)
 
         #expect(
-            webpages.filter { $0.address == "alice" }.map(\.markdown) == ["# Alice"],
-            "It should keep the first webpage under the address it arrived for"
+            webpages.filter { $0.address == "alice" }.map(\.markdown).sorted() == ["# Alice", "# Alice again"],
+            "It should store the late webpage under the address it was fetched for"
         )
         #expect(
-            webpages.filter { $0.address == "bob" }.map(\.markdown) == ["# Bob"],
-            "It should store the second webpage under the new address"
+            !webpages.contains { $0.address == "bob" },
+            "It should not store the late webpage under the new session address"
         )
     }
 
@@ -95,21 +95,18 @@ extension WebpageRepositoryTests {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
         let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
         let repository = makeRepository(
             networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
+            authSessionService: authSessionService
         )
 
-        networkService.emit(WebResponse(markdownContent: "# Logged out", timestamp: 100))
-        networkService.emit(WebResponse(markdownContent: "# Logged out", timestamp: 150))
+        networkService.emit(makeFetchedWebpage(address: "alice", content: "# Logged out", timestamp: 100))
+        networkService.emit(makeFetchedWebpage(address: "alice", content: "# Logged out", timestamp: 150))
         await wait { authSessionService.isLoggedInReadCount >= 2 }
 
         // When
-        await sessionService.setSelectedAddress("bob")
         await authSessionService.setAccessToken("token")
-        networkService.emit(WebResponse(markdownContent: "# Logged in", timestamp: 200))
+        networkService.emit(makeFetchedWebpage(address: "bob", content: "# Logged in", timestamp: 200))
 
         await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
 
@@ -127,28 +124,23 @@ extension WebpageRepositoryTests {
     }
 
     @Test
-    func `It should skip the webpages the stream emits without an address`() async throws {
+    func `It should store the webpages the stream emits even when the session has no address`() async throws {
         // Given
         let networkService = WebpageNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
         let repository = makeRepository(
             networkService: networkService,
-            sessionService: sessionService
+            sessionService: SessionServiceProtocolMock(address: .notSet)
         )
 
-        networkService.emit(WebResponse(markdownContent: "# No address", timestamp: 100))
-        await wait { sessionService.addressReadCount >= 1 }
-
         // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit(WebResponse(markdownContent: "# Bob", timestamp: 200))
+        networkService.emit(makeFetchedWebpage(address: "bob", content: "# Bob", timestamp: 200))
 
         await wait { (try? fetchWebpages(in: repository).isEmpty) == false }
 
         // Then
         #expect(
             try fetchWebpages(in: repository).map { "\($0.address)/\($0.markdown)" } == ["bob/# Bob"],
-            "It should only store the webpage emitted once an address is set"
+            "It should store the webpage under the address it was fetched for"
         )
     }
 
@@ -166,7 +158,7 @@ extension WebpageRepositoryTests {
             )
             weakRepository = repository as AnyObject
 
-            networkService.emit(WebResponse(markdownContent: "# Hello", timestamp: 100))
+            networkService.emit(makeFetchedWebpage(address: "alice", content: "# Hello", timestamp: 100))
 
             await wait { (try? fetchWebpages(in: repository).count) == 1 }
 

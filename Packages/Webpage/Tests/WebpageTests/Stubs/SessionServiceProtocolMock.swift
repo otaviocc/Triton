@@ -31,7 +31,6 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
 
         var account: Account
         var address: Address
-        var addressReadCount = 0
         var accountContinuations: [AsyncStream<Account>.Continuation] = []
         var addressContinuations: [AsyncStream<Address>.Continuation] = []
         var sessionContinuations: [AsyncStream<Session>.Continuation] = []
@@ -61,12 +60,7 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
     }
 
     var address: Address {
-        get async {
-            state.withLock { state in
-                state.addressReadCount += 1
-                return state.address
-            }
-        }
+        get async { addressSnapshot }
     }
 
     var accountSnapshot: Account {
@@ -75,10 +69,6 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
 
     var addressSnapshot: Address {
         state.withLock { $0.address }
-    }
-
-    var addressReadCount: Int {
-        state.withLock { $0.addressReadCount }
     }
 
     var addressObserverCount: Int {

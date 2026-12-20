@@ -37,14 +37,15 @@ public protocol WebpageNetworkServiceProtocol: AnyObject, Sendable {
 
     /// Provides a stream of webpage content changes.
     ///
-    /// This method returns an AsyncStream that emits `WebResponse` objects whenever
-    /// webpage content is fetched or updated. This enables reactive UI updates and
-    /// real-time synchronization between the network and persistence layers.
+    /// This method returns an AsyncStream that emits a `FetchedWebpage` value, pairing the
+    /// fetched `WebResponse` with the address it was fetched for, whenever webpage content
+    /// is fetched. This enables reactive UI updates and real-time synchronization between
+    /// the network and persistence layers.
     ///
     /// The stream continues indefinitely until the service is deallocated.
     ///
-    /// - Returns: An `AsyncStream<WebResponse>` that emits webpage updates.
-    func webpageStream() -> AsyncStream<WebResponse>
+    /// - Returns: An `AsyncStream<FetchedWebpage>` that emits webpage updates.
+    func webpageStream() -> AsyncStream<FetchedWebpage>
 
     /// Fetches the current webpage content for a specific address.
     ///
@@ -81,8 +82,8 @@ actor WebpageNetworkService: WebpageNetworkServiceProtocol {
     // MARK: - Properties
 
     private let networkClient: NetworkClientProtocol
-    private let webpageStreamContinuation: AsyncStream<WebResponse>.Continuation
-    private let webpageAsyncStream: AsyncStream<WebResponse>
+    private let webpageStreamContinuation: AsyncStream<FetchedWebpage>.Continuation
+    private let webpageAsyncStream: AsyncStream<FetchedWebpage>
 
     // MARK: - Lifecycle
 
@@ -91,14 +92,14 @@ actor WebpageNetworkService: WebpageNetworkServiceProtocol {
     ) {
         self.networkClient = networkClient
 
-        let (stream, continuation) = AsyncStream<WebResponse>.makeStream()
+        let (stream, continuation) = AsyncStream<FetchedWebpage>.makeStream()
         webpageAsyncStream = stream
         webpageStreamContinuation = continuation
     }
 
     // MARK: - Public
 
-    nonisolated func webpageStream() -> AsyncStream<WebResponse> {
+    nonisolated func webpageStream() -> AsyncStream<FetchedWebpage> {
         webpageAsyncStream
     }
 
@@ -115,7 +116,12 @@ actor WebpageNetworkService: WebpageNetworkServiceProtocol {
             webResponse: response.value.response
         )
 
-        webpageStreamContinuation.yield(webpage)
+        webpageStreamContinuation.yield(
+            FetchedWebpage(
+                address: address,
+                webpage: webpage
+            )
+        )
     }
 
     func updateWebpage(

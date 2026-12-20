@@ -42,11 +42,11 @@ struct WebpageNetworkServiceTests {
         try await networkService.fetchWebpage(for: "alice")
 
         // Then
-        let webpage = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            webpage == WebResponse(markdownContent: "# Hello", timestamp: 1_700_000_000),
-            "It should map the content and the modification time of the response"
+            fetched == makeFetchedWebpage(address: "alice", content: "# Hello", timestamp: 1_700_000_000),
+            "It should map the content and the modification time of the response and pair them with the address"
         )
         #expect(
             await networkClient.requests == [
@@ -69,10 +69,10 @@ struct WebpageNetworkServiceTests {
         try await networkService.fetchWebpage(for: "alice")
 
         // Then
-        let webpage = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            webpage?.timestamp == 0,
+            fetched?.webpage.timestamp == 0,
             "It should fall back to a zero timestamp"
         )
     }
@@ -96,7 +96,7 @@ struct WebpageNetworkServiceTests {
         try await networkService.fetchWebpage(for: "alice")
 
         // Then
-        let webpage = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requests.map(\.method) == [.post],
@@ -111,7 +111,7 @@ struct WebpageNetworkServiceTests {
             "It should send the content and ask to publish it"
         )
         #expect(
-            webpage == WebResponse(markdownContent: "# Fetched", timestamp: 1),
+            fetched == makeFetchedWebpage(address: "alice", content: "# Fetched", timestamp: 1),
             "It should only yield the webpage of the later fetch"
         )
     }
@@ -138,10 +138,10 @@ struct WebpageNetworkServiceTests {
         try await networkService.fetchWebpage(for: "alice")
 
         // Then
-        let webpage = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
-            webpage == WebResponse(markdownContent: "# Hello", timestamp: 1),
+            fetched == makeFetchedWebpage(address: "alice", content: "# Hello", timestamp: 1),
             "It should only yield the webpage of the successful fetch"
         )
     }
@@ -168,14 +168,14 @@ struct WebpageNetworkServiceTests {
         try await networkService.fetchWebpage(for: "alice")
 
         // Then
-        let webpage = await iterator.next()
+        let fetched = await iterator.next()
 
         #expect(
             requestsAfterFailure == 1,
             "It should not send anything after the failed POST"
         )
         #expect(
-            webpage == WebResponse(markdownContent: "# Fetched", timestamp: 1),
+            fetched == makeFetchedWebpage(address: "alice", content: "# Fetched", timestamp: 1),
             "It should only yield the webpage of the successful fetch"
         )
     }
@@ -193,6 +193,20 @@ struct WebpageNetworkServiceTests {
     ) -> any WebpageNetworkServiceProtocol {
         WebpageNetworkServiceFactory().makeWebpageNetworkService(
             networkClient: networkClient
+        )
+    }
+
+    private func makeFetchedWebpage(
+        address: String,
+        content: String,
+        timestamp: Double
+    ) -> FetchedWebpage {
+        FetchedWebpage(
+            address: address,
+            webpage: WebResponse(
+                markdownContent: content,
+                timestamp: timestamp
+            )
         )
     }
 

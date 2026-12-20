@@ -67,15 +67,17 @@ public protocol WebpageRepositoryProtocol: Sendable {
     /// This method coordinates a complete update cycle:
     /// 1. Verify the user is authenticated
     /// 2. Upload the new content to the remote server for the specified address
-    /// 3. Fetch the updated content to get the new timestamp and confirm the update
+    /// 3. Fetch the updated content of the same address to get the new timestamp
     /// 4. Store the updated content locally via the streaming mechanism
     ///
-    /// The method will silently return if the user is not authenticated.
+    /// The fetch after the upload is best-effort: if it fails, the update still
+    /// succeeds and the stored content catches up on the next fetch.
     ///
     /// - Parameters:
     ///   - address: The address for which to update the webpage content.
     ///   - content: The new markdown content to publish.
-    /// - Throws: Network errors from the remote update or fetch operations.
+    /// - Throws: `WebpageRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network errors if the remote update fails.
     func updateWebpage(
         address: String,
         content: String
@@ -138,7 +140,7 @@ actor WebpageRepository: WebpageRepositoryProtocol {
         content: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw WebpageRepositoryError.notLoggedIn
         }
 
         try await networkService.updateWebpage(
@@ -146,25 +148,24 @@ actor WebpageRepository: WebpageRepositoryProtocol {
             content: content
         )
 
-        try await fetchWebpage()
+        try? await networkService.fetchWebpage(
+            for: address
+        )
     }
 
     // MARK: - Private
 
     private func startWebpageSync() {
         streamTask = Task { [weak self, networkService] in
-            for await webResponse in networkService.webpageStream() {
+            for await fetched in networkService.webpageStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
                 do {
                     let storableWebpage = StorableWebpage(
-                        address: current,
-                        webpage: webResponse
+                        address: fetched.address,
+                        webpage: fetched.webpage
                     )
                     try await persistenceService.storeWebpage(webpage: storableWebpage)
                 } catch {
