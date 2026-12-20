@@ -43,15 +43,17 @@ public protocol WeblogPersistenceServiceProtocol: AnyObject, Sendable {
     /// Stores multiple weblog entries in the persistent container.
     ///
     /// This method performs a comprehensive sync operation:
-    /// 1. Inserts or updates the provided entries in local storage
-    /// 2. Removes any locally stored entries that are no longer present in the provided array
+    /// 1. Replaces the stored tags of the address with the tags of the provided entries
+    /// 2. Inserts or updates the provided entries in local storage
+    /// 3. Removes any locally stored entries of the address that are no longer present in the provided array
     ///
     /// This ensures the local storage accurately reflects the current state of
     /// entries available remotely, removing any entries that may have been deleted
     /// on the server.
     ///
     /// - Parameters:
-    ///   - address: The address the entries were fetched for. Only this address's cached entries are pruned.
+    ///   - address: The address the entries were fetched for. Only this address's cached entries are pruned
+    ///     and only this address's tags are replaced.
     ///   - entries: An array of `StorableEntry` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors.
     @MainActor
@@ -108,7 +110,7 @@ actor WeblogPersistenceService: WeblogPersistenceServiceProtocol {
         address: String,
         entries: [StorableEntry]
     ) throws {
-        try storeEntries(entries)
+        try storeEntries(address: address, entries)
         try removeDeletedEntries(address: address, entries)
     }
 
@@ -149,40 +151,48 @@ actor WeblogPersistenceService: WeblogPersistenceServiceProtocol {
 
     @MainActor
     private func storeEntries(
+        address: String,
         _ entries: [StorableEntry]
     ) throws {
-        try removeAllTags()
-        try entries.forEach(storeEntry)
+        try removeTags(address: address)
+
+        for entry in entries {
+            try storeEntry(address: address, entry: entry)
+        }
     }
 
     @MainActor
     private func storeEntry(
+        address: String,
         entry: StorableEntry
     ) throws {
         let model = WeblogEntry.makeEntry(storableEntry: entry)
         container.mainContext.insert(model)
-        try storeTags(entry.tags)
+        storeTags(address: address, entry.tags)
         try container.mainContext.save()
     }
 
     @MainActor
     private func storeTags(
+        address: String,
         _ tags: [String]
-    ) throws {
-        try tags.forEach(storeTag)
+    ) {
+        for title in tags {
+            let newTag = WeblogTag.makeTag(address: address, title: title)
+            container.mainContext.insert(newTag)
+        }
     }
 
     @MainActor
-    private func storeTag(
-        _ title: String
+    private func removeTags(
+        address: String
     ) throws {
-        let newTag = WeblogTag.makeTag(title: title)
-        container.mainContext.insert(newTag)
-    }
-
-    @MainActor
-    private func removeAllTags() throws {
-        try container.mainContext.delete(model: WeblogTag.self)
+        try container.mainContext.delete(
+            model: WeblogTag.self,
+            where: #Predicate<WeblogTag> { tag in
+                tag.address == address
+            }
+        )
     }
 
     @MainActor

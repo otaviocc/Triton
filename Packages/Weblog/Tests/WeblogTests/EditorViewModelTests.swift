@@ -24,6 +24,8 @@
 
 import Foundation
 import Testing
+import WeblogPersistenceService
+import WeblogRepository
 @testable import Weblog
 
 @MainActor
@@ -103,154 +105,19 @@ struct EditorViewModelTests {
             "It should disable submitting once the body is blank again"
         )
     }
+}
 
-    @Test
-    func `It should publish the entry and dismiss`() async {
-        // Given
-        let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let repository = WeblogRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            body: "Hello",
-            date: date,
-            entryID: "abc",
-            status: .unlisted,
-            tags: ["swift"],
-            repository: repository
-        )
+// MARK: - Builders
 
-        viewModel.tagsViewModel.addTag("ios")
+extension EditorViewModelTests {
 
-        // When
-        viewModel.publishWeblogEntry()
-        await wait { !repository.calls.isEmpty }
-
-        // Then
-        #expect(
-            repository.calls == [
-                .createOrUpdateEntry(
-                    address: "alice",
-                    entryID: "abc",
-                    body: "Hello",
-                    status: "Unlisted",
-                    tags: ["swift", "ios"],
-                    date: date
-                )
-            ],
-            "It should save the entry with the address, ID, body, status, current tags and date"
-        )
-        #expect(
-            viewModel.isSubmitDisabled && viewModel.isTextEditorDisabled && viewModel.shouldShowProgress,
-            "It should disable submitting and editing and show progress while the entry is being saved"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the entry is saved"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            viewModel.shouldDismiss,
-            "It should dismiss once the entry is saved"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled && !viewModel.isTextEditorDisabled && !viewModel.shouldShowProgress,
-            "It should be idle again"
-        )
-    }
-
-    @Test
-    func `It should publish a new entry without an ID`() async {
-        // Given
-        let repository = WeblogRepositoryProtocolMock()
-        let viewModel = makeViewModel(entryID: nil, repository: repository)
-
-        // When
-        viewModel.publishWeblogEntry()
-        await wait { !repository.calls.isEmpty }
-
-        // Then
-        #expect(
-            repository.calls == [
-                .createOrUpdateEntry(
-                    address: "alice",
-                    entryID: nil,
-                    body: "Hello",
-                    status: "live",
-                    tags: [],
-                    date: Date(timeIntervalSince1970: 0)
-                )
-            ],
-            "It should save the entry without an ID so the repository creates it"
-        )
-    }
-
-    @Test(
-        arguments: [
-            (WeblogEntryStatus.draft, "Draft"),
-            (.live, "live"),
-            (.liveRSSOnly, "Feed Only"),
-            (.liveWebOnly, "Web Only"),
-            (.unlisted, "Unlisted")
-        ]
-    )
-    func `It should send the raw value of the status`(
-        status: WeblogEntryStatus,
-        rawValue: String
-    ) async {
-        // Given
-        let repository = WeblogRepositoryProtocolMock()
-        let viewModel = makeViewModel(status: status, repository: repository)
-
-        // When
-        viewModel.publishWeblogEntry()
-        await wait { !repository.calls.isEmpty }
-
-        // Then
-        #expect(
-            repository.calls.map(\.status) == [rawValue],
-            "It should send the status as its raw value"
-        )
-    }
-
-    @Test
-    func `It should stay open when publishing fails`() async {
-        // Given
-        let repository = WeblogRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
-        let viewModel = makeViewModel(body: "Hello", repository: repository)
-
-        viewModel.publishWeblogEntry()
-        await wait { viewModel.isSubmitDisabled && !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitDisabled }
-
-        // Then
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled && !viewModel.isTextEditorDisabled && !viewModel.shouldShowProgress,
-            "It should be idle again so the user can retry"
-        )
-        #expect(
-            viewModel.body == "Hello",
-            "It should keep what the user typed"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         body: String = "Hello",
         date: Date = Date(timeIntervalSince1970: 0),
         entryID: String? = nil,
         status: WeblogEntryStatus = .live,
         tags: [String] = [],
-        repository: WeblogRepositoryProtocolMock = WeblogRepositoryProtocolMock()
+        repository: any WeblogRepositoryProtocol = WeblogRepositoryProtocolMock()
     ) -> EditorViewModel {
         EditorViewModel(
             address: "alice",
@@ -262,16 +129,19 @@ struct EditorViewModelTests {
             repository: repository
         )
     }
-}
 
-// MARK: - Private
-
-private extension WeblogRepositoryProtocolMock.Call {
-
-    var status: String? {
-        guard case let .createOrUpdateEntry(_, _, _, status, _, _) = self else { return nil }
-
-        return status
+    func makeRepository(
+        networkService: WeblogNetworkServiceProtocolMock
+    ) -> any WeblogRepositoryProtocol {
+        WeblogRepositoryFactory().makeWeblogRepository(
+            networkService: networkService,
+            persistenceService: WeblogPersistenceServiceFactory().makeWeblogPersistenceService(
+                inMemory: true,
+                authSessionService: AuthSessionServiceProtocolMock()
+            ),
+            authSessionService: AuthSessionServiceProtocolMock(),
+            sessionService: SessionServiceProtocolMock(address: .address(current: "alice"))
+        )
     }
 }
 

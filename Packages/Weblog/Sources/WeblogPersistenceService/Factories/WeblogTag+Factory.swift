@@ -23,8 +23,12 @@
 extension WeblogTag {
 
     static func makeTag(
+        address: String,
         title: String
     ) -> WeblogTag {
-        .init(title: title)
+        .init(
+            address: address,
+            title: title
+        )
     }
 }

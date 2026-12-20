@@ -49,7 +49,10 @@ struct EditorView: View {
 
             Divider()
 
-            EditorTagsRow(viewModel: viewModel.tagsViewModel)
+            EditorTagsRow(
+                viewModel: viewModel.tagsViewModel,
+                address: viewModel.address
+            )
 
             Divider()
 
@@ -143,7 +146,17 @@ private struct EditorTagsRow: View {
 
     let viewModel: ComposerTagsViewModel
 
-    @Query(WeblogTag.fetchDescriptor()) private var existingTags: [WeblogTag]
+    @Query private var existingTags: [WeblogTag]
+
+    // MARK: - Lifecycle
+
+    init(
+        viewModel: ComposerTagsViewModel,
+        address: String
+    ) {
+        self.viewModel = viewModel
+        _existingTags = Query(WeblogTag.fetchDescriptor(for: address))
+    }
 
     // MARK: - Public
 

@@ -79,27 +79,6 @@ struct WeblogPersistenceServiceTests {
     }
 
     @Test
-    func `It should store a tag shared by several entries once`() throws {
-        // Given
-        let persistenceService = makePersistenceService()
-
-        // When
-        try persistenceService.storeEntries(
-            address: "alice",
-            entries: [
-                makeStorableEntry(id: "hello", tags: ["swift"]),
-                makeStorableEntry(id: "world", tags: ["swift", "ios"])
-            ]
-        )
-
-        // Then
-        #expect(
-            try fetchTags(in: persistenceService) == ["ios", "swift"],
-            "It should not duplicate a tag used by more than one entry"
-        )
-    }
-
-    @Test
     func `It should replace the entries of the address with a new list`() throws {
         // Given
         let persistenceService = makePersistenceService()
@@ -157,33 +136,6 @@ struct WeblogPersistenceServiceTests {
         #expect(
             try fetchEntries(in: persistenceService).map(\.address) == ["bob"],
             "It should only remove the entries of the given address"
-        )
-    }
-
-    @Test
-    func `It should replace every stored tag with the tags of the new list`() throws {
-        // Given
-        let persistenceService = makePersistenceService()
-
-        try persistenceService.storeEntries(
-            address: "bob",
-            entries: [makeStorableEntry(id: "bobs-post", address: "bob", tags: ["cooking"])]
-        )
-
-        // When
-        try persistenceService.storeEntries(
-            address: "alice",
-            entries: [makeStorableEntry(id: "hello", tags: ["swift"])]
-        )
-
-        // Then
-        #expect(
-            try fetchTags(in: persistenceService) == ["swift"],
-            "It should drop the tags of other addresses, because every store clears the whole tag table"
-        )
-        #expect(
-            try fetchEntries(in: persistenceService).first { $0.id == "bobs-post" }?.tags == ["cooking"],
-            "It should keep the tags on the entries of other addresses"
         )
     }
 
@@ -266,7 +218,7 @@ struct WeblogPersistenceServiceTests {
 
         await wait {
             (try? fetchEntries(in: persistenceService).isEmpty) == true
-                && (try? fetchTags(in: persistenceService).isEmpty) == true
+                && (try? storedTags(in: persistenceService).isEmpty) == true
         }
 
         // Then
@@ -275,14 +227,17 @@ struct WeblogPersistenceServiceTests {
             "It should delete the entries of every address"
         )
         #expect(
-            try fetchTags(in: persistenceService).isEmpty,
-            "It should delete every tag"
+            try storedTags(in: persistenceService).isEmpty,
+            "It should delete the tags of every address"
         )
     }
+}
 
-    // MARK: - Private
+// MARK: - Builders
 
-    private func makePersistenceService(
+extension WeblogPersistenceServiceTests {
+
+    func makePersistenceService(
         authSessionService: AuthSessionServiceProtocolMock = AuthSessionServiceProtocolMock()
     ) -> any WeblogPersistenceServiceProtocol {
         WeblogPersistenceServiceFactory().makeWeblogPersistenceService(
@@ -291,7 +246,7 @@ struct WeblogPersistenceServiceTests {
         )
     }
 
-    private func makeStorableEntry(
+    func makeStorableEntry(
         id: String,
         address: String = "alice",
         title: String? = nil,
@@ -309,7 +264,7 @@ struct WeblogPersistenceServiceTests {
         )
     }
 
-    private func fetchEntries(
+    func fetchEntries(
         in persistenceService: any WeblogPersistenceServiceProtocol
     ) throws -> [WeblogEntry] {
         try persistenceService.container.mainContext.fetch(
@@ -319,12 +274,21 @@ struct WeblogPersistenceServiceTests {
         )
     }
 
-    private func fetchTags(
+    func fetchTags(
+        in persistenceService: any WeblogPersistenceServiceProtocol,
+        for address: String = "alice"
+    ) throws -> [String] {
+        try persistenceService.container.mainContext
+            .fetch(WeblogTag.fetchDescriptor(for: address))
+            .map(\.title)
+    }
+
+    func storedTags(
         in persistenceService: any WeblogPersistenceServiceProtocol
     ) throws -> [String] {
         try persistenceService.container.mainContext
-            .fetch(WeblogTag.fetchDescriptor())
-            .map(\.title)
+            .fetch(FetchDescriptor<WeblogTag>(sortBy: [.init(\.address), .init(\.title)]))
+            .map { "\($0.address)/\($0.title)" }
     }
 }
 

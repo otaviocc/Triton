@@ -69,6 +69,7 @@ final class WeblogNetworkServiceProtocolMock: WeblogNetworkServiceProtocol {
 
     private let entries: [EntryResponse]
     private let failingMethods: Set<Method>
+    private let whileFetchingEntries: (@Sendable () async -> Void)?
     private let recordedCalls = Mutex<[Call]>([])
 
     var calls: [Call] {
@@ -79,10 +80,12 @@ final class WeblogNetworkServiceProtocolMock: WeblogNetworkServiceProtocol {
 
     init(
         entries: [EntryResponse] = [],
-        failingMethods: Set<Method> = []
+        failingMethods: Set<Method> = [],
+        whileFetchingEntries: (@Sendable () async -> Void)? = nil
     ) {
         self.entries = entries
         self.failingMethods = failingMethods
+        self.whileFetchingEntries = whileFetchingEntries
     }
 
     // MARK: - Public
@@ -91,6 +94,8 @@ final class WeblogNetworkServiceProtocolMock: WeblogNetworkServiceProtocol {
         for address: String
     ) async throws -> [EntryResponse] {
         try record(.fetchWeblogEntries(address: address))
+
+        await whileFetchingEntries?()
 
         return entries
     }
