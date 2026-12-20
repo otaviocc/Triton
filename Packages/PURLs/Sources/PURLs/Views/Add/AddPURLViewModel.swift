@@ -87,7 +87,7 @@ final class AddPURLViewModel {
     // MARK: - Public
 
     func addPURL() {
-        guard !isSubmitting else { return }
+        guard !isSubmitting, !shouldDismiss else { return }
 
         isSubmitting = true
 

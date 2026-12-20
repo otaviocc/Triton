@@ -38,7 +38,7 @@ extension PURLsRepositoryTests {
         let repository = makeRepository(networkService: networkService)
 
         // When
-        networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog", "code"]))
+        networkService.emit(makeFetchedPURLs(address: "bob", names: ["blog", "code"]))
 
         await wait { (try? fetchPURLs(in: repository).count) == 2 }
 
@@ -50,8 +50,8 @@ extension PURLsRepositoryTests {
             "It should store every emitted PURL"
         )
         #expect(
-            purls.allSatisfy { $0.address == "alice" },
-            "It should store the PURLs under the address they were fetched for"
+            purls.allSatisfy { $0.address == "bob" },
+            "It should store the PURLs under the address they were fetched for, not the session address"
         )
     }
 
