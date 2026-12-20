@@ -105,6 +105,7 @@ struct EditPictureViewModelTests {
 extension EditPictureViewModelTests {
 
     func makeViewModel(
+        address: String = "alice",
         caption: String = "",
         altText: String = "",
         tags: [String] = [],
@@ -112,7 +113,7 @@ extension EditPictureViewModelTests {
         repository: PicsRepositoryProtocolMock = PicsRepositoryProtocolMock()
     ) -> EditPictureViewModel {
         EditPictureViewModel(
-            address: "alice",
+            address: address,
             caption: caption,
             altText: altText,
             tags: tags,

@@ -147,16 +147,18 @@ final class UploadViewModel {
         Task {
             defer { isSubmitting = false }
 
+            let address = selectedAddress
+
             do {
                 try await repository.uploadPicture(
-                    address: selectedAddress,
+                    address: address,
                     data: data,
                     caption: caption,
                     alt: altText,
                     isHidden: isHidden,
                     tags: tagsViewModel.tags
                 )
-                try? await repository.fetchPictures()
+                try? await repository.fetchPictures(for: address)
                 shouldDismiss = true
             } catch {}
         }

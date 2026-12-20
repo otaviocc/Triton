@@ -140,6 +140,79 @@ extension PicsRepositoryTests {
             "It should replace the pictures of alice and leave the pictures of bob untouched"
         )
     }
+
+    @Test(arguments: [Address.address(current: "alice"), .notSet])
+    func `It should fetch the given address and store its pictures under it, whatever the session address`(
+        sessionAddress: Address
+    ) async throws {
+        // Given
+        let networkService = PicsNetworkServiceProtocolMock(
+            pictures: [makePictureResponse(id: "pic-10", address: "bob")]
+        )
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            sessionService: SessionServiceProtocolMock(address: sessionAddress)
+        )
+
+        try persistenceService.storePictures(
+            address: "alice",
+            pictures: [makeStorablePicture(id: "pic-1")]
+        )
+        try persistenceService.storePictures(
+            address: "bob",
+            pictures: [makeStorablePicture(id: "pic-9", address: "bob")]
+        )
+
+        // When
+        try await repository.fetchPictures(for: "bob")
+
+        // Then
+        #expect(
+            networkService.calls == [.fetchPictures(address: "bob")],
+            "It should fetch for the given address, not the address in the session"
+        )
+        #expect(
+            try fetchPictures(in: repository).map { "\($0.address)/\($0.id)" } == [
+                "alice/pic-1",
+                "bob/pic-10"
+            ],
+            "It should replace the pictures of bob and leave the pictures of alice untouched"
+        )
+    }
+
+    @Test
+    func `It should not fetch the given address when logged out`() async throws {
+        // Given
+        let networkService = PicsNetworkServiceProtocolMock(
+            pictures: [makePictureResponse(id: "pic-10", address: "bob")]
+        )
+        let persistenceService = makePersistenceService()
+        let repository = makeRepository(
+            networkService: networkService,
+            persistenceService: persistenceService,
+            authSessionService: AuthSessionServiceProtocolMock(isLoggedIn: false)
+        )
+
+        try persistenceService.storePictures(
+            address: "bob",
+            pictures: [makeStorablePicture(id: "pic-9", address: "bob")]
+        )
+
+        // When
+        try await repository.fetchPictures(for: "bob")
+
+        // Then
+        #expect(
+            networkService.calls.isEmpty,
+            "It should return without calling the network"
+        )
+        #expect(
+            try fetchPictures(in: repository).map(\.id) == ["pic-9"],
+            "It should not change the store"
+        )
+    }
 }
 
 // swiftlint:enable identifier_name

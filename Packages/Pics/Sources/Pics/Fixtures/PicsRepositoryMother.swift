@@ -62,6 +62,10 @@
 
             func fetchPictures() async throws {}
 
+            func fetchPictures(
+                for address: String
+            ) async throws {}
+
             func deletePicture(
                 address: String,
                 pictureID: String

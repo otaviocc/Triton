@@ -324,16 +324,17 @@ extension PicsRepositoryTests {
     }
 
     func makePictureResponse(
-        id: String
+        id: String,
+        address: String = "alice"
     ) -> PictureResponse {
         PictureResponse(
             id: id,
-            address: "alice",
+            address: address,
             created: 1_700_000_000,
             mime: "image/jpeg",
             size: 1024,
-            url: "https://cdn.some.pics/alice/\(id).jpg",
-            somePicsURL: "https://some.pics/alice/\(id)",
+            url: "https://cdn.some.pics/\(address)/\(id).jpg",
+            somePicsURL: "https://some.pics/\(address)/\(id)",
             tags: []
         )
     }

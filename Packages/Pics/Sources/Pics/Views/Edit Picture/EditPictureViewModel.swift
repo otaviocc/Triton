@@ -92,7 +92,7 @@ final class EditPictureViewModel {
                     alt: altText,
                     tags: tagsViewModel.tags
                 )
-                try? await repository.fetchPictures()
+                try? await repository.fetchPictures(for: address)
                 shouldDismiss = true
             } catch {}
         }
