@@ -21,15 +21,65 @@
 // SOFTWARE.
 
 import SessionServiceInterface
+import Synchronization
 
-/// A session service whose observation streams emit the current value
-/// and then stay open, like the real service does.
 final class SessionServiceProtocolMock: SessionServiceProtocol {
+
+    // MARK: - Nested types
+
+    private struct State {
+
+        var account: Account
+        var address: Address
+        var addressReadCount = 0
+        var accountContinuations: [AsyncStream<Account>.Continuation] = []
+        var addressContinuations: [AsyncStream<Address>.Continuation] = []
+        var sessionContinuations: [AsyncStream<Session>.Continuation] = []
+
+        var session: Session {
+            switch (account, address) {
+            case let (.account(currentAccount), .address(selectedAddress)):
+                .session(account: currentAccount, selectedAddress: selectedAddress)
+            default:
+                .notAvailable
+            }
+        }
+
+        func broadcast() {
+            accountContinuations.forEach { $0.yield(account) }
+            addressContinuations.forEach { $0.yield(address) }
+            sessionContinuations.forEach { $0.yield(session) }
+        }
+    }
 
     // MARK: - Properties
 
-    private let accountValue: Account
-    private let addressValue: Address
+    private let state: Mutex<State>
+
+    var account: Account {
+        get async { accountSnapshot }
+    }
+
+    var address: Address {
+        get async {
+            state.withLock { state in
+                state.addressReadCount += 1
+                return state.address
+            }
+        }
+    }
+
+    var accountSnapshot: Account {
+        state.withLock { $0.account }
+    }
+
+    var addressSnapshot: Address {
+        state.withLock { $0.address }
+    }
+
+    var addressReadCount: Int {
+        state.withLock { $0.addressReadCount }
+    }
 
     // MARK: - Lifecycle
 
@@ -37,53 +87,67 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
         account: Account = .notSynchronized,
         address: Address = .notSet
     ) {
-        accountValue = account
-        addressValue = address
+        state = Mutex(State(account: account, address: address))
     }
 
     // MARK: - Public
 
-    var account: Account {
-        get async { accountValue }
-    }
-
-    var address: Address {
-        get async { addressValue }
-    }
-
-    var accountSnapshot: Account {
-        accountValue
-    }
-
-    var addressSnapshot: Address {
-        addressValue
-    }
-
     func observeAccount() -> AsyncStream<Account> {
-        AsyncStream { continuation in
-            continuation.yield(accountValue)
+        let (stream, continuation) = AsyncStream<Account>.makeStream()
+
+        state.withLock { state in
+            continuation.yield(state.account)
+            state.accountContinuations.append(continuation)
         }
+
+        return stream
+    }
+
+    func observeAddress() -> AsyncStream<Address> {
+        let (stream, continuation) = AsyncStream<Address>.makeStream()
+
+        state.withLock { state in
+            continuation.yield(state.address)
+            state.addressContinuations.append(continuation)
+        }
+
+        return stream
+    }
+
+    func observeSession() -> AsyncStream<Session> {
+        let (stream, continuation) = AsyncStream<Session>.makeStream()
+
+        state.withLock { state in
+            continuation.yield(state.session)
+            state.sessionContinuations.append(continuation)
+        }
+
+        return stream
     }
 
     func setCurrentAccount(
         _ currentAccount: CurrentAccount
-    ) async {}
-
-    func observeAddress() -> AsyncStream<Address> {
-        AsyncStream { continuation in
-            continuation.yield(addressValue)
+    ) async {
+        state.withLock { state in
+            state.account = .account(current: currentAccount)
+            state.broadcast()
         }
     }
 
     func setSelectedAddress(
         _ address: SelectedAddress
-    ) async {}
-
-    func observeSession() -> AsyncStream<Session> {
-        AsyncStream { continuation in
-            continuation.yield(.notAvailable)
+    ) async {
+        state.withLock { state in
+            state.address = .address(current: address)
+            state.broadcast()
         }
     }
 
-    func clearSession() async {}
+    func clearSession() async {
+        state.withLock { state in
+            state.account = .notSynchronized
+            state.address = .notSet
+            state.broadcast()
+        }
+    }
 }
