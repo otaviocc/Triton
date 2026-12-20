@@ -30,12 +30,14 @@ FeatureName/
 │   │   ├── Scenes/                     # Window scenes (WindowGroup), internal to the module
 │   │   ├── Factories/                  # AppFactory (public) and ViewModelFactory (internal)
 │   │   ├── Environment/                # Feature environment and DI setup
-│   │   └── Fixtures/                   # Mother Objects for previews and tests (DEBUG only)
+│   │   └── Fixtures/                   # Mother Objects for previews (DEBUG only)
 │   ├── FeatureNameRepository/          # Data coordination
 │   ├── FeatureNameNetworkService/      # API communication
 │   ├── FeatureNamePersistenceService/  # Swift Data storage and @Model types
 │   └── FeatureNameService/             # Extra service layer, only where needed (PicsAltTextService)
 └── Tests/                              # One folder per test target
+    └── FeatureNameTests/
+        └── Stubs/                      # <Protocol>Mock doubles for tests (ADR-019)
 ```
 
 **Public API Surface:**

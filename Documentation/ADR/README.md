@@ -38,7 +38,7 @@ Migration from Combine to async/await in services and repositories for cleaner a
 Adoption of Swift's @Observable macro to replace ObservableObject and @Published in view models, completing the removal of Combine from the UI layer.
 
 ### [ADR-006: Swift Data over Core Data](ADR-006-swift-data-over-core-data.md)
-Migration from Core Data to Swift Data to eliminate excessive boilerplate for the application's straightforward data models.
+Migration from Core Data to Swift Data to eliminate excessive boilerplate for the application's straightforward data models. Schema changes must let automatic migration open existing stores (defaults for new attributes, `originalName` for renamed ones), proven by an on-disk test.
 
 ### [ADR-007: MicroClient for HTTP Communication](ADR-007-microclient-for-http-communication.md)
 Use of MicroClient, a custom-built lightweight HTTP client, for all API communication with type-safe request/response patterns.
@@ -63,7 +63,7 @@ Use of Swift actors for services and repositories to ensure thread safety and pr
 Use of Data Transfer Objects (DTOs) in the OMGAPI package to represent API contracts. Network services map DTOs to their own response models, repositories map those to storable values, and persistence services create the SwiftData models.
 
 ### [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md)
-Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, and views read only from SwiftData.
+Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, under the address the fetch was for, and views read only from SwiftData. Mutations refetch the mutated address best-effort and, where the repository checks login, throw `notLoggedIn` when signed out.
 
 ## UI/UX Patterns
 
@@ -74,7 +74,7 @@ SwiftUI for all UI, with no AppKit or UIKit views, where each view section is it
 Standardized context menu structure for content items, built as one view struct per menu, using native ShareLink for external sharing, with consistent ordering of edit, copy, share, and delete actions.
 
 ### [ADR-016: SwiftUI Previews with Mother Objects](ADR-016-swiftui-previews-with-mother-objects.md)
-Use of Mother Object pattern for creating reusable fixtures for SwiftUI Previews and unit tests, enabling rapid UI development with realistic data.
+Use of Mother Object pattern for creating reusable fixtures for SwiftUI Previews, enabling rapid UI development with realistic data. Unit tests use Mocks instead (ADR-019).
 
 ## Distribution
 
@@ -89,7 +89,12 @@ Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.
 ## Testing
 
 ### [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md)
-Decision (proposed) to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests`, `PastebinTests`, `PicsTests`, `WordwrapTests`, `AccountUpdateTests`, `AccountTests`, `SidebarTests` and `DesignSystemTests`, and in Status and Auth with one test target per layer.
+Decision to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests`, `PastebinTests`, `PicsTests`, `WordwrapTests`, `AccountUpdateTests`, `AccountTests`, `SidebarTests` and `DesignSystemTests`, and in Status and Auth with one test target per layer.
+
+## Security
+
+### [ADR-020: Accept Only the OAuth Callback of a Login the App Started](ADR-020-oauth-callback-validation.md)
+Decision (proposed) that `AuthRepository` issues a per-attempt OAuth `state`, accepts a callback only with the configured scheme, the `authenticate` host, the matching `state` and a non-empty code, consumes the state on match, and reports each rejection as a typed `AuthCallbackError`.
 
 ## Contributing
 

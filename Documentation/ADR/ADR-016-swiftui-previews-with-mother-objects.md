@@ -14,15 +14,15 @@ SwiftUI Previews enable rapid UI development by providing live visual feedback w
 4. **Maintainability:** Fixture creation should be reusable and consistent
 5. **Simplicity:** Previews should be easy to write
 
-I needed a pattern for creating test fixtures that would:
+I needed a pattern for creating preview fixtures that would:
 - Provide realistic preview data
-- Be reusable across previews and tests
+- Be reusable across previews
 - Keep preview code clean and readable
 - Make it easy to create different scenarios
 
 **Decision:**
 
-I adopted the Mother Object pattern (https://martinfowler.com/bliki/ObjectMother.html) for creating the fixtures used in SwiftUI Previews and unit tests. A Mother Object is a namespace of factory methods that return fully configured objects with realistic data.
+I adopted the Mother Object pattern (https://martinfowler.com/bliki/ObjectMother.html) for creating the fixtures used in SwiftUI Previews. A Mother Object is a namespace of factory methods that return fully configured objects with realistic data.
 
 **Implementation Pattern:**
 
@@ -226,8 +226,8 @@ A list reads from SwiftData, so its preview injects the fake repository's contai
 
 **Benefits of Mother Object Pattern:**
 
-1. **Reusability:** Same fixtures used in previews and tests
-2. **Consistency:** Uniform test data across features
+1. **Reusability:** Same fixtures used across previews
+2. **Consistency:** Uniform preview data across features
 3. **Readability:** Preview code is clean and intention-revealing
 4. **Maintainability:** Changes to object creation centralized
 5. **Discoverability:** Easy to find existing fixtures
@@ -264,7 +264,7 @@ Every Mother lives in a `Fixtures/` folder of the target that uses it. A fixture
 - **Visual testing:** Catch UI issues immediately
 - **Multiple states:** Easy to preview edge cases
 - **Reduced boilerplate:** Clean, readable preview code
-- **Reusable fixtures:** Same code for previews and tests
+- **Reusable fixtures:** Same code for every preview of a type
 - **Documentation:** Previews serve as living documentation
 - **No release bloat:** DEBUG-only code excluded from builds
 
@@ -281,13 +281,14 @@ Every Mother lives in a `Fixtures/` folder of the target that uses it. A fixture
 
 **Integration with Testing:**
 
-Unit tests use the same Mothers. `PicsTests` builds its view models from `PicsRepositoryMother`, `PicsAltTextServiceMother`, `SessionServiceMother` and `DataMother`. `WordwrapTests` uses `WordwrapRepositoryMother`, `EntriesListViewModelMother` and `AuthSessionServiceMother`. `AuthSessionServiceTests` uses `KeychainStoreMother`.
+Unit tests do not use Mothers. A Mother's fakes do nothing and record nothing, so tests use the `<Protocol>Mock` doubles in each test target's `Stubs/` folder instead ([ADR-019](ADR-019-unit-testing-conventions.md)). Some tests written before that decision still use Mothers: `UploadViewModelTests` (`PicsAltTextServiceMother`, `DataMother`), `CreateEntryViewModelTests`, `WordwrapAppViewModelTests` and `EntriesListViewModelTests` (`WordwrapRepositoryMother`, `AuthSessionServiceMother`, `EntriesListViewModelMother`), and `AuthSessionServiceTests` (`KeychainStoreMother`).
 
 **Related Decisions:**
 
 - [ADR-014: SwiftUI-First UI Development](ADR-014-swiftui-first-ui-development.md) - Previews are key to SwiftUI development
 - [ADR-005: Adoption of Swift Observation Framework](ADR-005-adoption-of-swift-observation-framework.md) - @Observable view models work naturally in previews
+- [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md) - Tests use Mocks, not Mothers
 
 **Notes:**
 
-The Mother Object pattern provides a clean, reusable approach to creating fixtures for SwiftUI Previews. The same fixtures support both visual development (previews) and automated testing, reducing duplication and maintenance burden.
+The Mother Object pattern provides a clean, reusable approach to creating fixtures for SwiftUI Previews. Automated tests use their own Mocks, which can record calls and fail on demand, so the Mothers stay simple.

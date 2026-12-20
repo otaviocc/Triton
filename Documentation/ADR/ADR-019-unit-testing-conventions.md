@@ -1,6 +1,6 @@
 # ADR-019: Unit Testing Conventions for Repositories, Services and View Models
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-20
 
@@ -57,8 +57,10 @@ A Mock implements its protocol and adds only the capabilities its tests need:
   - A test that needs a failure to start or stop part-way changes it on the Mock. `StatusNetworkServiceProtocolMock` has `setFailing(_:for:)`, and its tests both start and stop a failure with it. The AccountUpdate Mocks, whose tests only stop a failure, have `stopFailing` instead: `AccountUpdateNetworkServiceProtocolMock.stopFailing(_:)` takes a `Method`, and `AccountUpdatePersistenceServiceProtocolMock.stopFailing()` takes nothing.
   - `NetworkClientProtocolMock` is keyed by method and path, so a GET and a POST on the same path can answer and fail apart. It takes `responses: [Endpoint: Data]` and `failingEndpoints: Set<Endpoint>`, where `Endpoint` holds an `HTTPMethod` and a path. PURLs, Webpage, Now, Auth, Pics, Wordwrap and AccountUpdate use this Mock. The copies differ in what can change after the initialiser: PURLs and Webpage add `setFailing(_:for:)`, Now adds `setFailing(_:for:)` and `setResponse(_:for:)`, Wordwrap adds `setResponse(_:for:)` and `stopFailing(_:)`, and Auth, Pics and AccountUpdate add nothing. The Auth copy also records the `queryItems` of each request. Pastebin, Weblog and Status keep an older copy keyed by path alone, with `responses: [String: Data]` and `failingPaths: Set<String>`, although Weblog has a shared path (`fetchWeblogEntry` and `updateWeblogEntry` on `/address/{address}/weblog/entry/{id}`). The Pastebin and Weblog copies add `setFailing(_:for:)` and `setResponse(_:for:)`. The Status copy takes its responses and failures only in the initialiser. The Weblog copy also records a body that is already `Data` as it is, without JSON-encoding it.
 - **Thread safety where the protocol is `Sendable`:** most Mocks are `final class`es that keep their state in a `Mutex` from `Synchronization`. `NetworkClientProtocolMock` is an `actor` instead. `ClipboardServiceProtocol` is not `Sendable`, so its Mock is a plain class with no lock.
-- **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields into the stream the repository observes, and `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer. Weblog uses the direct style of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md), so `WeblogNetworkServiceProtocolMock` has no stream: it takes in its initialiser the `entries` that `fetchWeblogEntries(for:)` returns.
-- **Holding a call in flight** when a test needs to see the state while work is pending: `PURLsRepositoryProtocolMock(suspendsCalls: true)` parks each call on a continuation until `resumeSuspendedCalls()`.
+- **Driving streams from the test:** `PURLsNetworkServiceProtocolMock.emit(_:)` yields a `FetchedPURLs` into the stream the repository observes, so the test picks the address each list was fetched for. The other stream features' Mocks do the same with their `Fetched…` type. `SessionServiceProtocolMock.setSelectedAddress(_:)` and `AuthSessionServiceProtocolMock.logOut()` broadcast to every observer. Weblog uses the direct style of [ADR-013](ADR-013-repository-caching-and-streaming-patterns.md), so `WeblogNetworkServiceProtocolMock` has no stream: it takes in its initialiser the `entries` that `fetchWeblogEntries(for:)` returns.
+- **Holding a call in flight** when a test needs to see the state while work is pending: `PURLsRepositoryProtocolMock(suspendsCalls: true)` parks each call on a continuation until `resumeSuspendedCalls()`. Every repository Mock that a view model test uses has this, and so does `PicsNetworkServiceProtocolMock`, so a repository test can change the session address while a fetch is in flight.
+- **Acting during a call:** `WeblogNetworkServiceProtocolMock` takes a `whileFetchingEntries` closure that runs inside `fetchWeblogEntries(for:)`. `WeblogRepositoryTests` uses it to change the session address mid-fetch.
+- **Controlling generated values:** `OAuthStateGeneratorProtocolMock` returns a fixed `state`, and `AuthNetworkServiceProtocolMock(buildsAuthorizationURL: false)` makes `authorizationURL(state:)` return `nil`, so `AuthRepositoryTests` can check each callback rule of [ADR-020](ADR-020-oauth-callback-validation.md).
 
 ```swift
 final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
@@ -85,7 +87,7 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let purls = AsyncStream<[PURLResponse]>.makeStream()
+    private let purls = AsyncStream<FetchedPURLs>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -94,9 +96,9 @@ final class PURLsNetworkServiceProtocolMock: PURLsNetworkServiceProtocol {
     // ...
 
     func emit(
-        _ purls: [PURLResponse]
+        _ fetched: FetchedPURLs
     ) {
-        self.purls.continuation.yield(purls)
+        purls.continuation.yield(fetched)
     }
 }
 ```
@@ -116,11 +118,22 @@ Real actors are always built through their public factories, the same way the fe
 - `SessionServiceTests`, which predates this ADR, builds the internal `SessionService` actor. It passes archivers backed by an `InMemoryFileManager`, because `SessionServiceFactory.makeSessionService()` creates archivers on the real file system.
 - `ShortcutsServiceTests`, which predates this ADR, builds the internal `ShortcutsService(notificationCenter:)` with a notification centre Mock. `ShortcutsServiceFactory.makeShortcutsService()` passes `NotificationCenter.default`.
 
-Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`.
+Persistence is always in memory, and tests assert on the stored models by fetching from the container's `mainContext`. The exception is a schema change ([ADR-006](ADR-006-swift-data-over-core-data.md)). `WordwrapEntryTests`, `WeblogTagTests` and `PicsPersistenceServiceTests+Migration.swift` write a store in the old shape to a temporary file, using nested copies of the old `@Model`s, and open it with a `ModelContainer` and a `ModelConfiguration(url:)` of their own, without going through the factory. Each removes its files when it finishes.
 
 The Auth and AccountUpdate persistence services keep no SwiftData store: they write through the auth session and session services. Their repository tests therefore use `AuthPersistenceServiceProtocolMock` and `AccountUpdatePersistenceServiceProtocolMock`, and their persistence service tests check what was written to the session Mocks. `AccountUpdateServiceTests` builds the whole AccountUpdate stack through `AccountUpdateAppFactory(...).makeAccountUpdateService()`, with only `NetworkClientProtocolMock` and the session Mocks below it.
 
-The editor view model tests in Webpage and Now need a refetch that fails after a publish that succeeds. Their repository Mocks take only `shouldFail`, which would fail the publish too. So `It should stay open when the refetch fails after a successful publish` in `WebpageTests` and `It should stay open when the refetch fails after a successful update` in `NowTests` build the real repository through its factory, with in-memory persistence and a network service Mock that has `failingMethods: [.fetchWebpage]` or `[.fetchNowPage]`. These are the only view model tests that use a real repository.
+The editor view model tests in Webpage, Now and Weblog need a refetch that fails after a publish that succeeds. These repositories refetch inside the mutation, and their repository Mocks take only `shouldFail`, which would fail the publish too. So three tests build the real repository through its factory, with in-memory persistence and a network service Mock that has `failingMethods: [.fetchWebpage]`, `[.fetchNowPage]` or `[.fetchWeblogEntries]`:
+
+- `It should dismiss when the refetch fails after a successful publish` in `WebpageTests`
+- `It should dismiss when the refetch fails after a successful update` in `NowTests`
+- `It should dismiss when the refetch fails after a successful publish` in `WeblogTests`
+
+These are the only view model tests that use a real repository. In Pics and Status the view model refetches by itself, so `PicsRepositoryProtocolMock(failingMethods: [.fetchAddressPictures])` and `StatusRepositoryProtocolMock(failingMethods: [.fetchStatuses])` are enough. `fetchAddressPictures(address:)` is the `Call` the Pics Mock records for `fetchPictures(for:)`, so a test can check which address was refetched.
+
+A submitting view model ([ADR-005](ADR-005-adoption-of-swift-observation-framework.md)) has two tests for a repeated submit, in the same shape in every feature except one variant noted below:
+
+- **While in flight:** a repository Mock with `suspendsCalls: true` that fails the mutation (`shouldFail: true`, or `failingMethods` with the mutation). The test submits, waits for the first call, submits again and resumes. It then submits a third time with new input and expects exactly two calls: the first and the retry after the failure. `It should ignore a second submit while the entry is being published` in `WeblogTests` is one.
+- **After success:** a plain repository Mock. The test submits, waits for `shouldDismiss`, submits again and expects the Mock to hold one call. Every suite also reads `isSubmitting` right after the second submit and expects it to be `false`. `It should ignore a submit after the entry has been published` is one. Wordwrap's two tests (`It should ignore a submit once the entry has been created` and `It should ignore a submit once the entry has been updated`) work differently. A second view model shares the same Mock and submits after the ignored submit. The test waits for it to dismiss and expects two calls: the first view model's and the second's. The second call shows that nothing came in between.
 
 `WeblogRepositoryTests` fills the in-memory store through the persistence service before it builds the repository (`makeRepository(networkService:authSessionService:sessionService:seeding:)`). Its repository stores the fetched entries before `fetchEntries()` returns, so these tests wait only for the repository to be released.
 
@@ -153,14 +166,15 @@ func wait(
 }
 ```
 
-The condition is something observable: a recorded call, a view model property, the rows in the store, or a released `weak` reference. When a test needs to know that the code under test has *seen* an event that leaves no trace (a stream value it is expected to ignore), the Mock counts how often a property was read and the test waits on the counter: `SessionServiceProtocolMock.addressReadCount` and `AuthSessionServiceProtocolMock.isLoggedInReadCount`.
+The condition is something observable: a recorded call, a view model property, the rows in the store, or a released `weak` reference. When a test needs to know that the code under test has *seen* an event that leaves no trace (a stream value it is expected to ignore), the Mock counts how often a property was read and the test waits on the counter: `AuthSessionServiceProtocolMock.isLoggedInReadCount`.
 
 ```swift
-networkService.emit([makePURLResponse(name: "blog")])
-await wait { sessionService.addressReadCount >= 1 }
+networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
+networkService.emit(makeFetchedPURLs(address: "alice", names: ["blog"]))
+await wait { authSessionService.isLoggedInReadCount >= 2 }
 ```
 
-The skip tests in the `+Stream.swift` files of `PURLsRepositoryTests`, `WebpageRepositoryTests`, `NowRepositoryTests` and `PastebinRepositoryTests` all do the same. The logged-out test emits twice and waits for `isLoggedInReadCount >= 2`, and the no-address test emits once and waits for `addressReadCount >= 1`.
+The logged-out skip tests in the `+Stream.swift` files of `PURLsRepositoryTests`, `WebpageRepositoryTests`, `NowRepositoryTests`, `PastebinRepositoryTests` and `WordwrapRepositoryTests` all do this: they emit twice and wait for two reads. The stream repositories no longer read the session address ([ADR-013](ADR-013-repository-caching-and-streaming-patterns.md)), so there is no no-address skip test. Instead, each of these suites checks that a list is stored under its fetched address even when the session has no address.
 
 When the code under test subscribes to a stream from a task it starts on its own, a test must wait for the subscription before it sends an event or changes a value the stream carries. Otherwise the event is lost, or, because the session and auth session Mocks replay the current value to each new observer, the observer starts from the changed value and the test never sees the change happen. Each Mock counts its observers, and the test waits for the count before it acts. `AuthSessionServiceProtocolMock.logoutObserverCount` counts the calls to `observeLogoutEvents()`, and `PURLsPersistenceServiceTests` waits for it before calling `logOut()`:
 
@@ -179,7 +193,7 @@ The other counters work the same way: `addressObserverCount`, `sessionObserverCo
 - Bodies are split with `// Given`, `// When` and `// Then`.
 - Every `#expect` carries a message saying what should be true.
 - Varying inputs use `@Test(arguments:)` instead of copied tests.
-- A defect in production code that a test confirms but the testing work does not fix is marked, not hidden: the failing `#expect` goes inside `withKnownIssue("...")` with a message naming the defect, next to a check that shows what the store actually holds. `WordwrapPersistenceServiceTests` and `WordwrapRepositoryTests+Stream.swift` do this for `WordwrapEntry.updated`, which reads back as zero once the entry is stored; a fetch with a `#Predicate` on `updated` still finds the stored values. When the defect is fixed, the known issue starts failing and the wrapper is removed.
+- A defect in production code that a test confirms but the same change does not fix is marked, not hidden: the failing `#expect` goes inside `withKnownIssue("...")` with a message naming the defect, next to a check that shows what actually happens. When the defect is fixed, the known issue starts failing and the wrapper is removed. No test uses it at the time of writing. The last one, for `WordwrapEntry.updated` reading back as zero, went away when the property became `updatedAt`.
 - Builders for the type under test and its inputs are private, under `// MARK: - Private`: either `private func`s at the end of the test struct, as in the view model, network service and persistence service tests, or a `private extension` on the test type, as in `StatusRepositoryTests` and `AuthRepositoryTests`. `PURLsNetworkServiceTests`, `WebpageNetworkServiceTests`, `NowNetworkServiceTests`, `PicsNetworkServiceTests` and `AccountUpdateNetworkServiceTests` put their endpoint builders in a `private extension NetworkClientProtocolMock.Endpoint`, under its own `// MARK: - Private` after the test struct, so a test writes `.fetch("alice")`. The other suites that use the keyed Mock do not: `AuthNetworkServiceTests` writes `.init(method: .get, path: "/oauth")` inline, and `WordwrapNetworkServiceTests` declares static `Endpoint` constants such as `entriesEndpoint` inside the test struct. Builders for the type under test give their dependencies default arguments for the common case, so a test passes only what it varies: `makeViewModel(repository:clipboardService:)` in `PURLsListViewModelTests` defaults both. Input builders such as `makePURLResponse(name:)` take only what varies. A suite split across files is the exception: its builders are internal, as described under Targets and Files.
 
 **Consequences:**
@@ -205,17 +219,19 @@ The other counters work the same way: `addressObserverCount`, `sessionObserverCo
 
 - [ADR-011: Actor Isolation for Repository and Service Concurrency](ADR-011-actor-isolation-for-repository-concurrency.md) - Why tests wait instead of awaiting directly
 - [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md) - The stream-to-SwiftData flow repository tests drive
-- [ADR-016: SwiftUI Previews with Mother Objects](ADR-016-swiftui-previews-with-mother-objects.md) - Conflicts: Mothers would stay for previews; tests would use Mocks
-- [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Conflicts: its package layout describes `Fixtures/` as Mother Objects for previews and tests
-- [ADR-009: Protocol-First Repository and Service Boundaries](ADR-009-protocol-first-repository-and-service-boundaries.md) - Mocks implement the public protocols. Conflicts: it says Mother Objects return the fakes for previews and tests
+- [ADR-016: SwiftUI Previews with Mother Objects](ADR-016-swiftui-previews-with-mother-objects.md) - Mothers are for previews; tests use Mocks
+- [ADR-003: Feature-Based Package Organization](ADR-003-feature-based-package-organization.md) - Its package layout shows `Fixtures/` for previews and `Stubs/` for tests
+- [ADR-009: Protocol-First Repository and Service Boundaries](ADR-009-protocol-first-repository-and-service-boundaries.md) - Mocks implement the public protocols
+- [ADR-006: Swift Data over Core Data](ADR-006-swift-data-over-core-data.md) - The schema change rule behind the on-disk migration tests
+- [ADR-020: Accept Only the OAuth Callback of a Login the App Started](ADR-020-oauth-callback-validation.md) - The callback rules `AuthRepositoryTests` covers
 
 **Conflicts with Accepted ADRs:**
 
-This ADR contradicts the accepted decisions that Mothers serve both previews and unit tests. Those ADRs stay as they are while this one is Proposed. If it is accepted, they change as follows:
+This ADR contradicted the accepted decisions that Mothers serve both previews and unit tests. With this ADR accepted, those ADRs were changed as follows:
 
-- **ADR-016** frames the Mother Object pattern as the source of fixtures for previews *and* tests throughout: the Context ("Be reusable across previews and tests"), the Decision ("fixtures used in SwiftUI Previews and unit tests"), the Benefits ("Same fixtures used in previews and tests", "Uniform test data across features"), the Positive consequences ("Same code for previews and tests"), the "Integration with Testing" section ("Unit tests use the same Mothers") and the Notes. That framing becomes previews only, and the "Integration with Testing" section points here.
-- **ADR-003**, in the Package Structure Pattern: the `Fixtures/` comment "Mother Objects for previews and tests" becomes previews only, and `Tests/` gains the `Stubs/` folder.
-- **ADR-009**, under Integration with Architecture: "Previews and tests: Mother Objects return fakes that conform to the protocols" splits into Mothers for previews and Mocks for tests.
+- **ADR-016** frames the Mother Object pattern as the source of fixtures for previews *and* tests throughout: the Context ("Be reusable across previews and tests"), the Decision ("fixtures used in SwiftUI Previews and unit tests"), the Benefits ("Same fixtures used in previews and tests", "Uniform test data across features"), the Positive consequences ("Same code for previews and tests"), the "Integration with Testing" section ("Unit tests use the same Mothers") and the Notes. That framing is now previews only, and the "Integration with Testing" section points here.
+- **ADR-003**, in the Package Structure Pattern: the `Fixtures/` comment "Mother Objects for previews and tests" is now previews only, and `Tests/` shows the `Stubs/` folder.
+- **ADR-009**, under Integration with Architecture: "Previews and tests: Mother Objects return fakes that conform to the protocols" is split into Mothers for previews and Mocks for tests.
 
 **Notes:**
 

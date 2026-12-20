@@ -88,7 +88,7 @@ actor PURLsRepository: PURLsRepositoryProtocol {
     private func startPURLsSync() {
         // Manages mutable streamTask safely within actor
         streamTask = Task { [weak self, networkService] in
-            for await purls in networkService.purlsStream() {
+            for await fetched in networkService.purlsStream() {
                 guard !Task.isCancelled, let self else { break }
 
                 // Process stream...
@@ -131,7 +131,7 @@ nonisolated var purlsContainer: ModelContainer {
 }
 
 // In the network service: the stream itself is immutable
-nonisolated func purlsStream() -> AsyncStream<[PURLResponse]> {
+nonisolated func purlsStream() -> AsyncStream<FetchedPURLs> {
     purlsAsyncStream
 }
 ```
