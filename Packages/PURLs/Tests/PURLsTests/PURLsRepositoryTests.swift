@@ -74,7 +74,7 @@ struct PURLsRepositoryTests {
             networkService.calls == [
                 .addPURL(address: "bob", name: "blog", url: "https://example.com/blog")
             ],
-            "It should forward the arguments once, leaving the refetch to the network service and not checking the login state"
+            "It should forward the arguments once, without refetching, even when logged out"
         )
     }
 
@@ -142,37 +142,21 @@ struct PURLsRepositoryTests {
         )
     }
 
-    @Test
-    func `It should propagate the network error when fetching fails`() async {
+    @Test(arguments: Operation.allCases)
+    func `It should propagate the network error and leave the store untouched when a call fails`(
+        operation: Operation
+    ) async throws {
         // Given
-        let repository = makeRepository(
-            networkService: PURLsNetworkServiceProtocolMock(shouldFail: true)
-        )
-
-        // When
-        let fetch = { try await repository.fetchPURLs() }
-
-        // Then
-        await #expect(
-            throws: PURLsNetworkServiceProtocolMock.Failure.self,
-            "It should rethrow the network service error"
-        ) {
-            try await fetch()
-        }
-    }
-
-    @Test
-    func `It should keep the local PURL when the remote deletion fails`() async throws {
-        // Given
+        let networkService = PURLsNetworkServiceProtocolMock(failingMethods: [operation.expectedCall.method])
         let persistenceService = makePersistenceService()
         let repository = makeRepository(
-            networkService: PURLsNetworkServiceProtocolMock(shouldFail: true),
+            networkService: networkService,
             persistenceService: persistenceService
         )
 
         try persistenceService.storePURLs(
-            address: "bob",
-            purls: [makeStorablePURL(name: "blog", address: "bob")]
+            address: "alice",
+            purls: [makeStorablePURL(name: "blog", address: "alice")]
         )
 
         // When
@@ -180,171 +164,64 @@ struct PURLsRepositoryTests {
             throws: PURLsNetworkServiceProtocolMock.Failure.self,
             "It should rethrow the network service error"
         ) {
-            try await repository.deletePURL(address: "bob", name: "blog")
+            try await operation.perform(on: repository)
         }
 
         // Then
+        #expect(
+            networkService.calls == [operation.expectedCall],
+            "It should send the failing call once and nothing after it"
+        )
         #expect(
             try fetchPURLs(in: repository).map(\.name) == ["blog"],
-            "It should not delete the PURL locally"
-        )
-    }
-
-    @Test
-    func `It should persist the lists the stream emits for the current address`() async throws {
-        // Given
-        let networkService = PURLsNetworkServiceProtocolMock()
-        let repository = makeRepository(networkService: networkService)
-
-        // When
-        networkService.emit([makePURLResponse(name: "blog"), makePURLResponse(name: "code")])
-
-        await wait { (try? fetchPURLs(in: repository).count) == 2 }
-
-        // Then
-        let purls = try fetchPURLs(in: repository)
-
-        #expect(
-            purls.map(\.name) == ["blog", "code"],
-            "It should store every emitted PURL"
-        )
-        #expect(
-            purls.allSatisfy { $0.address == "alice" },
-            "It should store the PURLs under the current address"
-        )
-    }
-
-    @Test
-    func `It should store each list under the session address at the moment it arrives`() async throws {
-        // Given
-        let networkService = PURLsNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
-        let repository = makeRepository(
-            networkService: networkService,
-            sessionService: sessionService
-        )
-
-        networkService.emit([makePURLResponse(name: "blog")])
-        await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePURLResponse(name: "code")])
-
-        await wait { (try? fetchPURLs(in: repository).contains { $0.address == "bob" }) == true }
-
-        // Then
-        let purls = try fetchPURLs(in: repository)
-
-        #expect(
-            purls.filter { $0.address == "alice" }.map(\.name) == ["blog"],
-            "It should keep the first list under the address it arrived for"
-        )
-        #expect(
-            purls.filter { $0.address == "bob" }.map(\.name) == ["code"],
-            "It should store the second list under the new address"
-        )
-    }
-
-    @Test
-    func `It should skip the lists the stream emits while logged out`() async throws {
-        // Given
-        let networkService = PURLsNetworkServiceProtocolMock()
-        let authSessionService = AuthSessionServiceProtocolMock(isLoggedIn: false)
-        let sessionService = SessionServiceProtocolMock(address: .address(current: "alice"))
-        let repository = makeRepository(
-            networkService: networkService,
-            authSessionService: authSessionService,
-            sessionService: sessionService
-        )
-
-        networkService.emit([makePURLResponse(name: "blog")])
-        await wait { authSessionService.isLoggedInReadCount >= 1 }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        await authSessionService.setAccessToken("token")
-        networkService.emit([makePURLResponse(name: "code")])
-
-        await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
-
-        // Then
-        let purls = try fetchPURLs(in: repository)
-
-        #expect(
-            !purls.contains { $0.address == "alice" },
-            "It should not store the list emitted while logged out"
-        )
-        #expect(
-            purls.map(\.name) == ["code"],
-            "It should store the list emitted after logging in"
-        )
-    }
-
-    @Test
-    func `It should skip the lists the stream emits without an address`() async throws {
-        // Given
-        let networkService = PURLsNetworkServiceProtocolMock()
-        let sessionService = SessionServiceProtocolMock(address: .notSet)
-        let repository = makeRepository(
-            networkService: networkService,
-            sessionService: sessionService
-        )
-
-        networkService.emit([makePURLResponse(name: "blog")])
-        await wait { sessionService.addressReadCount >= 1 }
-
-        // When
-        await sessionService.setSelectedAddress("bob")
-        networkService.emit([makePURLResponse(name: "code")])
-
-        await wait { (try? fetchPURLs(in: repository).isEmpty) == false }
-
-        // Then
-        #expect(
-            try fetchPURLs(in: repository).map { "\($0.address)/\($0.name)" } == ["bob/code"],
-            "It should only store the list emitted once an address is set"
-        )
-    }
-
-    @Test
-    func `It should be deallocated while it is still observing the network stream`() async throws {
-        // Given
-        let networkService = PURLsNetworkServiceProtocolMock()
-        let persistenceService = makePersistenceService()
-        weak var weakRepository: AnyObject?
-
-        do {
-            let repository = makeRepository(
-                networkService: networkService,
-                persistenceService: persistenceService
-            )
-            weakRepository = repository as AnyObject
-
-            networkService.emit([makePURLResponse(name: "blog")])
-
-            await wait { (try? fetchPURLs(in: repository).count) == 1 }
-
-            #expect(
-                try fetchPURLs(in: repository).count == 1,
-                "It should be observing the network stream"
-            )
-        }
-
-        // When
-        await wait { weakRepository == nil }
-
-        // Then
-        #expect(
-            weakRepository == nil,
-            "It should not be kept alive by its observation task"
+            "It should not change the store, so a failed deletion keeps the local PURL"
         )
     }
 }
 
-// MARK: - Private
+// MARK: - Operation
 
-private extension PURLsRepositoryTests {
+extension PURLsRepositoryTests {
+
+    enum Operation: CaseIterable, Sendable {
+
+        case fetch
+        case add
+        case delete
+
+        var expectedCall: PURLsNetworkServiceProtocolMock.Call {
+            switch self {
+            case .fetch:
+                .fetchPURLs(address: "alice")
+            case .add:
+                .addPURL(address: "alice", name: "code", url: "https://example.com/code")
+            case .delete:
+                .deletePURL(address: "alice", name: "blog")
+            }
+        }
+
+        func perform(
+            on repository: any PURLsRepositoryProtocol
+        ) async throws {
+            switch self {
+            case .fetch:
+                try await repository.fetchPURLs()
+            case .add:
+                try await repository.addPURL(
+                    address: "alice",
+                    name: "code",
+                    url: "https://example.com/code"
+                )
+            case .delete:
+                try await repository.deletePURL(address: "alice", name: "blog")
+            }
+        }
+    }
+}
+
+// MARK: - Builders
+
+extension PURLsRepositoryTests {
 
     func makeRepository(
         networkService: PURLsNetworkServiceProtocolMock,

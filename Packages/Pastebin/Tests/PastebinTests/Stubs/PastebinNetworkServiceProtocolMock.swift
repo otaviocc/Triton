@@ -64,10 +64,9 @@ final class PastebinNetworkServiceProtocolMock: PastebinNetworkServiceProtocol {
     // MARK: - Lifecycle
 
     init(
-        shouldFail: Bool = false,
         failingMethods: Set<Method> = []
     ) {
-        self.failingMethods = shouldFail ? [.fetchPastes, .createOrUpdatePaste, .deletePaste] : failingMethods
+        self.failingMethods = failingMethods
     }
 
     // MARK: - Public

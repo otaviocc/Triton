@@ -105,7 +105,7 @@ struct PastebinPersistenceServiceTests {
         )
         #expect(
             alicePastes.first?.content == "New notes",
-            "It should update a paste stored again with the same address and title instead of duplicating it"
+            "It should store the new content of a paste stored again with the same address and title"
         )
         #expect(
             pastes.filter { $0.address == "bob" }.map(\.title) == ["notes"],
