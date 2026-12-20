@@ -32,7 +32,7 @@ I chose to distribute the application directly outside the Mac App Store. Each r
 3. **Code signing:** Application binary signed with Apple Developer ID certificate
 4. **Notarization:** Binary submitted to Apple's notarization service for malware scanning
 5. **Gatekeeper compliance:** Notarized app passes macOS Gatekeeper checks on first launch
-6. **Manual updates:** Users download a new release, or run `brew upgrade --cask triton`
+6. **Manual updates:** Users download a new release, or run `brew upgrade --cask triton`. At launch the app checks GitHub Releases once and, when a newer release exists, shows a link to its release page at the bottom of the sidebar; it does not download or install anything ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md))
 7. **Release notes:** Pushing a version tag runs the `draft-release` workflow, which drafts the GitHub release with notes built from the merged pull requests and the install instructions
 
 **Security Measures (Still Applied):**
@@ -63,7 +63,7 @@ The only difference from App Store distribution is the absence of manual human r
 ### Negative
 
 - **No App Store discovery:** Users cannot find the app through Mac App Store search
-- **Manual update flow:** Users must check for and install updates themselves, or upgrade through Homebrew. There is no in-app updater
+- **Manual update flow:** Users must install updates themselves, or upgrade through Homebrew. The app tells them a newer release exists, but there is no in-app updater
 - **Trust barrier:** Some users hesitate to install applications outside the App Store
 - **Distribution responsibility:** Must host files on reliable infrastructure (GitHub releases)
 - **No App Store features:** Cannot leverage TestFlight, automatic updates, or App Store metadata/screenshots for marketing
@@ -97,7 +97,8 @@ For a single-developer project with an existing account requirement, avoiding th
 **Related Decisions:**
 
 - Future consideration: Could revisit App Store distribution if user acquisition through App Store becomes strategically valuable
-- Potential automation: Could implement Sparkle framework or similar for automated update checks
+- [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md) - The in-app notice of a newer release
+- Potential automation: Could implement Sparkle framework or similar for automated downloads and installs
 
 **Notes:**
 

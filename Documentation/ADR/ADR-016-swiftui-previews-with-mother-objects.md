@@ -222,7 +222,7 @@ A list reads from SwiftData, so its preview injects the fake repository's contai
 
 **Coverage:**
 
-54 of the 71 files that declare a view have at least one preview. The ones without are the feature root views (`PURLsApp`, `StatusApp`, and so on), two of the app target's views, Status's `AddressView`, and a few small `DesignSystem` pieces.
+55 of the 72 files that declare a view have at least one preview. The ones without are the feature root views (`PURLsApp`, `StatusApp`, and so on), two of the app target's views, Status's `AddressView`, and a few small `DesignSystem` pieces.
 
 **Benefits of Mother Object Pattern:**
 

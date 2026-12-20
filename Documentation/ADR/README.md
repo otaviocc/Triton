@@ -41,7 +41,7 @@ Adoption of Swift's @Observable macro to replace ObservableObject and @Published
 Migration from Core Data to Swift Data to eliminate excessive boilerplate for the application's straightforward data models. Schema changes must let automatic migration open existing stores (defaults for new attributes, `originalName` for renamed ones), proven by an on-disk test.
 
 ### [ADR-007: MicroClient for HTTP Communication](ADR-007-microclient-for-http-communication.md)
-Use of MicroClient, a custom-built lightweight HTTP client, for all API communication with type-safe request/response patterns.
+Use of MicroClient, a custom-built lightweight HTTP client, for all API communication with type-safe request/response patterns, through one API package per remote service (OMGAPI for omg.lol, GitHubAPI for GitHub).
 
 ### [ADR-008: MicroContainer for Dependency Injection](ADR-008-microcontainer-for-dependency-injection.md)
 Use of MicroContainer (DependencyContainer), a custom-built lightweight DI container, for managing dependencies and factory registration throughout the application.
@@ -60,10 +60,10 @@ Use of Swift actors for services and repositories to ensure thread safety and pr
 ## Data Flow
 
 ### [ADR-012: DTO-Based Data Flow](ADR-012-dto-based-data-flow.md)
-Use of Data Transfer Objects (DTOs) in the OMGAPI package to represent API contracts. Network services map DTOs to their own response models, repositories map those to storable values, and persistence services create the SwiftData models.
+Use of Data Transfer Objects (DTOs) in the OMGAPI and GitHubAPI packages to represent API contracts. Network services map DTOs to their own response models, repositories map those to storable values, and persistence services create the SwiftData models.
 
 ### [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md)
-Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, under the address the fetch was for, and views read only from SwiftData. Mutations refetch the mutated address best-effort and, where the repository checks login, throw `notLoggedIn` when signed out.
+Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, under the address the fetch was for, and views read only from SwiftData. Mutations refetch the mutated address best-effort and, where the repository checks login, throw `notLoggedIn` when signed out. The update check repository is outside it (ADR-021).
 
 ## UI/UX Patterns
 
@@ -79,7 +79,10 @@ Use of Mother Object pattern for creating reusable fixtures for SwiftUI Previews
 ## Distribution
 
 ### [ADR-017: Direct Distribution Outside App Store](ADR-017-direct-distribution-outside-app-store.md)
-Decision to distribute the application directly outside the Mac App Store, as a `.zip` on GitHub Releases and a Homebrew cask, prioritizing development velocity and cost efficiency while maintaining security through code signing and notarization.
+Decision to distribute the application directly outside the Mac App Store, as a `.zip` on GitHub Releases and a Homebrew cask, prioritizing development velocity and cost efficiency while maintaining security through code signing and notarization. Updates stay manual; the app only tells the user a newer release exists.
+
+### [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md)
+Decision (proposed) to check GitHub Releases once per launch through a new GitHubAPI package and an UpdateCheck feature whose repository returns its result instead of caching it in SwiftData, and to show a link to a newer release at the bottom of the macOS sidebar, without downloading or installing it.
 
 ## Build Configuration
 
@@ -89,7 +92,7 @@ Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.
 ## Testing
 
 ### [ADR-019: Unit Testing Conventions for Repositories, Services and View Models](ADR-019-unit-testing-conventions.md)
-Decision to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests`, `PastebinTests`, `PicsTests`, `WordwrapTests`, `AccountUpdateTests`, `AccountTests`, `SidebarTests` and `DesignSystemTests`, and in Status and Auth with one test target per layer.
+Decision to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles in `Stubs/` separate from the preview Mothers, real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests`, `PastebinTests`, `PicsTests`, `WordwrapTests`, `AccountUpdateTests`, `AccountTests`, `SidebarTests`, `DesignSystemTests` and `UpdateCheckTests`, and in Status and Auth with one test target per layer.
 
 ## Security
 

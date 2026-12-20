@@ -28,6 +28,8 @@ import Auth
 import AuthSessionService
 import AuthSessionServiceInterface
 import ClipboardService
+import Foundation
+import GitHubAPI
 import MicroClient
 import MicroContainer
 import Now
@@ -40,6 +42,7 @@ import SessionServiceInterface
 import Shortcuts
 import Sidebar
 import Status
+import UpdateCheck
 import Weblog
 import Webpage
 import Wordwrap
@@ -79,6 +82,7 @@ import Wordwrap
 /// - Wordwrap functionality
 /// - Weblog posting and management
 /// - Application sidebar navigation
+/// - New version availability notice
 ///
 /// ## Usage
 ///
@@ -204,8 +208,14 @@ protocol TritonEnvironmentProtocol {
     /// Provides image hosting, sharing, and management functionality
     /// on the some.pics subdomain platform.
     var picsAppFactory: PicsAppFactory { get }
+
+    /// Factory for creating Update Check feature components.
+    ///
+    /// Checks GitHub for a newer Triton release and links to it.
+    var updateCheckAppFactory: UpdateCheckAppFactory { get }
 }
 
+// swiftlint:disable:next type_body_length
 struct TritonEnvironment: TritonEnvironmentProtocol {
 
     // MARK: - Properties
@@ -282,6 +292,10 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
         container.resolve()
     }
 
+    var updateCheckAppFactory: UpdateCheckAppFactory {
+        container.resolve()
+    }
+
     private let container = DependencyContainer()
 
     // MARK: - Lifecycle
@@ -292,7 +306,9 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             sessionServiceFactory: SessionServiceFactory(),
             networkClient: OMGAPIFactory(),
             shortcutsServiceFactory: ShortcutsServiceFactory(),
-            clipboardServiceFactory: ClipboardServiceFactory()
+            clipboardServiceFactory: ClipboardServiceFactory(),
+            gitHubAPIFactory: GitHubAPIFactory(),
+            currentVersion: Bundle.main.shortVersion
         )
     }
 
@@ -302,7 +318,9 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
         sessionServiceFactory: any SessionServiceFactoryProtocol,
         networkClient: any OMGAPIFactoryProtocol,
         shortcutsServiceFactory: any ShortcutsServiceFactoryProtocol,
-        clipboardServiceFactory: any ClipboardServiceFactoryProtocol
+        clipboardServiceFactory: any ClipboardServiceFactoryProtocol,
+        gitHubAPIFactory: any GitHubAPIFactoryProtocol,
+        currentVersion: String
     ) {
         container.register(
             type: (any AuthSessionServiceProtocol).self,
@@ -485,6 +503,16 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
                 authSessionService: container.resolve(),
                 sessionService: container.resolve(),
                 clipboardService: container.resolve()
+            )
+        }
+
+        container.register(
+            type: UpdateCheckAppFactory.self,
+            allocation: .static
+        ) { _ in
+            UpdateCheckAppFactory(
+                networkClient: gitHubAPIFactory.makeGitHubAPIClient(),
+                currentVersion: currentVersion
             )
         }
     }

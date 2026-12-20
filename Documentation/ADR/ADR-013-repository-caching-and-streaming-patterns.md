@@ -23,6 +23,8 @@ Every repository writes what it fetches from the network into SwiftData, and vie
 
 In both styles the cache, the queries and the refresh triggers are the same.
 
+`UpdateCheckRepository` is outside this decision. It fetches app metadata from GitHub, not user content from omg.lol, so it has no persistence service: `checkForUpdate()` returns the result and keeps it in memory for the rest of the launch ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md)).
+
 **Key Patterns:**
 
 ### 1. Stream-Based Synchronization
@@ -201,6 +203,7 @@ Current approach: **Server wins** (last-write-wins)
 - [ADR-006: Swift Data over Core Data](ADR-006-swift-data-over-core-data.md) - SwiftData as cache layer
 - [ADR-011: Actor Isolation for Repository and Service Concurrency](ADR-011-actor-isolation-for-repository-concurrency.md) - Stream task management in actors
 - [ADR-012: DTO-Based Data Flow](ADR-012-dto-based-data-flow.md) - DTOs flow through streams to persistence
+- [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md) - The one repository that returns its fetch instead of caching it
 
 **Notes:**
 

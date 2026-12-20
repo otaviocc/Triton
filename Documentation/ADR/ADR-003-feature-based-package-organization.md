@@ -61,13 +61,13 @@ Each feature has its own `Environment` struct that:
 
 **Feature Categories:**
 
-- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics
-- **Infrastructure Packages:** OMGAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar
+- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics, UpdateCheck
+- **Infrastructure Packages:** OMGAPI, GitHubAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar
 - **Utility Packages:** FoundationExtensions, Utilities (the `Archiver` and `ClipboardService` targets)
 
 **Integration with Main App:**
 
-The main application (`TritonApp`) uses `TritonEnvironment` to resolve all feature factories via MicroContainer. `TritonApp` adds every feature's `makeScene()` to its scene list, and `DetailView` shows the selected feature's `makeAppView()`. Scenes are internal to feature modules and receive the feature `Environment` to build views.
+The main application (`TritonApp`) uses `TritonEnvironment` to resolve all feature factories via MicroContainer. `TritonApp` adds every feature's `makeScene()` to its scene list, and `DetailView` shows the selected feature's `makeAppView()`. UpdateCheck has no route: on macOS, `TritonScene` places its `makeAppView()` at the bottom of the sidebar, above the network activity bar ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md)). Scenes are internal to feature modules and receive the feature `Environment` to build views.
 
 **Consequences:**
 
