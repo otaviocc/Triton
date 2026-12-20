@@ -67,6 +67,15 @@ let package = Package(
                 "AccountUpdateNetworkService",
                 "AccountUpdatePersistenceService"
             ]
+        ),
+        .testTarget(
+            name: "AccountUpdateTests",
+            dependencies: [
+                "AccountUpdateNetworkService",
+                "AccountUpdatePersistenceService",
+                "AccountUpdateRepository",
+                "AccountUpdateService"
+            ]
         )
     ]
 )
