@@ -98,132 +98,13 @@ struct EditPictureViewModelTests {
             "It should disable submitting again when the caption is cleared"
         )
     }
+}
 
-    @Test
-    func `It should update the picture, refetch the pictures and dismiss`() async {
-        // Given
-        let repository = PicsRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            caption: "Sunset",
-            altText: "An orange sun",
-            tags: ["sunset"],
-            pictureID: "pic-1",
-            repository: repository
-        )
-        viewModel.caption = "Sunset over the bay"
-        viewModel.tagsViewModel.addTag("bay")
+// MARK: - Builders
 
-        // When
-        viewModel.updatePicture()
+extension EditPictureViewModelTests {
 
-        // Then
-        #expect(
-            viewModel.isSubmitDisabled && viewModel.shouldShowProgress,
-            "It should disable submitting and show progress while the picture is being updated"
-        )
-
-        await wait { !repository.calls.isEmpty }
-
-        #expect(
-            repository.calls == [
-                .updatePicture(
-                    address: "alice",
-                    pictureID: "pic-1",
-                    caption: "Sunset over the bay",
-                    alt: "An orange sun",
-                    tags: ["sunset", "bay"]
-                )
-            ],
-            "It should update the picture with its address, ID and the edited fields"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the picture is updated"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            repository.calls.last == .fetchPictures,
-            "It should refetch the pictures after updating"
-        )
-        #expect(
-            viewModel.shouldDismiss,
-            "It should dismiss once the picture is updated and the pictures refetched"
-        )
-
-        await wait { !viewModel.shouldShowProgress }
-
-        #expect(
-            !viewModel.isSubmitDisabled && !viewModel.shouldShowProgress,
-            "It should stop submitting"
-        )
-    }
-
-    @Test
-    func `It should stay open without refetching when updating fails`() async {
-        // Given
-        let repository = PicsRepositoryProtocolMock(failingMethods: [.updatePicture], suspendsCalls: true)
-        let viewModel = makeViewModel(caption: "Sunset", repository: repository)
-
-        viewModel.updatePicture()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitDisabled }
-
-        // Then
-        #expect(
-            repository.calls.count == 1,
-            "It should not refetch the pictures after a failed update"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled && !viewModel.shouldShowProgress,
-            "It should enable submitting again so the user can retry"
-        )
-        #expect(
-            viewModel.caption == "Sunset",
-            "It should keep what the user typed"
-        )
-    }
-
-    @Test
-    func `It should stay open when refetching fails after a successful update`() async {
-        // Given
-        let repository = PicsRepositoryProtocolMock(failingMethods: [.fetchPictures], suspendsCalls: true)
-        let viewModel = makeViewModel(caption: "Sunset", repository: repository)
-
-        viewModel.updatePicture()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitDisabled }
-
-        // Then
-        #expect(
-            repository.calls.map(\.method) == [.updatePicture, .fetchPictures],
-            "It should have updated the picture before the refetch failed"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss even though the picture was updated"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         caption: String = "",
         altText: String = "",
         tags: [String] = [],

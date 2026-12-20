@@ -48,14 +48,17 @@ public protocol PicsPersistenceServiceProtocol: AnyObject, Sendable {
     ///
     /// This method performs a comprehensive sync operation:
     /// 1. Inserts or updates the provided pictures in local storage
-    /// 2. Removes any locally stored pictures that are no longer present in the provided array
+    /// 2. Replaces the stored tags of the address with the tags of the provided pictures,
+    ///    leaving the tags of other addresses untouched
+    /// 3. Removes any locally stored pictures that are no longer present in the provided array
     ///
     /// This ensures the local storage accurately reflects the current state of
     /// pictures available on the remote server, removing any pictures that may have been
     /// deleted remotely since the last sync.
     ///
     /// - Parameters:
-    ///   - address: The address the pictures were fetched for. Only this address's cached pictures are pruned.
+    ///   - address: The address the pictures were fetched for. Only this address's cached pictures
+    ///     are pruned, and only its tags are replaced.
     ///   - pictures: An array of `StorablePicture` objects to store locally.
     /// - Throws: SwiftData persistence errors or validation errors during storage operations.
     @MainActor
@@ -109,7 +112,7 @@ actor PicsPersistenceService: PicsPersistenceServiceProtocol {
         address: String,
         pictures: [StorablePicture]
     ) throws {
-        try storePictures(pictures)
+        try storePictures(address: address, pictures)
         try removeDeletedPictures(address: address, pictures)
     }
 
@@ -134,25 +137,37 @@ actor PicsPersistenceService: PicsPersistenceServiceProtocol {
 
     @MainActor
     private func storePictures(
+        address: String,
         _ pictures: [StorablePicture]
     ) throws {
-        try removeAllTags()
-        try pictures.forEach(storePicture)
+        try removeTags(address: address)
+
+        for picture in pictures {
+            try storePicture(address: address, picture: picture)
+        }
     }
 
     @MainActor
     private func storePicture(
+        address: String,
         picture: StorablePicture
     ) throws {
         let model = SomePicture.makePicture(storablePicture: picture)
         container.mainContext.insert(model)
-        try storeTags(picture.tags)
+        storeTags(address: address, picture.tags)
         try container.mainContext.save()
     }
 
     @MainActor
-    private func removeAllTags() throws {
-        try container.mainContext.delete(model: SomeTag.self)
+    private func removeTags(
+        address: String
+    ) throws {
+        try container.mainContext.delete(
+            model: SomeTag.self,
+            where: #Predicate<SomeTag> { tag in
+                tag.address == address
+            }
+        )
     }
 
     @MainActor
@@ -184,17 +199,14 @@ actor PicsPersistenceService: PicsPersistenceServiceProtocol {
 
     @MainActor
     private func storeTags(
+        address: String,
         _ tags: [String]
-    ) throws {
-        try tags.forEach(storeTag)
-    }
-
-    @MainActor
-    private func storeTag(
-        _ title: String
-    ) throws {
-        let newTag = SomeTag.makeTag(title: title)
-        container.mainContext.insert(newTag)
+    ) {
+        for title in tags {
+            container.mainContext.insert(
+                SomeTag.makeTag(address: address, title: title)
+            )
+        }
     }
 
     private func setUpObservers() {
