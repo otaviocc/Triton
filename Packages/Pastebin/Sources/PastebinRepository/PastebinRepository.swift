@@ -65,18 +65,20 @@ public protocol PastebinRepositoryProtocol: Sendable {
     /// This method coordinates the creation or update of a paste by:
     /// 1. Verifying the user is authenticated
     /// 2. Sending the paste creation/update request to the remote server for the specified address
-    /// 3. Fetching the updated paste collection to refresh local storage
+    /// 3. Fetching the updated paste collection of the specified address to refresh local storage.
+    ///    The refetch is best-effort: if it fails, the method still succeeds and the collection
+    ///    catches up on the next fetch
     ///
     /// If a paste with the same title already exists, it will be updated with
-    /// the new content and visibility settings. The method will silently return
-    /// if the user is not authenticated.
+    /// the new content and visibility settings.
     ///
     /// - Parameters:
     ///   - address: The address for which to create or update the paste.
     ///   - title: The unique title/identifier for the paste.
     ///   - content: The text content of the paste.
     ///   - isListed: Whether the paste should be publicly visible (true) or private (false).
-    /// - Throws: Network errors, validation errors, or API errors if the operation fails.
+    /// - Throws: `PastebinRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network, validation, or API errors if the creation or update request fails.
     func createOrUpdatePaste(
         address: String,
         title: String,
@@ -95,12 +97,11 @@ public protocol PastebinRepositoryProtocol: Sendable {
     /// If the local deletion fails, an error is logged but the operation continues
     /// since the remote deletion was successful.
     ///
-    /// The method will silently return if the user is not authenticated.
-    ///
     /// - Parameters:
     ///   - address: The address that owns the paste.
     ///   - title: The title/identifier of the paste to delete.
-    /// - Throws: Network errors or authentication errors if the remote deletion fails.
+    /// - Throws: `PastebinRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network or authentication errors if the remote deletion fails.
     func deletePaste(
         address: String,
         title: String
@@ -163,7 +164,7 @@ actor PastebinRepository: PastebinRepositoryProtocol {
         isListed: Bool
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PastebinRepositoryError.notLoggedIn
         }
 
         try await networkService.createOrUpdatePaste(
@@ -173,7 +174,9 @@ actor PastebinRepository: PastebinRepositoryProtocol {
             listed: isListed
         )
 
-        try await fetchPastes()
+        try? await networkService.fetchPastes(
+            for: address
+        )
     }
 
     func deletePaste(
@@ -181,7 +184,7 @@ actor PastebinRepository: PastebinRepositoryProtocol {
         title: String
     ) async throws {
         guard await authSessionService.isLoggedIn else {
-            return
+            throw PastebinRepositoryError.notLoggedIn
         }
 
         try await networkService.deletePaste(
@@ -205,22 +208,19 @@ actor PastebinRepository: PastebinRepositoryProtocol {
 
     private func setUpObservers() async {
         streamTask = Task { [weak self, networkService] in
-            for await pastes in networkService.pastesStream() {
+            for await fetched in networkService.pastesStream() {
                 guard !Task.isCancelled, let self else { break }
 
-                guard
-                    await authSessionService.isLoggedIn,
-                    case let .address(current) = await sessionService.address
-                else { continue }
+                guard await authSessionService.isLoggedIn else { continue }
 
                 do {
-                    let storablePastes = pastes.map { pasteResponse in
+                    let storablePastes = fetched.pastes.map { pasteResponse in
                         StorablePaste(
-                            address: current,
+                            address: fetched.address,
                             pasteResponse: pasteResponse
                         )
                     }
-                    try await persistenceService.storePastes(address: current, pastes: storablePastes)
+                    try await persistenceService.storePastes(address: fetched.address, pastes: storablePastes)
                 } catch {
                     print("Failed to persist pastes: \(error)")
                 }

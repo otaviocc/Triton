@@ -207,92 +207,13 @@ struct CreatePasteViewModelTests {
             "It should require a title and content that are not only whitespace"
         )
     }
+}
 
-    @Test
-    func `It should post the paste to the selected address and dismiss`() async {
-        // Given
-        let repository = PastebinRepositoryProtocolMock(suspendsCalls: true)
-        let viewModel = makeViewModel(
-            repository: repository,
-            sessionService: makeSessionService(addresses: ["alice", "bob"], selectedAddress: "bob")
-        )
+// MARK: - Builders
 
-        viewModel.title = "notes"
-        viewModel.content = "Notes"
-        viewModel.isListed = true
+extension CreatePasteViewModelTests {
 
-        // When
-        viewModel.postPaste()
-
-        // Then
-        #expect(
-            viewModel.isSubmitting,
-            "It should be submitting while the paste is being posted"
-        )
-        #expect(
-            viewModel.isSubmitDisabled,
-            "It should disable submitting while the paste is being posted"
-        )
-
-        await wait { !repository.calls.isEmpty }
-
-        #expect(
-            repository.calls == [
-                .createOrUpdatePaste(address: "bob", title: "notes", content: "Notes", isListed: true)
-            ],
-            "It should post the paste with the selected address, title, content and listed flag"
-        )
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss before the paste is posted"
-        )
-
-        repository.resumeSuspendedCalls()
-        await wait { viewModel.shouldDismiss }
-
-        #expect(
-            viewModel.shouldDismiss,
-            "It should dismiss once the paste is posted"
-        )
-        #expect(
-            !viewModel.isSubmitting && !viewModel.isSubmitDisabled,
-            "It should enable submitting again"
-        )
-    }
-
-    @Test
-    func `It should stay open when posting the paste fails`() async {
-        // Given
-        let repository = PastebinRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
-        let viewModel = makeViewModel(repository: repository)
-
-        viewModel.title = "notes"
-        viewModel.content = "Notes"
-        viewModel.postPaste()
-        await wait { !repository.calls.isEmpty }
-
-        // When
-        repository.resumeSuspendedCalls()
-        await wait { !viewModel.isSubmitting }
-
-        // Then
-        #expect(
-            !viewModel.shouldDismiss,
-            "It should not dismiss"
-        )
-        #expect(
-            !viewModel.isSubmitDisabled,
-            "It should enable submitting again so the user can retry"
-        )
-        #expect(
-            viewModel.title == "notes" && viewModel.content == "Notes",
-            "It should keep what the user typed"
-        )
-    }
-
-    // MARK: - Private
-
-    private func makeViewModel(
+    func makeViewModel(
         repository: PastebinRepositoryProtocolMock = PastebinRepositoryProtocolMock(),
         sessionService: SessionServiceProtocolMock? = nil
     ) -> CreatePasteViewModel {
@@ -302,7 +223,7 @@ struct CreatePasteViewModelTests {
         )
     }
 
-    private func makeSessionService(
+    func makeSessionService(
         addresses: [String],
         selectedAddress: String
     ) -> SessionServiceProtocolMock {

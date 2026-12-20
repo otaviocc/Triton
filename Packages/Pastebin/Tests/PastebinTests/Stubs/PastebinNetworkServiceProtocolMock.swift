@@ -55,7 +55,7 @@ final class PastebinNetworkServiceProtocolMock: PastebinNetworkServiceProtocol {
 
     private let failingMethods: Set<Method>
     private let recordedCalls = Mutex<[Call]>([])
-    private let pastes = AsyncStream<[PasteResponse]>.makeStream()
+    private let pastes = AsyncStream<FetchedPastes>.makeStream()
 
     var calls: [Call] {
         recordedCalls.withLock { $0 }
@@ -71,7 +71,7 @@ final class PastebinNetworkServiceProtocolMock: PastebinNetworkServiceProtocol {
 
     // MARK: - Public
 
-    func pastesStream() -> AsyncStream<[PasteResponse]> {
+    func pastesStream() -> AsyncStream<FetchedPastes> {
         pastes.stream
     }
 
@@ -98,9 +98,9 @@ final class PastebinNetworkServiceProtocolMock: PastebinNetworkServiceProtocol {
     }
 
     func emit(
-        _ pastes: [PasteResponse]
+        _ fetched: FetchedPastes
     ) {
-        self.pastes.continuation.yield(pastes)
+        pastes.continuation.yield(fetched)
     }
 
     // MARK: - Private

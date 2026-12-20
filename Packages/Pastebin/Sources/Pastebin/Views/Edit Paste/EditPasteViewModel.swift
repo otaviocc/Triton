@@ -67,6 +67,8 @@ final class EditPasteViewModel {
     // MARK: - Public
 
     func publishPaste() {
+        guard !isSubmitting, !shouldDismiss else { return }
+
         isSubmitting = true
 
         Task {
@@ -80,9 +82,7 @@ final class EditPasteViewModel {
                     isListed: isListed
                 )
                 shouldDismiss = true
-            } catch {
-                // Error handled by defer
-            }
+            } catch {}
         }
     }
 

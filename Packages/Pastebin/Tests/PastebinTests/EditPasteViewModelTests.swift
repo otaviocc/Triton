@@ -163,6 +163,72 @@ struct EditPasteViewModelTests {
     }
 
     @Test
+    func `It should ignore a second submit while the paste is being published`() async {
+        // Given
+        let repository = PastebinRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
+        let viewModel = makeViewModel(content: "Notes", repository: repository)
+
+        viewModel.publishPaste()
+        await wait { !repository.calls.isEmpty }
+
+        // When
+        viewModel.publishPaste()
+        repository.resumeSuspendedCalls()
+        await wait { !viewModel.isSubmitting }
+
+        let firstCall = PastebinRepositoryProtocolMock.Call.createOrUpdatePaste(
+            address: "alice",
+            title: "notes",
+            content: "Notes",
+            isListed: false
+        )
+        let nextCall = PastebinRepositoryProtocolMock.Call.createOrUpdatePaste(
+            address: "alice",
+            title: "notes",
+            content: "New notes",
+            isListed: false
+        )
+
+        viewModel.content = "New notes"
+        viewModel.publishPaste()
+        await wait { repository.calls.contains(nextCall) }
+
+        // Then
+        #expect(
+            repository.calls == [firstCall, nextCall],
+            "It should publish the paste once while it is in flight and accept the next submit once it has failed"
+        )
+    }
+
+    @Test
+    func `It should ignore a submit after the paste is published`() async {
+        // Given
+        let repository = PastebinRepositoryProtocolMock()
+        let viewModel = makeViewModel(content: "Notes", repository: repository)
+
+        viewModel.publishPaste()
+        await wait { viewModel.shouldDismiss && !viewModel.isSubmitting }
+
+        // When
+        viewModel.content = "New notes"
+        viewModel.publishPaste()
+        let isSubmittingAgain = viewModel.isSubmitting
+        await wait { !viewModel.isSubmitting }
+
+        // Then
+        #expect(
+            !isSubmittingAgain,
+            "It should not start submitting again"
+        )
+        #expect(
+            repository.calls == [
+                .createOrUpdatePaste(address: "alice", title: "notes", content: "Notes", isListed: false)
+            ],
+            "It should publish the paste only once"
+        )
+    }
+
+    @Test
     func `It should stay open when publishing the paste fails`() async {
         // Given
         let repository = PastebinRepositoryProtocolMock(shouldFail: true, suspendsCalls: true)
