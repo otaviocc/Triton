@@ -44,5 +44,6 @@ jobs:
             -scheme OMG \
             -configuration Debug \
             -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
             | xcpretty || exit 1
         continue-on-error: false
