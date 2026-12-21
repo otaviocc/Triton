@@ -82,7 +82,7 @@ Use of Mother Object pattern for creating reusable fixtures for SwiftUI Previews
 Decision to distribute the application directly outside the Mac App Store, as a `.zip` on GitHub Releases and a Homebrew cask, prioritizing development velocity and cost efficiency while maintaining security through code signing and notarization. Updates stay manual; the app only tells the user a newer release exists.
 
 ### [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md)
-Decision (proposed) to check GitHub Releases once per launch through a new GitHubAPI package and an UpdateCheck feature whose repository returns its result instead of caching it in SwiftData, and to show a link to a newer release at the bottom of the macOS sidebar, without downloading or installing it.
+Decision to check GitHub Releases once per launch through a new GitHubAPI package and an UpdateCheck feature whose repository returns its result instead of caching it in SwiftData, and to show a link to a newer release at the bottom of the macOS sidebar, without downloading or installing it.
 
 ## Build Configuration
 

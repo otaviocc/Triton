@@ -1,6 +1,6 @@
 # ADR-021: Launch-Time Update Check Against GitHub Releases
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-20
 
