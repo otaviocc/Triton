@@ -1,6 +1,6 @@
 # ADR-020: Accept Only the OAuth Callback of a Login the App Started
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-20
 
