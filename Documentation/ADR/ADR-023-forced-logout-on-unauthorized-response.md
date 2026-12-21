@@ -20,7 +20,7 @@ Any 401 from omg.lol to a request sent with the current access token logs the us
 2. **Compare-and-clear:** `AuthSessionServiceProtocol.invalidateAccessToken(_:)` logs out only when the token it is given is still the current one, by calling `setAccessToken(nil)`. A 401 for a stale token, or one that arrives while logged out, changes nothing.
 3. **The normal logout path:** `setAccessToken(nil)` clears the keychain, emits `false` to login state observers and a logout event, so each SwiftData PersistenceService clears its store ([ADR-013](ADR-013-repository-caching-and-streaming-patterns.md)), `AccountUpdatePersistenceService` calls `sessionService.clearSession()` to clear the stored account and selected address, and the view models that observe login state (`AuthAppViewModel`, `SidebarViewModel`, `StatusAppViewModel`) switch to their logged-out state, as on any other logout.
 4. **Silent:** The app shows no alert or message for a forced logout.
-5. **Composition in the app target:** The decorators are composed once, where `TritonEnvironment` registers the static `NetworkClientProtocol`: `ActivityTrackingNetworkClient(client: UnauthorizedResponseNetworkClient(client: <OMGAPIFactory client>, ...), monitor: ...)`. The app target is the only place that knows both OMGAPI and `AuthSessionServiceProtocol`, so the decorator takes closures instead of depending on AuthSession. Features keep receiving one `any NetworkClientProtocol` and do not know which decorators it has. A new cross-cutting behaviour for every omg.lol request is another decorator added to this chain, not a change in the features.
+5. **Composition in the app target:** The decorators are composed once, where `TritonEnvironment` registers the static `NetworkClientProtocol`, through the `NetworkClientProtocol` extension method OMGAPI declares beside each decorator, which wraps the receiver and returns the decorator; the last call is outermost: `<OMGAPIFactory client>.reportingUnauthorizedResponses(tokenProvider: ..., onUnauthorized: ...).trackingActivity(in: ...)`. The app target is the only place that knows both OMGAPI and `AuthSessionServiceProtocol`, so the decorator takes closures instead of depending on AuthSession. Features keep receiving one `any NetworkClientProtocol` and do not know which decorators it has. A new cross-cutting behaviour for every omg.lol request is another decorator, with its own extension method, added to this chain, not a change in the features.
 6. **omg.lol only:** The GitHub client from `GitHubAPIFactory` is unauthenticated and is not wrapped ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md)).
 
 **Consequences:**
@@ -41,7 +41,7 @@ Any 401 from omg.lol to a request sent with the current access token logs the us
 ### Neutral
 
 - **Errors still propagate:** The request that got the 401 still throws, so the screen that sent it may show its error as the app switches to its logged-out state.
-- **Order of decorators:** `ActivityTrackingNetworkClient` is outermost, so the activity bar counts the request until the decorator below it has called `onUnauthorized` and rethrown.
+- **Order of decorators:** `ActivityTrackingNetworkClient` is outermost, its `trackingActivity(in:)` the last call in the chain, so the activity bar counts the request until the decorator below it has called `onUnauthorized` and rethrown.
 
 **Related Decisions:**
 

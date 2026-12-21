@@ -65,3 +65,18 @@ public struct UnauthorizedResponseNetworkClient: NetworkClientProtocol {
         }
     }
 }
+
+public extension NetworkClientProtocol {
+
+    /// Wraps this client so a 401 is reported to `onUnauthorized` with the token the request was sent with.
+    func reportingUnauthorizedResponses(
+        tokenProvider: @escaping @Sendable () async -> String?,
+        onUnauthorized: @escaping @Sendable (String) async -> Void
+    ) -> UnauthorizedResponseNetworkClient {
+        .init(
+            client: self,
+            tokenProvider: tokenProvider,
+            onUnauthorized: onUnauthorized
+        )
+    }
+}

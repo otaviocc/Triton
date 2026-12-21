@@ -74,24 +74,20 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             allocation: .static
         ) { container in
             let authSessionService = container.resolve() as any AuthSessionServiceProtocol
-            let client = networkClient.makeOMGAPIClient {
-                await authSessionService.accessToken
-            }
 
-            let unauthorizedResponseClient = UnauthorizedResponseNetworkClient(
-                client: client,
-                tokenProvider: {
+            return networkClient
+                .makeOMGAPIClient {
                     await authSessionService.accessToken
-                },
-                onUnauthorized: { token in
-                    await authSessionService.invalidateAccessToken(token)
                 }
-            )
-
-            return ActivityTrackingNetworkClient(
-                client: unauthorizedResponseClient,
-                monitor: container.resolve()
-            )
+                .reportingUnauthorizedResponses(
+                    tokenProvider: {
+                        await authSessionService.accessToken
+                    },
+                    onUnauthorized: { token in
+                        await authSessionService.invalidateAccessToken(token)
+                    }
+                )
+                .trackingActivity(in: container.resolve())
         }
 
         // Register feature factory
