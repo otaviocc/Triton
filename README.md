@@ -1,5 +1,10 @@
 # Triton
 
+[![Build](https://github.com/otaviocc/Triton/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/otaviocc/Triton/actions/workflows/build.yml)
+[![Unit Tests](https://github.com/otaviocc/Triton/actions/workflows/unit-tests.yml/badge.svg?branch=main)](https://github.com/otaviocc/Triton/actions/workflows/unit-tests.yml)
+[![Latest Release](https://img.shields.io/github/v/release/otaviocc/Triton)](https://github.com/otaviocc/Triton/releases/latest)
+[![License](https://img.shields.io/github/license/otaviocc/Triton)](LICENSE)
+
 A native macOS client for [omg.lol](https://omg.lol), built with SwiftUI. Triton is a highly modular, multilayered application that brings all your omg.lol services to your desktop with a clean, native macOS experience.
 
 <img width="1200" height="550" src="https://github.com/user-attachments/assets/cde42aa3-8747-4c63-b8c2-38f92f89d0b1" />
