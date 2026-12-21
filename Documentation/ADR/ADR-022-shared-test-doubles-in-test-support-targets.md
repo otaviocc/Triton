@@ -1,6 +1,6 @@
 # ADR-022: Shared Test Doubles in TestSupport Targets
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Date:** 2026-12-21
 
