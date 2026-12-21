@@ -95,7 +95,7 @@ Decision to drive `DEVELOPMENT_TEAM`, the bundle-identifier prefix, and the omg.
 Decision to unit test repositories, services and view models with one `<Feature>Tests` target per package and one Swift Testing file per type, `<Protocol>Mock` doubles separate from the preview Mothers, in `Stubs/` when one target uses them and in TestSupport targets when several do (ADR-022), real actors built through their factories with in-memory persistence, and a polling `wait` helper instead of fixed sleeps. Piloted in `PURLsTests` and followed in `WebpageTests`, `NowTests`, `WeblogTests`, `PastebinTests`, `PicsTests`, `WordwrapTests`, `AccountUpdateTests`, `AccountTests`, `SidebarTests`, `DesignSystemTests` and `UpdateCheckTests`, and in Status and Auth with one test target per layer.
 
 ### [ADR-022: Shared Test Doubles in TestSupport Targets](ADR-022-shared-test-doubles-in-test-support-targets.md)
-Decision (proposed) to write a Mock that several test targets use once, as a public type in a `TestSupport` library target beside its protocol (`SessionServiceTestSupport`, `AuthSessionServiceTestSupport`, `ClipboardServiceTestSupport`), or in the local `MicroClientTestSupport` package for the external `NetworkClientProtocol`, that only test targets depend on, while Mocks used by one target stay in its `Stubs/`.
+Decision to write a Mock that several test targets use once, as a public type in a `TestSupport` library target beside its protocol (`SessionServiceTestSupport`, `AuthSessionServiceTestSupport`, `ClipboardServiceTestSupport`), or in the local `MicroClientTestSupport` package for the external `NetworkClientProtocol`, that only test targets depend on, while Mocks used by one target stay in its `Stubs/`.
 
 ## Security
 
