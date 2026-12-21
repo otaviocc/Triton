@@ -94,7 +94,7 @@ Decision to unit test repositories, services and view models with one `<Feature>
 ## Security
 
 ### [ADR-020: Accept Only the OAuth Callback of a Login the App Started](ADR-020-oauth-callback-validation.md)
-Decision (proposed) that `AuthRepository` issues a per-attempt OAuth `state`, accepts a callback only with the configured scheme, the `authenticate` host, the matching `state` and a non-empty code, consumes the state on match, and reports each rejection as a typed `AuthCallbackError`.
+Decision that `AuthRepository` issues a per-attempt OAuth `state`, accepts a callback only with the configured scheme, the `authenticate` host, the matching `state` and a non-empty code, consumes the state on match, and reports each rejection as a typed `AuthCallbackError`.
 
 ## Contributing
 
