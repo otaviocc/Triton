@@ -22,10 +22,12 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Foundation
 import PastebinPersistenceService
 import PastebinRepository
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 @testable import PastebinNetworkService
 

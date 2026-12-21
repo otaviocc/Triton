@@ -24,6 +24,7 @@
 
 import Foundation
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 @testable import PURLs
 

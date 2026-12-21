@@ -23,6 +23,7 @@
 // swiftlint:disable identifier_name
 
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 @testable import Account
 

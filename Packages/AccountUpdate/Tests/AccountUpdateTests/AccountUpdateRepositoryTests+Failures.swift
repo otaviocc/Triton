@@ -22,6 +22,7 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Testing
 
 extension AccountUpdateRepositoryTests {

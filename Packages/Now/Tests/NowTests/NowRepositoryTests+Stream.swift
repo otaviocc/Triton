@@ -22,10 +22,12 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Foundation
 import NowNetworkService
 import NowRepository
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 
 extension NowRepositoryTests {

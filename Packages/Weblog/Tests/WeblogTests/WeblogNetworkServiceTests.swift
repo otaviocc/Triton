@@ -25,6 +25,7 @@
 import Foundation
 import FoundationExtensions
 import MicroClient
+import MicroClientTestSupport
 import Testing
 import WeblogNetworkService
 
@@ -48,6 +49,18 @@ struct WeblogNetworkServiceTests {
             case .deleteEntry: "/address/alice/weblog/delete/abc"
             }
         }
+
+        var method: HTTPMethod {
+            switch self {
+            case .fetchEntries, .fetchEntry: .get
+            case .createEntry, .updateEntry: .post
+            case .deleteEntry: .delete
+            }
+        }
+
+        var endpoint: NetworkClientProtocolMock.Endpoint {
+            .init(method: method, path: path)
+        }
     }
 
     // MARK: - Tests
@@ -57,7 +70,7 @@ struct WeblogNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/weblog/entries": makeEntriesData(
+                .init(method: .get, path: "/address/alice/weblog/entries"): makeEntriesData(
                     entries: [
                         makeEntryJSON(
                             id: "hello",
@@ -95,7 +108,7 @@ struct WeblogNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/weblog/entries": makeEntriesData(
+                .init(method: .get, path: "/address/alice/weblog/entries"): makeEntriesData(
                     entries: [
                         makeEntryJSON(id: "hello", type: "post"),
                         makeEntryJSON(id: "about", type: "page"),
@@ -121,7 +134,7 @@ struct WeblogNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/weblog/entry/abc": makeSingleEntryData(
+                .init(method: .get, path: "/address/alice/weblog/entry/abc"): makeSingleEntryData(
                     entry: makeEntryJSON(id: "abc", type: "page")
                 )
             ]
@@ -149,7 +162,9 @@ struct WeblogNetworkServiceTests {
         // Given
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/weblog/entry": makeCreateOrUpdateData(id: "hello")]
+            responses: [
+                .init(method: .post, path: "/address/alice/weblog/entry"): makeCreateOrUpdateData(id: "hello")
+            ]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -188,7 +203,9 @@ struct WeblogNetworkServiceTests {
         // Given
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/weblog/entry/abc": makeCreateOrUpdateData(id: "abc")]
+            responses: [
+                .init(method: .post, path: "/address/alice/weblog/entry/abc"): makeCreateOrUpdateData(id: "abc")
+            ]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -246,7 +263,7 @@ struct WeblogNetworkServiceTests {
         operation: Operation
     ) async {
         // Given
-        let networkClient = NetworkClientProtocolMock(failingPaths: [operation.path])
+        let networkClient = NetworkClientProtocolMock(failingEndpoints: [operation.endpoint])
         let networkService = makeNetworkService(networkClient: networkClient)
 
         // When

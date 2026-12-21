@@ -22,8 +22,10 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Foundation
 import SessionServiceInterface
+import SessionServiceTestSupport
 import SwiftData
 import Testing
 import WordwrapPersistenceService

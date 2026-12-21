@@ -25,6 +25,7 @@
 import Foundation
 import PicsAltTextService
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 @testable import Pics
 

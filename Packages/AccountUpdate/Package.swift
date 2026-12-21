@@ -28,6 +28,10 @@ let package = Package(
             path: "../AuthSession"
         ),
         .package(
+            name: "MicroClientTestSupport",
+            path: "../MicroClientTestSupport"
+        ),
+        .package(
             url: "https://github.com/otaviocc/MicroContainer.git",
             from: "0.0.6"
         ),
@@ -71,6 +75,9 @@ let package = Package(
         .testTarget(
             name: "AccountUpdateTests",
             dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                .product(name: "SessionServiceTestSupport", package: "SessionService"),
+                "MicroClientTestSupport",
                 "AccountUpdateNetworkService",
                 "AccountUpdatePersistenceService",
                 "AccountUpdateRepository",

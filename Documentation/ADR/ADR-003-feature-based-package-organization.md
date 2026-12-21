@@ -37,7 +37,8 @@ FeatureName/
 │   └── FeatureNameService/             # Extra service layer, only where needed (PicsAltTextService)
 └── Tests/                              # One folder per test target
     └── FeatureNameTests/
-        └── Stubs/                      # <Protocol>Mock doubles for tests (ADR-019)
+        └── Stubs/                      # <Protocol>Mock doubles only this target uses (ADR-019);
+                                        # shared Mocks come from TestSupport products (ADR-022)
 ```
 
 **Public API Surface:**
@@ -62,8 +63,9 @@ Each feature has its own `Environment` struct that:
 **Feature Categories:**
 
 - **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics, UpdateCheck
-- **Infrastructure Packages:** OMGAPI, GitHubAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar
+- **Infrastructure Packages:** OMGAPI, GitHubAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar, and MicroClientTestSupport, which only test targets use
 - **Utility Packages:** FoundationExtensions, Utilities (the `Archiver` and `ClipboardService` targets)
+- **TestSupport targets:** SessionService, AuthSession and Utilities also expose `SessionServiceTestSupport`, `AuthSessionServiceTestSupport` and `ClipboardServiceTestSupport`, each holding a Mock that several test targets share ([ADR-022](ADR-022-shared-test-doubles-in-test-support-targets.md))
 
 **Integration with Main App:**
 

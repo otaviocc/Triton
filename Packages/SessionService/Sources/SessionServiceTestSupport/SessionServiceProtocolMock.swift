@@ -23,14 +23,26 @@
 import SessionServiceInterface
 import Synchronization
 
-final class SessionServiceProtocolMock: SessionServiceProtocol {
+/// An in-memory session service for tests that broadcasts every change and records what it was asked.
+public final class SessionServiceProtocolMock: SessionServiceProtocol {
 
     // MARK: - Nested types
+
+    /// A mutating request the mock received, in order.
+    public enum Call: Equatable, Sendable {
+
+        case setCurrentAccount(CurrentAccount)
+        case setSelectedAddress(SelectedAddress)
+        case clearSession
+    }
 
     private struct State {
 
         var account: Account
         var address: Address
+        var calls: [Call] = []
+        var activeAccountObserverCount = 0
+        var activeAddressObserverCount = 0
         var accountContinuations: [AsyncStream<Account>.Continuation] = []
         var addressContinuations: [AsyncStream<Address>.Continuation] = []
         var sessionContinuations: [AsyncStream<Session>.Continuation] = []
@@ -55,33 +67,64 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
 
     private let state: Mutex<State>
 
-    var account: Account {
+    public var account: Account {
         get async { accountSnapshot }
     }
 
-    var address: Address {
+    public var address: Address {
         get async { addressSnapshot }
     }
 
-    var accountSnapshot: Account {
+    public var accountSnapshot: Account {
         state.withLock { $0.account }
     }
 
-    var addressSnapshot: Address {
+    public var addressSnapshot: Address {
         state.withLock { $0.address }
     }
 
-    var accountObserverCount: Int {
+    /// Every mutating request so far, oldest first.
+    public var calls: [Call] {
+        state.withLock { $0.calls }
+    }
+
+    /// Every address passed to `setSelectedAddress(_:)`, oldest first.
+    public var selectedAddresses: [SelectedAddress] {
+        calls.compactMap { call in
+            guard case let .setSelectedAddress(address) = call else { return nil }
+            return address
+        }
+    }
+
+    /// The number of `observeAccount()` streams ever created, including finished ones.
+    public var accountObserverCount: Int {
         state.withLock { $0.accountContinuations.count }
     }
 
-    var sessionObserverCount: Int {
+    /// The number of `observeAddress()` streams ever created, including finished ones.
+    public var addressObserverCount: Int {
+        state.withLock { $0.addressContinuations.count }
+    }
+
+    /// The number of `observeSession()` streams ever created, including finished ones.
+    public var sessionObserverCount: Int {
         state.withLock { $0.sessionContinuations.count }
+    }
+
+    /// The number of `observeAccount()` streams that have not terminated yet.
+    public var activeAccountObserverCount: Int {
+        state.withLock { $0.activeAccountObserverCount }
+    }
+
+    /// The number of `observeAddress()` streams that have not terminated yet.
+    public var activeAddressObserverCount: Int {
+        state.withLock { $0.activeAddressObserverCount }
     }
 
     // MARK: - Lifecycle
 
-    init(
+    /// Starts with the given account and address, logged out and without an address by default.
+    public init(
         account: Account = .notSynchronized,
         address: Address = .notSet
     ) {
@@ -90,29 +133,39 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
 
     // MARK: - Public
 
-    func observeAccount() -> AsyncStream<Account> {
+    public func observeAccount() -> AsyncStream<Account> {
         let (stream, continuation) = AsyncStream<Account>.makeStream()
+
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { $0.activeAccountObserverCount -= 1 }
+        }
 
         state.withLock { state in
             continuation.yield(state.account)
             state.accountContinuations.append(continuation)
+            state.activeAccountObserverCount += 1
         }
 
         return stream
     }
 
-    func observeAddress() -> AsyncStream<Address> {
+    public func observeAddress() -> AsyncStream<Address> {
         let (stream, continuation) = AsyncStream<Address>.makeStream()
+
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { $0.activeAddressObserverCount -= 1 }
+        }
 
         state.withLock { state in
             continuation.yield(state.address)
             state.addressContinuations.append(continuation)
+            state.activeAddressObserverCount += 1
         }
 
         return stream
     }
 
-    func observeSession() -> AsyncStream<Session> {
+    public func observeSession() -> AsyncStream<Session> {
         let (stream, continuation) = AsyncStream<Session>.makeStream()
 
         state.withLock { state in
@@ -123,28 +176,31 @@ final class SessionServiceProtocolMock: SessionServiceProtocol {
         return stream
     }
 
-    func setCurrentAccount(
+    public func setCurrentAccount(
         _ currentAccount: CurrentAccount
     ) async {
         state.withLock { state in
             state.account = .account(current: currentAccount)
+            state.calls.append(.setCurrentAccount(currentAccount))
             state.broadcast()
         }
     }
 
-    func setSelectedAddress(
+    public func setSelectedAddress(
         _ address: SelectedAddress
     ) async {
         state.withLock { state in
             state.address = .address(current: address)
+            state.calls.append(.setSelectedAddress(address))
             state.broadcast()
         }
     }
 
-    func clearSession() async {
+    public func clearSession() async {
         state.withLock { state in
             state.account = .notSynchronized
             state.address = .notSet
+            state.calls.append(.clearSession)
             state.broadcast()
         }
     }

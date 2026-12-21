@@ -49,7 +49,10 @@ let package = Package(
         ),
         .testTarget(
             name: "AccountTests",
-            dependencies: ["Account"]
+            dependencies: [
+                .product(name: "SessionServiceTestSupport", package: "SessionService"),
+                "Account"
+            ]
         )
     ]
 )

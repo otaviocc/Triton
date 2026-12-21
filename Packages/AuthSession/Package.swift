@@ -16,6 +16,10 @@ let package = Package(
         .library(
             name: "AuthSessionServiceInterface",
             targets: ["AuthSessionServiceInterface"]
+        ),
+        .library(
+            name: "AuthSessionServiceTestSupport",
+            targets: ["AuthSessionServiceTestSupport"]
         )
     ],
     dependencies: [],
@@ -26,6 +30,10 @@ let package = Package(
         ),
         .target(
             name: "AuthSessionService",
+            dependencies: ["AuthSessionServiceInterface"]
+        ),
+        .target(
+            name: "AuthSessionServiceTestSupport",
             dependencies: ["AuthSessionServiceInterface"]
         ),
         .testTarget(

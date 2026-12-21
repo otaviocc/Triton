@@ -23,6 +23,7 @@
 // swiftlint:disable identifier_name
 
 import AuthPersistenceService
+import AuthSessionServiceTestSupport
 import Testing
 
 struct AuthPersistenceServiceTests {

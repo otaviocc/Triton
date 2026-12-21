@@ -24,6 +24,7 @@
 
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import StatusNetworkService
 import Testing
 
@@ -33,7 +34,7 @@ struct StatusNetworkServiceTests {
     func `It should return the mapped latest statuses`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/statuslog/latest": makeStatusesData()]
+            responses: [.init(method: .get, path: "/statuslog/latest"): makeStatusesData()]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -77,7 +78,7 @@ struct StatusNetworkServiceTests {
     func `It should post the status to the given address without refetching`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/statuses": makeShareStatusData()]
+            responses: [.init(method: .post, path: "/address/alice/statuses"): makeShareStatusData()]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -109,8 +110,8 @@ struct StatusNetworkServiceTests {
     func `It should throw when fetching fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/statuslog/latest": makeStatusesData()],
-            failingPaths: ["/statuslog/latest"]
+            responses: [.init(method: .get, path: "/statuslog/latest"): makeStatusesData()],
+            failingEndpoints: [.init(method: .get, path: "/statuslog/latest")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 
@@ -130,8 +131,8 @@ struct StatusNetworkServiceTests {
     func `It should throw when posting fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/statuses": makeShareStatusData()],
-            failingPaths: ["/address/alice/statuses"]
+            responses: [.init(method: .post, path: "/address/alice/statuses"): makeShareStatusData()],
+            failingEndpoints: [.init(method: .post, path: "/address/alice/statuses")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 

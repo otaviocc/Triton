@@ -24,6 +24,7 @@
 
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import Testing
 @testable import WordwrapNetworkService
 

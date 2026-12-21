@@ -23,34 +23,64 @@
 import Foundation
 import MicroClient
 
-actor NetworkClientProtocolMock: NetworkClientProtocol {
+/// A `NetworkClientProtocol` double that records requests and answers or fails by endpoint.
+public actor NetworkClientProtocolMock: NetworkClientProtocol {
 
     // MARK: - Nested types
 
-    struct Failure: Error {}
+    /// The error thrown for a failing endpoint.
+    public struct Failure: Error {
 
-    struct Endpoint: Hashable {
-
-        let method: HTTPMethod
-        let path: String
+        public init() {}
     }
 
-    struct Request: Equatable {
+    /// The method and path a response or failure is registered for.
+    public struct Endpoint: Hashable, Sendable {
 
-        let method: HTTPMethod
-        let path: String
-        let body: Data?
+        public let method: HTTPMethod
+        public let path: String
+
+        public init(
+            method: HTTPMethod,
+            path: String
+        ) {
+            self.method = method
+            self.path = path
+        }
+    }
+
+    /// A recorded request; a `Data` body is kept as is, any other body is JSON-encoded.
+    public struct Request: Equatable, Sendable {
+
+        public let method: HTTPMethod
+        public let path: String
+        public let queryItems: [URLQueryItem]
+        public let body: Data?
+
+        public init(
+            method: HTTPMethod,
+            path: String,
+            queryItems: [URLQueryItem] = [],
+            body: Data?
+        ) {
+            self.method = method
+            self.path = path
+            self.queryItems = queryItems
+            self.body = body
+        }
     }
 
     // MARK: - Properties
 
-    private(set) var requests: [Request] = []
+    /// Every request run so far, in order.
+    public private(set) var requests: [Request] = []
     private var responses: [Endpoint: Data]
     private var failingEndpoints: Set<Endpoint>
 
     // MARK: - Lifecycle
 
-    init(
+    /// Creates a mock that answers `{}` for any endpoint without a registered response.
+    public init(
         responses: [Endpoint: Data] = [:],
         failingEndpoints: Set<Endpoint> = []
     ) {
@@ -60,7 +90,7 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
 
     // MARK: - Public
 
-    func run<ResponseModel>(
+    public func run<ResponseModel>(
         _ networkRequest: NetworkRequest<some Any, ResponseModel>
     ) async throws -> NetworkResponse<ResponseModel> {
         let endpoint = Endpoint(
@@ -72,7 +102,10 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
             Request(
                 method: endpoint.method,
                 path: endpoint.path,
-                body: networkRequest.body.map { try JSONEncoder().encode($0) }
+                queryItems: networkRequest.queryItems,
+                body: networkRequest.body.map { body in
+                    try body as? Data ?? JSONEncoder().encode(body)
+                }
             )
         )
 
@@ -89,16 +122,23 @@ actor NetworkClientProtocolMock: NetworkClientProtocol {
         )
     }
 
-    func setResponse(
+    /// Registers the data returned for the endpoint from now on.
+    public func setResponse(
         _ data: Data,
         for endpoint: Endpoint
     ) {
         responses[endpoint] = data
     }
 
-    func stopFailing(
-        _ endpoint: Endpoint
+    /// Makes the endpoint throw `Failure`, or stop throwing it.
+    public func setFailing(
+        _ isFailing: Bool,
+        for endpoint: Endpoint
     ) {
-        failingEndpoints.remove(endpoint)
+        if isFailing {
+            failingEndpoints.insert(endpoint)
+        } else {
+            failingEndpoints.remove(endpoint)
+        }
     }
 }

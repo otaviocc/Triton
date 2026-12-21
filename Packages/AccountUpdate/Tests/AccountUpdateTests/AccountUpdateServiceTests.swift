@@ -23,9 +23,12 @@
 // swiftlint:disable identifier_name
 
 import AccountUpdateService
+import AuthSessionServiceTestSupport
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 
 struct AccountUpdateServiceTests {
@@ -130,18 +133,18 @@ struct AccountUpdateServiceTests {
 
             await wait {
                 sessionService.calls.count == 3
-                    && authSessionService.loginStateObserverCount == 1
+                    && authSessionService.activeLoginStateObserverCount == 1
             }
 
             withExtendedLifetime(service) {}
         }
 
         // When
-        await wait { authSessionService.loginStateObserverCount == 0 }
+        await wait { authSessionService.activeLoginStateObserverCount == 0 }
 
         // Then
         #expect(
-            authSessionService.loginStateObserverCount == 0,
+            authSessionService.activeLoginStateObserverCount == 0,
             "It should release the repository and its login observation with the service"
         )
     }

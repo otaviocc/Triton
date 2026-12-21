@@ -44,7 +44,10 @@ let package = Package(
         ),
         .testTarget(
             name: "SidebarTests",
-            dependencies: ["Sidebar"]
+            dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                "Sidebar"
+            ]
         )
     ]
 )
