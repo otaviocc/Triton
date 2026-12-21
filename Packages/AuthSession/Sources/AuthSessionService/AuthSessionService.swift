@@ -104,6 +104,12 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
         }
     }
 
+    public func invalidateAccessToken(_ token: String) async {
+        guard token == _accessToken else { return }
+
+        await setAccessToken(nil)
+    }
+
     public nonisolated func observeLoginState() -> AsyncStream<Bool> {
         let id = UUID()
 
@@ -131,6 +137,8 @@ public actor AuthSessionService: AuthSessionServiceProtocol {
             }
         }
     }
+
+    // MARK: - Private
 
     private func addLoginStateObserver(
         id: UUID,

@@ -70,6 +70,12 @@
                 _isLoggedIn = token != nil
             }
 
+            func invalidateAccessToken(_ token: String) async {
+                guard token == _accessToken else { return }
+
+                await setAccessToken(nil)
+            }
+
             nonisolated func observeLoginState() -> AsyncStream<Bool> {
                 AsyncStream { continuation in
                     Task {

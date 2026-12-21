@@ -32,7 +32,7 @@ I chose to build and use MicroClient as the HTTP communication library for the O
 4. **NetworkService layer:** Each feature's NetworkService runs requests through `NetworkClientProtocol`
 5. **Async/await:** All network calls use async/await for clean asynchronous code
 6. **Interceptors:** `BearerAuthorizationInterceptor` adds the access token, read through a token provider closure
-7. **Activity tracking:** The app wraps the omg.lol client in `ActivityTrackingNetworkClient`, which reports in-flight requests to `NetworkActivityMonitor` for the sidebar's activity bar. The GitHub client is not wrapped
+7. **Decorators:** The app wraps the omg.lol client in `NetworkClientProtocol` decorators from OMGAPI, composed in `TritonEnvironment`: `ActivityTrackingNetworkClient`, outermost, reports in-flight requests to `NetworkActivityMonitor` for the sidebar's activity bar, and `UnauthorizedResponseNetworkClient` reports any 401 to a request sent with a token, passing the token it read, and `AuthSessionService.invalidateAccessToken(_:)` logs out only if that token is still current ([ADR-023](ADR-023-forced-logout-on-unauthorized-response.md)). The GitHub client is not wrapped
 8. **One API package per remote service:** The GitHub REST API has its own package, GitHubAPI, shaped like OMGAPI: `GitHubAPIFactory` builds an unauthenticated `NetworkClient` for `https://api.github.com` with no interceptors, `ReleasesRequestFactory` creates the requests, and `LatestReleaseResponse` is the DTO. Only `UpdateCheckNetworkService` uses it ([ADR-021](ADR-021-launch-time-update-check-against-github-releases.md))
 
 **Example Usage:**
@@ -101,7 +101,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 - **GitHubAPI package:** Contains GitHubAPIFactory, `ReleasesRequestFactory` and `LatestReleaseResponse` for the GitHub REST API
 - **NetworkService layer:** Each feature's NetworkService depends on OMGAPI and uses MicroClient. `UpdateCheckNetworkService` depends on GitHubAPI instead
 - **Repository coordination:** Repositories consume NetworkService protocols
-- **Error handling:** Network errors propagate as thrown errors through the repository to the view model. The exception is the refetch after a mutation the server accepted, which is best-effort and swallows its error (see ADR-013). `UpdateAvailableViewModel` drops a failed update check and shows nothing (see ADR-021)
+- **Error handling:** Network errors propagate as thrown errors through the repository to the view model. The exception is the refetch after a mutation the server accepted, which is best-effort and swallows its error (see ADR-013). `UpdateAvailableViewModel` drops a failed update check and shows nothing (see ADR-021). A 401 from omg.lol still propagates, and also logs the user out (see ADR-023)
 
 **Related Decisions:**
 
@@ -109,6 +109,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 - [ADR-004: Migration from Combine to Async/Await](ADR-004-migration-from-combine-to-async-await.md) - MicroClient built with async/await support
 - [ADR-012: DTO-Based Data Flow](ADR-012-dto-based-data-flow.md) - Request/response models in OMGAPI
 - [ADR-021: Launch-Time Update Check Against GitHub Releases](ADR-021-launch-time-update-check-against-github-releases.md) - The second API package, GitHubAPI
+- [ADR-023: Forced Logout on an Unauthorized omg.lol Response](ADR-023-forced-logout-on-unauthorized-response.md) - The 401 decorator on the omg.lol client
 
 **Notes:**
 
