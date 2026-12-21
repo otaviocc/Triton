@@ -146,6 +146,31 @@ struct UnauthorizedResponseNetworkClientTests {
         )
     }
 
+    @Test
+    func `It should wrap the receiver when built with reportingUnauthorizedResponses`() async {
+        // Given
+        let client = StubNetworkClient(error: statusCodeError(401))
+            .reportingUnauthorizedResponses(
+                tokenProvider: { "token" },
+                onUnauthorized: { [recorder] in await recorder.record($0) }
+            )
+
+        // When
+        let error = await #expect(throws: NetworkClientError.self) {
+            try await client.run(request)
+        }
+
+        // Then
+        #expect(
+            statusCode(of: error) == 401,
+            "It should rethrow the receiver's 401 error"
+        )
+        #expect(
+            await recorder.tokens == ["token"],
+            "It should report the token when the receiver gets a 401"
+        )
+    }
+
     // MARK: - Private
 
     private func makeClient(

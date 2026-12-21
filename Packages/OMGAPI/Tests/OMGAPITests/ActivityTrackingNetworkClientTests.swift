@@ -117,6 +117,33 @@ struct ActivityTrackingNetworkClientTests {
         )
     }
 
+    @Test
+    func `It should wrap the receiver when built with trackingActivity`() async throws {
+        // Given
+        let gate = GatedNetworkClient()
+        let client = gate.trackingActivity(in: monitor)
+
+        // When
+        let task = Task { try await client.run(request) }
+        await waitForPendingRequests(1, in: gate)
+
+        // Then
+        #expect(
+            monitor.isActive,
+            "It should be active while the receiver's request is in flight"
+        )
+
+        // When
+        await gate.releaseOne()
+        _ = try await task.value
+
+        // Then
+        #expect(
+            !monitor.isActive,
+            "It should be idle once the receiver's request returns"
+        )
+    }
+
     // MARK: - Private
 
     private func waitForPendingRequests(

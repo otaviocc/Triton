@@ -59,3 +59,16 @@ public struct ActivityTrackingNetworkClient: NetworkClientProtocol {
         }
     }
 }
+
+public extension NetworkClientProtocol {
+
+    /// Wraps this client so each request it runs is reported to `monitor`.
+    func trackingActivity(
+        in monitor: NetworkActivityMonitor
+    ) -> ActivityTrackingNetworkClient {
+        .init(
+            client: self,
+            monitor: monitor
+        )
+    }
+}
