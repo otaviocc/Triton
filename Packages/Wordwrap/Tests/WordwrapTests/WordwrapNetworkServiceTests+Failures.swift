@@ -22,6 +22,7 @@
 
 // swiftlint:disable identifier_name
 
+import MicroClientTestSupport
 import Testing
 import WordwrapNetworkService
 
@@ -48,7 +49,7 @@ extension WordwrapNetworkServiceTests {
         }
 
         await networkClient.setResponse(makeEntriesData([Self.secondEntryJSON]), for: Self.entriesEndpoint)
-        await networkClient.stopFailing(Self.entriesEndpoint)
+        await networkClient.setFailing(false, for: Self.entriesEndpoint)
         try await networkService.fetchEntries(for: "alice")
 
         // Then

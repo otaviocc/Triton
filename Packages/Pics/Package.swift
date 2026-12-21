@@ -44,6 +44,10 @@ let package = Package(
             path: "../FoundationExtensions"
         ),
         .package(
+            name: "MicroClientTestSupport",
+            path: "../MicroClientTestSupport"
+        ),
+        .package(
             url: "https://github.com/otaviocc/MicroClient.git",
             from: "0.0.27"
         ),
@@ -96,6 +100,10 @@ let package = Package(
         .testTarget(
             name: "PicsTests",
             dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                .product(name: "ClipboardServiceTestSupport", package: "Utilities"),
+                .product(name: "SessionServiceTestSupport", package: "SessionService"),
+                "MicroClientTestSupport",
                 "Pics",
                 "PicsAltTextService"
             ]

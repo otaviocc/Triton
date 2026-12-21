@@ -22,7 +22,9 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Foundation
+import SessionServiceTestSupport
 import Testing
 import WeblogPersistenceService
 import WeblogRepository

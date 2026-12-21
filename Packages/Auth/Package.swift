@@ -28,6 +28,10 @@ let package = Package(
             path: "../AuthSession"
         ),
         .package(
+            name: "MicroClientTestSupport",
+            path: "../MicroClientTestSupport"
+        ),
+        .package(
             url: "https://github.com/otaviocc/MicroClient.git",
             from: "0.0.27"
         ),
@@ -53,7 +57,10 @@ let package = Package(
         ),
         .testTarget(
             name: "AuthNetworkServiceTests",
-            dependencies: ["AuthNetworkService"]
+            dependencies: [
+                "AuthNetworkService",
+                "MicroClientTestSupport"
+            ]
         ),
         .target(
             name: "AuthPersistenceService",
@@ -63,7 +70,10 @@ let package = Package(
         ),
         .testTarget(
             name: "AuthPersistenceServiceTests",
-            dependencies: ["AuthPersistenceService"]
+            dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                "AuthPersistenceService"
+            ]
         ),
         .target(
             name: "AuthRepository",

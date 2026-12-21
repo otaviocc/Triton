@@ -23,6 +23,7 @@
 // swiftlint:disable identifier_name
 
 import Foundation
+import MicroClientTestSupport
 import Testing
 import UpdateCheckNetworkService
 import UpdateCheckRepository

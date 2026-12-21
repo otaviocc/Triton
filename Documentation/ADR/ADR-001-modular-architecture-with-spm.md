@@ -14,7 +14,7 @@ When designing the OMG application architecture, I wanted to establish a solid f
 
 **Decision:**
 
-I chose Swift Package Manager as the foundation for a modular architecture, organizing the codebase into discrete packages within a `Packages/` directory from the outset. Each of the 22 packages represents either a feature domain (Auth, Status, Account, etc.) or infrastructure concern (OMGAPI, GitHubAPI, DesignSystem, SessionService, etc.).
+I chose Swift Package Manager as the foundation for a modular architecture, organizing the codebase into discrete packages within a `Packages/` directory from the outset. Each of the 23 packages represents either a feature domain (Auth, Status, Account, etc.) or infrastructure concern (OMGAPI, GitHubAPI, DesignSystem, SessionService, etc.). One of them, MicroClientTestSupport, holds only a test double that test targets share ([ADR-022](ADR-022-shared-test-doubles-in-test-support-targets.md)).
 
 Key principles of this SPM-based architecture:
 

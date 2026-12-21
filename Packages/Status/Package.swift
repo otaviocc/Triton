@@ -40,6 +40,10 @@ let package = Package(
             path: "../Utilities"
         ),
         .package(
+            name: "MicroClientTestSupport",
+            path: "../MicroClientTestSupport"
+        ),
+        .package(
             url: "https://github.com/otaviocc/MicroClient.git",
             from: "0.0.27"
         ),
@@ -71,7 +75,10 @@ let package = Package(
         ),
         .testTarget(
             name: "StatusNetworkServiceTests",
-            dependencies: ["StatusNetworkService"]
+            dependencies: [
+                "MicroClientTestSupport",
+                "StatusNetworkService"
+            ]
         ),
         .target(
             name: "StatusPersistenceService",
@@ -81,7 +88,10 @@ let package = Package(
         ),
         .testTarget(
             name: "StatusPersistenceServiceTests",
-            dependencies: ["StatusPersistenceService"]
+            dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                "StatusPersistenceService"
+            ]
         ),
         .target(
             name: "StatusRepository",
@@ -93,11 +103,19 @@ let package = Package(
         ),
         .testTarget(
             name: "StatusRepositoryTests",
-            dependencies: ["StatusRepository"]
+            dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                "StatusRepository"
+            ]
         ),
         .testTarget(
             name: "StatusTests",
-            dependencies: ["Status"]
+            dependencies: [
+                .product(name: "AuthSessionServiceTestSupport", package: "AuthSession"),
+                .product(name: "ClipboardServiceTestSupport", package: "Utilities"),
+                .product(name: "SessionServiceTestSupport", package: "SessionService"),
+                "Status"
+            ]
         )
     ]
 )

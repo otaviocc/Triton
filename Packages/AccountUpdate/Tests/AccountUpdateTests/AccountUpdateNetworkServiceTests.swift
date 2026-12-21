@@ -25,6 +25,7 @@
 import AccountUpdateNetworkService
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import Testing
 
 struct AccountUpdateNetworkServiceTests {

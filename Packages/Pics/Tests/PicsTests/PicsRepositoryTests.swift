@@ -22,11 +22,13 @@
 
 // swiftlint:disable identifier_name
 
+import AuthSessionServiceTestSupport
 import Foundation
 import PicsNetworkService
 import PicsPersistenceService
 import PicsRepository
 import SessionServiceInterface
+import SessionServiceTestSupport
 import SwiftData
 import Testing
 

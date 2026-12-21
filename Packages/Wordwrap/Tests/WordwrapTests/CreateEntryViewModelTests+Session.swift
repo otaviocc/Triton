@@ -22,6 +22,7 @@
 
 // swiftlint:disable identifier_name
 
+import SessionServiceTestSupport
 import Testing
 @testable import Wordwrap
 

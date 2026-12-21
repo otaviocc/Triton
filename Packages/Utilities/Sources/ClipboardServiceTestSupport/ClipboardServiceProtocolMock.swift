@@ -20,52 +20,30 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import AuthSessionServiceInterface
-import Synchronization
+import ClipboardService
+import Foundation
 
-final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
+/// A clipboard test double that records the strings it is asked to copy.
+public final class ClipboardServiceProtocolMock: ClipboardServiceProtocol {
 
     // MARK: - Properties
 
-    private let logoutContinuations = Mutex<[AsyncStream<Void>.Continuation]>([])
+    public private(set) var copiedStrings: [String] = []
 
-    var accessToken: String? {
-        get async { "test-token" }
-    }
+    // MARK: - Lifecycle
 
-    var isLoggedIn: Bool {
-        get async { true }
-    }
-
-    var isLoggedInSnapshot: Bool {
-        true
-    }
-
-    var logoutObserverCount: Int {
-        logoutContinuations.withLock { $0.count }
-    }
+    public init() {}
 
     // MARK: - Public
 
-    func setAccessToken(
-        _ token: String?
-    ) async {}
-
-    func observeLoginState() -> AsyncStream<Bool> {
-        AsyncStream { $0.yield(true) }
+    public func copy(
+        _ string: String
+    ) {
+        copiedStrings.append(string)
     }
 
-    func observeLogoutEvents() -> AsyncStream<Void> {
-        let (stream, continuation) = AsyncStream<Void>.makeStream()
-
-        logoutContinuations.withLock { $0.append(continuation) }
-
-        return stream
-    }
-
-    func logOut() {
-        logoutContinuations.withLock { continuations in
-            continuations.forEach { $0.yield() }
-        }
-    }
+    public func copy(
+        _ data: Data,
+        type: String
+    ) {}
 }

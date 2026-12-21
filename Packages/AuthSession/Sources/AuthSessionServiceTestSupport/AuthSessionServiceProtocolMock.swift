@@ -23,73 +23,106 @@
 import AuthSessionServiceInterface
 import Synchronization
 
-final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
+/// An auth session test double that records token writes, counts observers and lets a test log in and out.
+public final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
 
     // MARK: - Nested types
 
     private struct State {
 
-        var isLoggedIn: Bool
+        var accessToken: String?
         var isLoggedInReadCount = 0
+        var setAccessTokenCalls: [String?] = []
         var nextObserverID = 0
+        var loginStateObserverCount = 0
         var loginStateContinuations: [Int: AsyncStream<Bool>.Continuation] = [:]
         var logoutContinuations: [AsyncStream<Void>.Continuation] = []
     }
 
     // MARK: - Properties
 
+    private static let loggedInToken = "test-token"
+
     private let state: Mutex<State>
 
-    var accessToken: String? {
-        get async { isLoggedInSnapshot ? "test-token" : nil }
+    public var accessToken: String? {
+        get async { state.withLock { $0.accessToken } }
     }
 
-    var isLoggedIn: Bool {
+    public var isLoggedIn: Bool {
         get async {
             state.withLock { state in
                 state.isLoggedInReadCount += 1
-                return state.isLoggedIn
+                return state.accessToken != nil
             }
         }
     }
 
-    var isLoggedInSnapshot: Bool {
-        state.withLock { $0.isLoggedIn }
+    public var isLoggedInSnapshot: Bool {
+        state.withLock { $0.accessToken != nil }
     }
 
-    var isLoggedInReadCount: Int {
+    /// How many times `isLoggedIn` was read, so a test can wait for an event that leaves no other trace.
+    public var isLoggedInReadCount: Int {
         state.withLock { $0.isLoggedInReadCount }
     }
 
-    var loginStateObserverCount: Int {
+    /// The tokens passed to `setAccessToken(_:)`, in order.
+    public var setAccessTokenCalls: [String?] {
+        state.withLock { $0.setAccessTokenCalls }
+    }
+
+    /// The number of `observeLoginState()` streams ever created, including finished ones.
+    public var loginStateObserverCount: Int {
+        state.withLock { $0.loginStateObserverCount }
+    }
+
+    /// The number of `observeLoginState()` streams that have not terminated yet.
+    public var activeLoginStateObserverCount: Int {
         state.withLock { $0.loginStateContinuations.count }
     }
 
-    var logoutObserverCount: Int {
+    /// The number of `observeLogoutEvents()` streams ever created, including finished ones.
+    public var logoutObserverCount: Int {
         state.withLock { $0.logoutContinuations.count }
     }
 
     // MARK: - Lifecycle
 
-    init(
+    /// Starts logged in with a placeholder token, or logged out.
+    public init(
         isLoggedIn: Bool = true
     ) {
-        state = Mutex(State(isLoggedIn: isLoggedIn))
+        state = Mutex(State(accessToken: isLoggedIn ? Self.loggedInToken : nil))
+    }
+
+    /// Starts with the given token, logged in when it is not `nil`.
+    public init(
+        accessToken: String?
+    ) {
+        state = Mutex(State(accessToken: accessToken))
     }
 
     // MARK: - Public
 
-    func setAccessToken(
+    public func setAccessToken(
         _ token: String?
-    ) async {}
+    ) async {
+        state.withLock { state in
+            state.setAccessTokenCalls.append(token)
+        }
 
-    func observeLoginState() -> AsyncStream<Bool> {
+        setToken(token)
+    }
+
+    public func observeLoginState() -> AsyncStream<Bool> {
         let (stream, continuation) = AsyncStream<Bool>.makeStream()
 
         let id = state.withLock { state in
             let id = state.nextObserverID
             state.nextObserverID += 1
-            continuation.yield(state.isLoggedIn)
+            state.loginStateObserverCount += 1
+            continuation.yield(state.accessToken != nil)
             state.loginStateContinuations[id] = continuation
             return id
         }
@@ -103,7 +136,7 @@ final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
         return stream
     }
 
-    func observeLogoutEvents() -> AsyncStream<Void> {
+    public func observeLogoutEvents() -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream<Void>.makeStream()
 
         state.withLock { state in
@@ -113,12 +146,14 @@ final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
         return stream
     }
 
-    func logIn() {
-        setLoggedIn(true)
+    /// Logs in with a placeholder token and broadcasts `true` to every login state observer.
+    public func logIn() {
+        setToken(Self.loggedInToken)
     }
 
-    func logOut() {
-        guard setLoggedIn(false) else { return }
+    /// Logs out, broadcasting `false` to every login state observer and an event to every logout observer.
+    public func logOut() {
+        setToken(nil)
 
         state.withLock { state in
             state.logoutContinuations.forEach { $0.yield() }
@@ -127,16 +162,12 @@ final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
 
     // MARK: - Private
 
-    @discardableResult
-    private func setLoggedIn(
-        _ isLoggedIn: Bool
-    ) -> Bool {
+    private func setToken(
+        _ token: String?
+    ) {
         state.withLock { state in
-            guard state.isLoggedIn != isLoggedIn else { return false }
-
-            state.isLoggedIn = isLoggedIn
-            state.loginStateContinuations.values.forEach { $0.yield(isLoggedIn) }
-            return true
+            state.accessToken = token
+            state.loginStateContinuations.values.forEach { $0.yield(token != nil) }
         }
     }
 }

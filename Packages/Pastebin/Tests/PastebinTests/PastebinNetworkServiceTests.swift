@@ -24,6 +24,7 @@
 
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import Testing
 @testable import PastebinNetworkService
 
@@ -34,7 +35,7 @@ struct PastebinNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/pastebin": makePastesData(
+                .init(method: .get, path: "/address/alice/pastebin"): makePastesData(
                     entries: [
                         #"{"title":"notes","content":"Notes","modified_on":100,"listed":1}"#,
                         #"{"title":"todo","content":"Todo","modified_on":200,"listed":0}"#
@@ -74,7 +75,7 @@ struct PastebinNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/pastebin": makePastesData(
+                .init(method: .get, path: "/address/alice/pastebin"): makePastesData(
                     entries: [#"{"title":"notes","content":"Notes","modified_on":100}"#]
                 )
             ]
@@ -98,7 +99,9 @@ struct PastebinNetworkServiceTests {
     func `It should create or update a paste without refetching the list`() async throws {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            responses: ["/address/alice/pastebin": makeCreateOrUpdatePasteData(title: "notes")]
+            responses: [
+                .init(method: .post, path: "/address/alice/pastebin"): makeCreateOrUpdatePasteData(title: "notes")
+            ]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.pastesStream().makeAsyncIterator()
@@ -129,7 +132,7 @@ struct PastebinNetworkServiceTests {
 
         await networkClient.setResponse(
             makePastesData(entries: [#"{"title":"todo","content":"Todo","modified_on":1,"listed":0}"#]),
-            for: "/address/alice/pastebin"
+            for: .init(method: .get, path: "/address/alice/pastebin")
         )
         try await networkService.fetchPastes(for: "alice")
 
@@ -162,11 +165,11 @@ struct PastebinNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/pastebin": makePastesData(
+                .init(method: .get, path: "/address/alice/pastebin"): makePastesData(
                     entries: [#"{"title":"notes","content":"Notes","modified_on":1,"listed":1}"#]
                 )
             ],
-            failingPaths: ["/address/alice/pastebin"]
+            failingEndpoints: [.init(method: .get, path: "/address/alice/pastebin")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.pastesStream().makeAsyncIterator()
@@ -179,7 +182,7 @@ struct PastebinNetworkServiceTests {
             try await networkService.fetchPastes(for: "alice")
         }
 
-        await networkClient.setFailing(false, for: "/address/alice/pastebin")
+        await networkClient.setFailing(false, for: .init(method: .get, path: "/address/alice/pastebin"))
         try await networkService.fetchPastes(for: "alice")
 
         // Then
@@ -196,11 +199,11 @@ struct PastebinNetworkServiceTests {
         // Given
         let networkClient = NetworkClientProtocolMock(
             responses: [
-                "/address/alice/pastebin": makePastesData(
+                .init(method: .get, path: "/address/alice/pastebin"): makePastesData(
                     entries: [#"{"title":"todo","content":"Todo","modified_on":1,"listed":0}"#]
                 )
             ],
-            failingPaths: ["/address/alice/pastebin"]
+            failingEndpoints: [.init(method: .post, path: "/address/alice/pastebin")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
         var iterator = networkService.pastesStream().makeAsyncIterator()
@@ -219,7 +222,6 @@ struct PastebinNetworkServiceTests {
         }
 
         let requestsAfterFailure = await networkClient.requests.count
-        await networkClient.setFailing(false, for: "/address/alice/pastebin")
         try await networkService.fetchPastes(for: "alice")
 
         // Then
@@ -239,7 +241,7 @@ struct PastebinNetworkServiceTests {
     func `It should throw when deleting fails`() async {
         // Given
         let networkClient = NetworkClientProtocolMock(
-            failingPaths: ["/address/alice/pastebin/notes"]
+            failingEndpoints: [.init(method: .delete, path: "/address/alice/pastebin/notes")]
         )
         let networkService = makeNetworkService(networkClient: networkClient)
 

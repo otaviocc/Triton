@@ -22,6 +22,7 @@
 
 // swiftlint:disable identifier_name
 
+import ClipboardServiceTestSupport
 import Foundation
 import Testing
 import WordwrapPersistenceService

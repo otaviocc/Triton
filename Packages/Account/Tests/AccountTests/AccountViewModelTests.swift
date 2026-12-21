@@ -25,6 +25,7 @@
 import Foundation
 import Observation
 import SessionServiceInterface
+import SessionServiceTestSupport
 import Testing
 @testable import Account
 

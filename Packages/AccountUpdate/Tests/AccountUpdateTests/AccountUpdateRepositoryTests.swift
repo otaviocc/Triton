@@ -24,6 +24,7 @@
 
 import AccountUpdatePersistenceService
 import AccountUpdateRepository
+import AuthSessionServiceTestSupport
 import Foundation
 import Testing
 @testable import AccountUpdateNetworkService
@@ -209,7 +210,7 @@ struct AccountUpdateRepositoryTests {
 
             await wait {
                 persistenceService.receivedAccounts.count == 3
-                    && authSessionService.loginStateObserverCount == 1
+                    && authSessionService.activeLoginStateObserverCount == 1
             }
         }
 
@@ -222,10 +223,10 @@ struct AccountUpdateRepositoryTests {
             "It should not be kept alive by its timer or login observation tasks"
         )
 
-        await wait { authSessionService.loginStateObserverCount == 0 }
+        await wait { authSessionService.activeLoginStateObserverCount == 0 }
 
         #expect(
-            authSessionService.loginStateObserverCount == 0,
+            authSessionService.activeLoginStateObserverCount == 0,
             "It should stop observing the login state once deallocated"
         )
     }

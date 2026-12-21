@@ -16,6 +16,10 @@ let package = Package(
         .library(
             name: "SessionServiceInterface",
             targets: ["SessionServiceInterface"]
+        ),
+        .library(
+            name: "SessionServiceTestSupport",
+            targets: ["SessionServiceTestSupport"]
         )
     ],
     dependencies: [
@@ -43,6 +47,12 @@ let package = Package(
         .target(
             name: "SessionServiceInterface",
             dependencies: []
+        ),
+        .target(
+            name: "SessionServiceTestSupport",
+            dependencies: [
+                "SessionServiceInterface"
+            ]
         )
     ]
 )

@@ -281,7 +281,7 @@ Every Mother lives in a `Fixtures/` folder of the target that uses it. A fixture
 
 **Integration with Testing:**
 
-Unit tests do not use Mothers. A Mother's fakes do nothing and record nothing, so tests use the `<Protocol>Mock` doubles in each test target's `Stubs/` folder instead ([ADR-019](ADR-019-unit-testing-conventions.md)). Some tests written before that decision still use Mothers: `UploadViewModelTests` (`PicsAltTextServiceMother`, `DataMother`), `CreateEntryViewModelTests`, `WordwrapAppViewModelTests` and `EntriesListViewModelTests` (`WordwrapRepositoryMother`, `AuthSessionServiceMother`, `EntriesListViewModelMother`), and `AuthSessionServiceTests` (`KeychainStoreMother`).
+Unit tests do not use Mothers. A Mother's fakes do nothing and record nothing, so tests use `<Protocol>Mock` doubles instead, from the test target's `Stubs/` folder or, when several targets share one, from a TestSupport target ([ADR-019](ADR-019-unit-testing-conventions.md), [ADR-022](ADR-022-shared-test-doubles-in-test-support-targets.md)). Some tests written before that decision still use Mothers: `UploadViewModelTests` (`PicsAltTextServiceMother`, `DataMother`), `CreateEntryViewModelTests`, `WordwrapAppViewModelTests` and `EntriesListViewModelTests` (`WordwrapRepositoryMother`, `AuthSessionServiceMother`, `EntriesListViewModelMother`), and `AuthSessionServiceTests` (`KeychainStoreMother`).
 
 **Related Decisions:**
 

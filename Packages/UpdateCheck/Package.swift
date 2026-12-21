@@ -20,6 +20,10 @@ let package = Package(
             path: "../GitHubAPI"
         ),
         .package(
+            name: "MicroClientTestSupport",
+            path: "../MicroClientTestSupport"
+        ),
+        .package(
             url: "https://github.com/otaviocc/MicroClient.git",
             from: "0.0.27"
         ),
@@ -52,7 +56,10 @@ let package = Package(
         ),
         .testTarget(
             name: "UpdateCheckTests",
-            dependencies: ["UpdateCheck"]
+            dependencies: [
+                "MicroClientTestSupport",
+                "UpdateCheck"
+            ]
         )
     ]
 )

@@ -25,6 +25,7 @@
 import AuthNetworkService
 import Foundation
 import MicroClient
+import MicroClientTestSupport
 import OMGAPI
 import Testing
 

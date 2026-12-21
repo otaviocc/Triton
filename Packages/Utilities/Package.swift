@@ -16,6 +16,10 @@ let package = Package(
         .library(
             name: "ClipboardService",
             targets: ["ClipboardService"]
+        ),
+        .library(
+            name: "ClipboardServiceTestSupport",
+            targets: ["ClipboardServiceTestSupport"]
         )
     ],
     dependencies: [],
@@ -27,6 +31,10 @@ let package = Package(
         .target(
             name: "ClipboardService",
             dependencies: []
+        ),
+        .target(
+            name: "ClipboardServiceTestSupport",
+            dependencies: ["ClipboardService"]
         ),
         .testTarget(
             name: "ArchiverTests",
