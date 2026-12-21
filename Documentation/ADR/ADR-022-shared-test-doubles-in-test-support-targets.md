@@ -92,4 +92,4 @@ The four shared Mocks are used by these test targets:
 | `ClipboardServiceTestSupport` | Utilities | `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusTests`, `WeblogTests`, `WordwrapTests` |
 | `MicroClientTestSupport` | MicroClientTestSupport | `AccountUpdateTests`, `AuthNetworkServiceTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusNetworkServiceTests`, `UpdateCheckTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
 
-`OMGAPITests` keeps its own `GatedNetworkClient` in `Stubs/`: it is a different double, used by that target only.
+`OMGAPITests` keeps its own `GatedNetworkClient` and `StubNetworkClient` in `Stubs/`: they are different doubles, used by that target only.

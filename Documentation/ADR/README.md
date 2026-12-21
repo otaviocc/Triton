@@ -102,6 +102,9 @@ Decision to write a Mock that several test targets use once, as a public type in
 ### [ADR-020: Accept Only the OAuth Callback of a Login the App Started](ADR-020-oauth-callback-validation.md)
 Decision that `AuthRepository` issues a per-attempt OAuth `state`, accepts a callback only with the configured scheme, the `authenticate` host, the matching `state` and a non-empty code, consumes the state on match, and reports each rejection as a typed `AuthCallbackError`.
 
+### [ADR-023: Forced Logout on an Unauthorized omg.lol Response](ADR-023-forced-logout-on-unauthorized-response.md)
+Decision that a 401 from omg.lol to a request sent with the current access token silently logs the user out through `AuthSessionServiceProtocol.invalidateAccessToken(_:)`, which compares before clearing, detected by the `UnauthorizedResponseNetworkClient` decorator that the app target composes with `ActivityTrackingNetworkClient` around the shared omg.lol client.
+
 ## Contributing
 
 When making significant architectural decisions:

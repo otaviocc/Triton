@@ -73,6 +73,9 @@ public protocol AuthSessionServiceProtocol: Sendable {
     /// - Parameter token: The access token to store, or `nil` to log out and clear the token.
     func setAccessToken(_ token: String?) async
 
+    /// Logs out only when `token` is still the current access token, so a stale token cannot end a newer session.
+    func invalidateAccessToken(_ token: String) async
+
     /// Provides a stream of authentication state changes.
     ///
     /// This method returns an AsyncStream that emits the current authentication state

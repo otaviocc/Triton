@@ -147,4 +147,85 @@ struct AuthSessionServiceTests {
             "It should yielded the first value correctly"
         )
     }
+
+    @Test
+    func `It should log out when invalidating the current access token`() async {
+        // Given
+        await service.setAccessToken("1b302f5c-157a-4caf-b450-8e1f7cde01ab")
+
+        // When
+        await service.invalidateAccessToken("1b302f5c-157a-4caf-b450-8e1f7cde01ab")
+
+        // Then
+        let isLoggedIn = await service.isLoggedIn
+        let accessToken = await service.accessToken
+
+        #expect(
+            !isLoggedIn,
+            "It should be logged out"
+        )
+
+        #expect(
+            accessToken == nil,
+            "It should clear the access token"
+        )
+
+        #expect(
+            fakeKeychainStore.wrappedValue == nil,
+            "It should clear the keychain"
+        )
+    }
+
+    @Test
+    func `It should keep the session when invalidating a stale access token`() async {
+        // Given
+        await service.setAccessToken("1b302f5c-157a-4caf-b450-8e1f7cde01ab")
+
+        // When
+        await service.invalidateAccessToken("9f1c2d3e-0000-4caf-b450-8e1f7cde01ab")
+
+        // Then
+        let isLoggedIn = await service.isLoggedIn
+        let accessToken = await service.accessToken
+
+        #expect(
+            isLoggedIn,
+            "It should stay logged in"
+        )
+
+        #expect(
+            accessToken == "1b302f5c-157a-4caf-b450-8e1f7cde01ab",
+            "It should keep the current access token"
+        )
+
+        #expect(
+            fakeKeychainStore.wrappedValue == "1b302f5c-157a-4caf-b450-8e1f7cde01ab",
+            "It should keep the keychain entry"
+        )
+    }
+
+    @Test
+    func `It should do nothing when invalidating a token while logged out`() async {
+        // When
+        await service.invalidateAccessToken("1b302f5c-157a-4caf-b450-8e1f7cde01ab")
+
+        // Then
+        let isLoggedIn = await service.isLoggedIn
+        let accessToken = await service.accessToken
+
+        #expect(
+            !isLoggedIn,
+            "It should stay logged out"
+        )
+
+        #expect(
+            accessToken == nil,
+            "It should keep the access token empty"
+        )
+
+        #expect(
+            fakeKeychainStore.wrappedValue == nil,
+            "It should leave the keychain empty"
+        )
+    }
 }

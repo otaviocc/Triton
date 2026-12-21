@@ -78,8 +78,18 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
                 await authSessionService.accessToken
             }
 
-            return ActivityTrackingNetworkClient(
+            let unauthorizedResponseClient = UnauthorizedResponseNetworkClient(
                 client: client,
+                tokenProvider: {
+                    await authSessionService.accessToken
+                },
+                onUnauthorized: { token in
+                    await authSessionService.invalidateAccessToken(token)
+                }
+            )
+
+            return ActivityTrackingNetworkClient(
+                client: unauthorizedResponseClient,
                 monitor: container.resolve()
             )
         }

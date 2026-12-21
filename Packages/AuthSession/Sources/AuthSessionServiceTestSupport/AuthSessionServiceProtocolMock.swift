@@ -115,6 +115,16 @@ public final class AuthSessionServiceProtocolMock: AuthSessionServiceProtocol {
         setToken(token)
     }
 
+    public func invalidateAccessToken(
+        _ token: String
+    ) async {
+        let isCurrentToken = state.withLock { $0.accessToken == token }
+
+        guard isCurrentToken else { return }
+
+        logOut()
+    }
+
     public func observeLoginState() -> AsyncStream<Bool> {
         let (stream, continuation) = AsyncStream<Bool>.makeStream()
 
