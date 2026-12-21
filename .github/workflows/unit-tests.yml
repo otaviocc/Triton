@@ -1,6 +1,8 @@
 name: Unit Tests
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
@@ -36,6 +38,7 @@ jobs:
 
       - name: Run OMG Tests
         run: |
+          set -o pipefail
           xcodebuild test \
             -project OMG.xcodeproj \
             -scheme OMG \
