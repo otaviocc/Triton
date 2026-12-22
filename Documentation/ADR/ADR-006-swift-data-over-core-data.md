@@ -23,7 +23,7 @@ I migrated from Core Data to Swift Data for all persistence in the OMG applicati
 **Key Implementation Patterns:**
 
 1. **@Model macro:** Persistence models marked with `@Model`, defined in each feature's PersistenceService target
-2. **ModelContainer:** In the eight features that cache content (Status, PURLs, Now, Webpage, Pastebin, Wordwrap, Weblog, Pics), the PersistenceService factory creates its own named `ModelContainer`. The repository exposes it and the feature environment passes it to the views
+2. **ModelContainer:** In the nine features that cache content (Status, PURLs, Now, Webpage, Pastebin, Wordwrap, Charms, Weblog, Pics), the PersistenceService factory creates its own named `ModelContainer`. The repository exposes it and the feature environment passes it to the views
 3. **Main context:** PersistenceService implementations write through `container.mainContext` in `@MainActor` methods
 4. **Value types in, models out:** Repositories hand the service `Storable…` structs. Only the service creates `@Model` instances
 5. **Query patterns:** Views read with `@Query`, using `FetchDescriptor` factories that the PersistenceService target provides. Writes go through the PersistenceService protocol

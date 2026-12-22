@@ -6,7 +6,7 @@
 
 **Context:**
 
-Content items throughout the application (PURLs, pictures, weblog entries, pastes, Wordwrap entries, statuses) need consistent sharing capabilities. Users should be able to:
+Content items throughout the application (PURLs, pictures, weblog entries, pastes, Wordwrap entries, charms, statuses) need consistent sharing capabilities. Users should be able to:
 
 1. **Copy URLs** in various formats (plain URL, Markdown)
 2. **Share externally** using system share sheet
@@ -43,6 +43,7 @@ A group whose actions need a public URL is hidden when the item has none. A view
 | `WeblogEntryView` | `WeblogEntryContextMenu` | Groups 2 and 3 are hidden for drafts |
 | `PasteView` | `PasteContextMenu` | Groups 2 and 3 are hidden for unlisted pastes |
 | `EntryView` (Wordwrap) | `EntryContextMenu` | Copy Text is always shown, URL actions only for public entries |
+| `GivenCharmView` | `GivenCharmContextMenu` | Group 1 holds Give One Back, which opens the Give a Charm window, and Hide or Show Note. It is hidden when neither applies. Copy and share use the charm's Charmodex URL. Delete Note removes only the note, and is hidden unless the charm was received with one |
 | `StatusView` | `StatusContextMenu` | Copy, open, quote and mute actions, no edit or delete |
 | `NowView`, `WebpageView` | `NowContextMenu`, `WebpageContextMenu` | Edit, plus Open in Browser for the current version |
 
@@ -50,7 +51,7 @@ A group whose actions need a public URL is hidden when the item has none. A view
 
 Each menu is a private `View` struct in the row's file, with the items inline in its `body`, and reads `openWindow` and `openURL` from the environment itself as needed.
 
-- The menus of rows that can be deleted (`PURLContextMenu`, `PictureContextMenu`, `WeblogEntryContextMenu`, `PasteContextMenu`, `EntryContextMenu`) take the SwiftData model, the feature's shared list view model and a binding to the row's delete confirmation flag.
+- The menus with a delete group (`PURLContextMenu`, `PictureContextMenu`, `WeblogEntryContextMenu`, `PasteContextMenu`, `EntryContextMenu`, `GivenCharmContextMenu`) take the SwiftData model, the feature's shared list view model and a binding to the row's delete confirmation flag.
 - `StatusContextMenu` takes the model and the list view model.
 - `NowContextMenu` and `WebpageContextMenu` take the model and `isCurrent`.
 

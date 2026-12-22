@@ -41,7 +41,7 @@ A Mock moves to a TestSupport target when a second test target needs it, and not
 
 A shared Mock carries the union of what its users need, so no test target needs a variant:
 
-- `NetworkClientProtocolMock` is keyed by `Endpoint` (an `HTTPMethod` and a path), takes `responses: [Endpoint: Data]` and `failingEndpoints: Set<Endpoint>` in its initialiser, and changes them later through `setResponse(_:for:)` and `setFailing(_:for:)`. It records each request's method, path, query items and body, keeping a `Data` body as it is and JSON-encoding any other.
+- `NetworkClientProtocolMock` is keyed by `Endpoint` (an `HTTPMethod` and a path), takes `responses: [Endpoint: Data]`, `failingEndpoints: Set<Endpoint>` and, for an endpoint that throws an error of its own instead of `Failure`, `failures: [Endpoint: any Error]` in its initialiser, and changes them later through `setResponse(_:for:)` and `setFailing(_:for:)`. It records each request's method, path, query items and body, keeping a `Data` body as it is and JSON-encoding any other.
 - Observer counters follow one convention on `SessionServiceProtocolMock` and `AuthSessionServiceProtocolMock`. `<x>ObserverCount` counts the streams ever created and never goes down, so a test can wait for a subscription. `active<X>ObserverCount` counts the streams that have not ended, so a test can wait for a released object to stop observing.
 
 **Consequences:**
@@ -87,9 +87,9 @@ The four shared Mocks are used by these test targets:
 
 | TestSupport target | Package | Test targets |
 |---|---|---|
-| `SessionServiceTestSupport` | SessionService | `AccountTests`, `AccountUpdateTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
-| `AuthSessionServiceTestSupport` | AuthSession | `AccountUpdateTests`, `AuthPersistenceServiceTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `SidebarTests`, `StatusPersistenceServiceTests`, `StatusRepositoryTests`, `StatusTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
-| `ClipboardServiceTestSupport` | Utilities | `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusTests`, `WeblogTests`, `WordwrapTests` |
-| `MicroClientTestSupport` | MicroClientTestSupport | `AccountUpdateTests`, `AuthNetworkServiceTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusNetworkServiceTests`, `UpdateCheckTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
+| `SessionServiceTestSupport` | SessionService | `AccountTests`, `AccountUpdateTests`, `CharmsTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
+| `AuthSessionServiceTestSupport` | AuthSession | `AccountUpdateTests`, `AuthPersistenceServiceTests`, `CharmsTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `SidebarTests`, `StatusPersistenceServiceTests`, `StatusRepositoryTests`, `StatusTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
+| `ClipboardServiceTestSupport` | Utilities | `CharmsTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusTests`, `WeblogTests`, `WordwrapTests` |
+| `MicroClientTestSupport` | MicroClientTestSupport | `AccountUpdateTests`, `AuthNetworkServiceTests`, `CharmsTests`, `NowTests`, `PastebinTests`, `PicsTests`, `PURLsTests`, `StatusNetworkServiceTests`, `UpdateCheckTests`, `WeblogTests`, `WebpageTests`, `WordwrapTests` |
 
 `OMGAPITests` keeps its own `GatedNetworkClient` and `StubNetworkClient` in `Stubs/`: they are different doubles, used by that target only.

@@ -27,6 +27,7 @@ import AccountUpdateService
 import Auth
 import AuthSessionService
 import AuthSessionServiceInterface
+import Charms
 import ClipboardService
 import Foundation
 import GitHubAPI
@@ -80,6 +81,7 @@ import Wordwrap
 /// - Web page creation and editing
 /// - Pastebin functionality
 /// - Wordwrap functionality
+/// - Charms functionality
 /// - Weblog posting and management
 /// - Application sidebar navigation
 /// - New version availability notice
@@ -198,6 +200,11 @@ protocol TritonEnvironmentProtocol {
     /// Provides Wordwrap entry creation, editing, sharing, and management functionality.
     var wordwrapAppFactory: WordwrapAppFactory { get }
 
+    /// Factory for creating Charms feature components.
+    ///
+    /// Provides the received and sent charms, the catalog of every charm, and charm giving.
+    var charmsAppFactory: CharmsAppFactory { get }
+
     /// Factory for creating Weblog feature components.
     ///
     /// Handles blog post creation, editing, and weblog management functionality.
@@ -281,6 +288,10 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
     }
 
     var wordwrapAppFactory: WordwrapAppFactory {
+        container.resolve()
+    }
+
+    var charmsAppFactory: CharmsAppFactory {
         container.resolve()
     }
 
@@ -481,6 +492,18 @@ struct TritonEnvironment: TritonEnvironmentProtocol {
             allocation: .static
         ) { container in
             WordwrapAppFactory(
+                networkClient: container.resolve(),
+                authSessionService: container.resolve(),
+                sessionService: container.resolve(),
+                clipboardService: container.resolve()
+            )
+        }
+
+        container.register(
+            type: CharmsAppFactory.self,
+            allocation: .static
+        ) { container in
+            CharmsAppFactory(
                 networkClient: container.resolve(),
                 authSessionService: container.resolve(),
                 sessionService: container.resolve(),

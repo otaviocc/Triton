@@ -32,6 +32,7 @@ enum SidebarItem: CaseIterable {
     case somePics
     case pastebin
     case wordwrap
+    case charms
     case account
     case logIn
     case logOut
@@ -46,7 +47,8 @@ enum SidebarItem: CaseIterable {
         .weblog,
         .somePics,
         .pastebin,
-        .wordwrap
+        .wordwrap,
+        .charms
     ]
 
     static func management(
@@ -69,6 +71,7 @@ enum SidebarItem: CaseIterable {
         case .somePics: "Pics"
         case .pastebin: "Pastebin"
         case .wordwrap: "Wordwrap"
+        case .charms: "Charms"
         case .account: "Account"
         case .logIn: "Sign In"
         case .logOut: "Sign Out"
@@ -85,6 +88,7 @@ enum SidebarItem: CaseIterable {
         case .somePics: .somePics
         case .pastebin: .pastebin
         case .wordwrap: .wordwrap
+        case .charms: .charms
         case .account: .account
         case .logIn: .auth
         case .logOut: .auth
@@ -101,6 +105,7 @@ enum SidebarItem: CaseIterable {
         case .somePics: "photo"
         case .pastebin: "clipboard"
         case .wordwrap: "text.word.spacing"
+        case .charms: "gift"
         case .account: "person.fill"
         case .logIn: "person.fill"
         case .logOut: "rectangle.portrait.and.arrow.right"

@@ -304,4 +304,49 @@ struct URLAddressTests {
             "It should handle weblog location without leading slash"
         )
     }
+
+    @Test
+    func `It should create charm case URL`() {
+        // Given
+        let address = "alice"
+
+        // When
+        let url = URL(charmCaseFor: address)
+
+        // Then
+        #expect(
+            url.absoluteString == "https://charms.lol/@alice",
+            "It should create charm case URL"
+        )
+    }
+
+    @Test
+    func `It should create sent charms URL`() {
+        // Given
+        let address = "alice"
+
+        // When
+        let url = URL(sentCharmsFor: address)
+
+        // Then
+        #expect(
+            url.absoluteString == "https://charms.lol/@alice/sent",
+            "It should create sent charms URL"
+        )
+    }
+
+    @Test
+    func `It should create Charmodex URL`() {
+        // Given
+        let charmID = "bug-hunter"
+
+        // When
+        let url = URL(charmodexFor: charmID)
+
+        // Then
+        #expect(
+            url.absoluteString == "https://charms.lol/charmodex#bug-hunter",
+            "It should create Charmodex URL"
+        )
+    }
 }

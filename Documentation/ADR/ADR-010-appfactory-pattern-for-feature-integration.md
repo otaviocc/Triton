@@ -80,7 +80,7 @@ public final class StatusAppFactory {
 
 `makeAppView()` builds every view model the feature's root view needs and passes them to its initializer. The root view (`StatusApp`, internal to the package) holds them in `@State` and hands them down to its child views.
 
-- A list feature gets two view models: the app view model (address, loading state, toolbar state) and one list view model that all rows share.
+- A list feature gets two view models: the app view model (address, loading state, toolbar state) and one list view model that all rows share. Charms gets a third, `CharmodexViewModel`, for its catalogue tab.
 - Views do not build view models in `body`, and they do not read a view model factory from the SwiftUI environment. No feature defines a `viewModelFactory` environment key.
 - In the features that store data in SwiftData, the factory injects the container with `.modelContainer(environment.modelContainer)`, so views can use `@Query`.
 - Window scenes are the exception: a scene such as `ComposeStatusScene` receives the feature `Environment` and builds its editor view model from `environment.viewModelFactory` when the window opens.
@@ -90,7 +90,7 @@ public final class StatusAppFactory {
 | Factory | `makeAppView()` | `makeScene()` | `makeSettingsView()` |
 |---|---|---|---|
 | `StatusAppFactory`, `PicsAppFactory` | yes | yes | yes |
-| `PURLsAppFactory`, `NowAppFactory`, `WebpageAppFactory`, `WeblogAppFactory`, `PastebinAppFactory`, `WordwrapAppFactory` | yes | yes | no |
+| `PURLsAppFactory`, `NowAppFactory`, `WebpageAppFactory`, `WeblogAppFactory`, `PastebinAppFactory`, `WordwrapAppFactory`, `CharmsAppFactory` | yes | yes | no |
 | `AccountAppFactory`, `AuthAppFactory` | yes | no | no |
 | `SidebarAppFactory` | `makeAppView(selection:)` | no | no |
 | `UpdateCheckAppFactory` | yes | no | no |

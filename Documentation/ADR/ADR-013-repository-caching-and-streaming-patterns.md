@@ -18,7 +18,7 @@ Repositories coordinate between NetworkService and PersistenceService layers, ma
 
 Every repository writes what it fetches from the network into SwiftData, and views read only from SwiftData. Repositories do this in one of two ways:
 
-- **Stream-based (PURLs, Now, Webpage, Pastebin, Wordwrap):** The network service emits every fetched collection through an `AsyncStream`. The repository listens to the stream and persists what arrives. This is the pattern described below.
+- **Stream-based (PURLs, Now, Webpage, Pastebin, Wordwrap, Charms):** The network service emits everything it fetches through an `AsyncStream`. The repository listens to the stream and persists what arrives. This is the pattern described below.
 - **Direct (Pics, Weblog, Statuslog, AccountUpdate):** The repository's fetch method awaits the network service's result and stores it itself. Statuslog and AccountUpdate also fetch on a timer, every 30 seconds and every hour.
 
 In both styles the cache, the queries and the refresh triggers are the same.
@@ -106,6 +106,10 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 
 Each stream carries the address its fetch was for: `FetchedPURLs`, `FetchedPastes`, `FetchedWebpage`, `FetchedNowPage` and `FetchedWordwrapEntries`. The repository stores what arrives under that address and does not read the session address, so a list that arrives after the user switched addresses still lands under the address it belongs to. The direct-style repositories do the same with the address they read before the request: `WeblogRepository` and `PicsRepository` store under it even if the session changed while the request was in flight.
 
+Charms fetches several kinds of content, and one stream carries them all: `FetchedCharmsContent` is an enum with a case for the catalogue, the artwork, the received charms, the sent charms and the settings. The last three carry their address. The catalogue and the artwork are the same for every address, so their cases carry none and they are stored without one.
+
+Charm artwork is fetched one charm at a time and only when it is not stored yet. `CharmsRepository` keeps the artwork requests in flight, so rows that show the same charm share one request. That needs a single repository, so `CharmsEnvironment` registers it `.static`, which `CharmsEnvironmentTests` guards.
+
 ### 3. SwiftData as Cache
 
 PersistenceServices own a SwiftData `ModelContainer`. The repository exposes it, the AppFactory injects it, and views query it directly:
@@ -133,13 +137,13 @@ struct PURLsListView: View {
 }
 ```
 
-Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. The repository passes the address it fetched for, so an empty collection clears that address's cached items and leaves other addresses alone. The same applies to derived models: `WeblogTag` and `SomeTag` carry the address, so storing one address's entries or pictures replaces only that address's tags.
+Storing a fetched collection inserts or updates every item and then deletes the cached items of that address that the server no longer returned. The repository passes the address it fetched for, so an empty collection clears that address's cached items and leaves other addresses alone. The same applies to derived models: `WeblogTag` and `SomeTag` carry the address, so storing one address's entries or pictures replaces only that address's tags. In Charms, the received and the sent charms of an address are replaced separately, and the catalogue is replaced as a whole.
 
 **Caching Strategy:**
 
 - **Write-through:** Every network fetch is persisted to Swift Data, via the stream or by the repository directly
 - **Read from cache:** Views use SwiftData @Query to read local data
-- **Explicit refresh:** A list fetches when it appears, and the Refresh command fetches on demand
+- **Explicit refresh:** A list fetches when it appears, and the Refresh command fetches on demand. Charm artwork is the exception: once stored, it is not fetched again until logout clears it
 - **Polling:** `StatusRepository` fetches when it starts and then every 30 seconds. `AccountUpdateRepository` refreshes the account every hour
 - **No complex merge:** Network data is source of truth, overwrites local
 - **No optimistic updates:** A change reaches the cache only after the server accepted it
@@ -163,11 +167,11 @@ Current approach: **Server wins** (last-write-wins)
 
 **Cache Invalidation:**
 
-- **Explicit fetch:** Repository `fetchPURLs()` method triggers network call. It returns without fetching when the user is signed out or no address is selected
-- **Signed out mutations:** A repository that checks login throws its typed `<Feature>RepositoryError.notLoggedIn` from a create, update or delete instead of calling the network, for example `PURLsRepositoryError.notLoggedIn`. PURLs, Pastebin, Webpage, Now, Wordwrap, Weblog and Pics do this. `StatusRepository` does not check login
-- **Create and update:** The collection is fetched again for the address passed to the mutation, not the session's current address. In PURLs the network service does this inside `addPURL`. In Pastebin, Webpage, Now, Wordwrap and Weblog the repository calls the fetch after the network service returns. In Pics the view model calls `fetchPictures(for:)` after the mutation, with the address it uploaded to or edited on. `UploadViewModel` reads `selectedAddress` once, at the start of its task, and uses it for both calls. `fetchPictures(for:)` checks login but never reads the session, unlike `fetchPictures()`, which the list and the Refresh command still use. In Statuslog the view model calls `fetchStatuses()` after posting, because the timeline is not per address
+- **Explicit fetch:** Repository `fetchPURLs()` method triggers network call. It returns without fetching when the user is signed out or no address is selected. The Charms catalogue and artwork need only a signed-in user
+- **Signed out mutations:** A repository that checks login throws its typed `<Feature>RepositoryError.notLoggedIn` from a create, update or delete instead of calling the network, for example `PURLsRepositoryError.notLoggedIn`. PURLs, Pastebin, Webpage, Now, Wordwrap, Charms, Weblog and Pics do this. `StatusRepository` does not check login
+- **Create and update:** The collection is fetched again for the address passed to the mutation, not the session's current address. In PURLs the network service does this inside `addPURL`. In Pastebin, Webpage, Now, Wordwrap, Charms and Weblog the repository calls the fetch after the network service returns. Charms fetches only the list the change affects, and a settings change needs no fetch, because the server answers with the new settings and the network service emits them. In Pics the view model calls `fetchPictures(for:)` after the mutation, with the address it uploaded to or edited on. `UploadViewModel` reads `selectedAddress` once, at the start of its task, and uses it for both calls. `fetchPictures(for:)` checks login but never reads the session, unlike `fetchPictures()`, which the list and the Refresh command still use. In Statuslog the view model calls `fetchStatuses()` after posting, because the timeline is not per address
 - **Best-effort refetch:** Once the server accepted the change, a failed refetch is ignored (`try?`) and the mutation still succeeds, so the editor dismisses. A failed mutation throws and fetches nothing
-- **Delete:** The repository deletes the item from the cache directly, after the server confirmed the deletion. Weblog fetches the entries again instead
+- **Delete:** The repository deletes the item from the cache directly, after the server confirmed the deletion. Weblog fetches the entries again instead, and so does Charms with the received charms, because deleting a note keeps the charm
 - **No TTL:** Data remains valid until explicitly refreshed
 
 **Consequences:**
@@ -193,10 +197,10 @@ Current approach: **Server wins** (last-write-wins)
 
 **When to Fetch:**
 
-1. **Initial load:** The list view's `.task` fetches when the list appears. `StatusListView` has none and relies on the repository's own fetches
+1. **Initial load:** The list view's `.task` fetches when the list appears. `StatusListView` has none and relies on the repository's own fetches. In Charms the root view fetches the received charms, sent charms and settings for each address it shows, `CharmodexView` fetches the catalogue, and the Give a Charm window fetches the catalogue only when none is stored
 2. **On a timer:** The Statuslog timeline every 30 seconds, account data every hour
 3. **User-initiated:** The Refresh command (⌘R) calls the focused feature's `FeatureRefreshAction`
-4. **After mutations:** Create and update operations fetch the mutated address again, best-effort. Delete operations update the cache directly, except in Weblog, which fetches again
+4. **After mutations:** Create and update operations fetch the mutated address again, best-effort. Delete operations update the cache directly, except in Weblog and Charms, which fetch again
 
 **Related Decisions:**
 
