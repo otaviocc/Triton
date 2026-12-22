@@ -31,6 +31,7 @@ struct CharmsGrid<Cell: View>: View {
     @Query private var artworks: [CharmArtwork]
     @State private var svgs: [String: String] = [:]
 
+    private let layout: CharmsGridLayout
     private let sections: [CharmsSection]
     private let refreshCount: Int
     private let viewModel: CharmodexViewModel
@@ -39,11 +40,13 @@ struct CharmsGrid<Cell: View>: View {
     // MARK: - Lifecycle
 
     init(
+        layout: CharmsGridLayout,
         sections: [CharmsSection],
         refreshCount: Int,
         viewModel: CharmodexViewModel,
         @ViewBuilder cell: @escaping (_ charm: CharmItem, _ svg: String?) -> Cell
     ) {
+        self.layout = layout
         self.sections = sections
         self.refreshCount = refreshCount
         self.viewModel = viewModel
@@ -58,7 +61,8 @@ struct CharmsGrid<Cell: View>: View {
         ScrollView {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .top)],
-                spacing: 8
+                spacing: layout == .picker ? 12 : 8,
+                pinnedViews: layout == .picker ? .sectionHeaders : []
             ) {
                 ForEach(sections) { section in
                     Section {
@@ -69,11 +73,14 @@ struct CharmsGrid<Cell: View>: View {
                                 }
                         }
                     } header: {
-                        CharmsGridHeader(title: section.title)
+                        switch layout {
+                        case .page: CharmsGridHeader(title: section.title)
+                        case .picker: CharmPickerHeader(title: section.title)
+                        }
                     }
                 }
             }
-            .padding(8)
+            .padding(layout == .picker ? 0 : 8)
         }
         .onChange(of: artworks, initial: true) {
             svgs = artworks.svgByCharmID
@@ -96,6 +103,28 @@ private struct CharmsGridHeader: View {
             .font(.headline)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - CharmPickerHeader
+
+private struct CharmPickerHeader: View {
+
+    // MARK: - Properties
+
+    let title: String
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(title)
+            .textCase(.uppercase)
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+            .background()
             .accessibilityAddTraits(.isHeader)
     }
 }

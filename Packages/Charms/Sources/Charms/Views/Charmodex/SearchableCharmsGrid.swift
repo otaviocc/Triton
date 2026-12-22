@@ -30,6 +30,7 @@ struct SearchableCharmsGrid<Cell: View>: View {
     @State private var searchText = ""
     @State private var sections: [CharmsSection] = []
 
+    private let layout: CharmsGridLayout
     private let charms: [CharmItem]
     private let refreshCount: Int
     private let viewModel: CharmodexViewModel
@@ -38,11 +39,13 @@ struct SearchableCharmsGrid<Cell: View>: View {
     // MARK: - Lifecycle
 
     init(
+        layout: CharmsGridLayout = .page,
         charms: [CharmItem],
         refreshCount: Int,
         viewModel: CharmodexViewModel,
         @ViewBuilder cell: @escaping (_ charm: CharmItem, _ svg: String?) -> Cell
     ) {
+        self.layout = layout
         self.charms = charms
         self.refreshCount = refreshCount
         self.viewModel = viewModel
@@ -52,21 +55,27 @@ struct SearchableCharmsGrid<Cell: View>: View {
     // MARK: - Public
 
     var body: some View {
-        VStack(spacing: 0) {
-            TextField("Search charms", text: $searchText)
-                .search(searchTerm: $searchText)
-                .padding(.horizontal, 8)
+        VStack(spacing: layout == .picker ? 12 : 0) {
+            if layout == .page {
+                CharmsSearchField(searchText: $searchText)
+                    .padding(.horizontal, 8)
+            }
 
             if sections.isEmpty, !searchText.isEmpty {
                 ContentUnavailableView.search(text: searchText)
                     .frame(maxHeight: .infinity)
             } else {
                 CharmsGrid(
+                    layout: layout,
                     sections: sections,
                     refreshCount: refreshCount,
                     viewModel: viewModel,
                     cell: cell
                 )
+            }
+
+            if layout == .picker {
+                CharmsSearchField(searchText: $searchText)
             }
         }
         .onChange(of: charms, initial: true) {
@@ -84,5 +93,21 @@ struct SearchableCharmsGrid<Cell: View>: View {
             of: charms,
             matching: searchText
         )
+    }
+}
+
+// MARK: - CharmsSearchField
+
+private struct CharmsSearchField: View {
+
+    // MARK: - Properties
+
+    @Binding var searchText: String
+
+    // MARK: - Public
+
+    var body: some View {
+        TextField("Search charms", text: $searchText)
+            .search(searchTerm: $searchText)
     }
 }
