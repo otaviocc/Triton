@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import CharmsPersistenceService
+import DesignSystem
 import SwiftUI
 
 struct CharmPicker: View {
@@ -46,6 +47,7 @@ struct CharmPicker: View {
             }
         } else {
             SearchableCharmsGrid(
+                layout: .picker,
                 charms: viewModel.charms,
                 refreshCount: 0,
                 viewModel: charmodexViewModel
@@ -59,7 +61,8 @@ struct CharmPicker: View {
                     viewModel: viewModel
                 )
             }
-            .padding(.top, 8)
+            .padding()
+            .background()
         }
     }
 }
@@ -86,7 +89,7 @@ private struct CharmPickerCell: View {
             viewModel.chooseCharm(id: charmID)
             dismiss()
         } label: {
-            CharmTile(
+            CharmPickerLabel(
                 name: name,
                 svg: svg
             )
@@ -94,6 +97,33 @@ private struct CharmPickerCell: View {
         .buttonStyle(.plain)
         .help(details)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - CharmPickerLabel
+
+private struct CharmPickerLabel: View {
+
+    // MARK: - Properties
+
+    let name: String
+    let svg: String?
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(spacing: 6) {
+            CharmArtworkView(svg: svg)
+                .frame(height: 56)
+
+            Text(name)
+                .font(.caption)
+                .multilineTextAlignment(.center)
+                .lineLimit(2, reservesSpace: true)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
     }
 }
 
