@@ -31,6 +31,8 @@ I adopted a SwiftUI-only approach for the UI:
 
 The one place a platform framework is imported is outside the UI layer: `ClipboardService` in the `Utilities` package wraps the system pasteboard, with an AppKit implementation for macOS and a UIKit one for iOS behind `ClipboardServiceProtocol`. `UploadView` in Pics uses `PhotosUI` for the SwiftUI photo picker.
 
+Charm artwork arrives from omg.lol as SVG source, which SwiftUI has no API to draw. `CharmArtworkView` in DesignSystem parses it and draws it in a `Canvas`, instead of going through AppKit's `NSImage`. The parser supports only what the artwork uses: nested `svg` elements and filled `path` elements. An SVG it cannot parse shows a placeholder.
+
 **SwiftUI Usage:**
 
 - **Views:** All feature views built with SwiftUI
@@ -62,6 +64,7 @@ Central package for reusable UI components:
 
 // Views
 - AvatarView, FaviconView
+- CharmArtworkView
 - TagView, TagListView
 - DropdownMenuView
 - EmojiPickerView

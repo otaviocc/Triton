@@ -44,6 +44,8 @@ public enum ContentUnavailableViewFactory {
         case pastebin
         /// Wordwrap short text entries feature.
         case wordwrap
+        /// Charms received and given feature.
+        case charms
     }
 
     // MARK: - Public
@@ -97,6 +99,7 @@ private extension ContentUnavailableViewFactory.Feature {
         case .somePics: "Upload your first image to see it appear here."
         case .pastebin: "Create your first paste to see it appear here."
         case .wordwrap: "Write your first entry to see it appear here."
+        case .charms: "Charms you receive will appear here."
         }
     }
 
@@ -109,6 +112,7 @@ private extension ContentUnavailableViewFactory.Feature {
         case .somePics: "Sign in to your omg.lol account to see your pictures."
         case .pastebin: "Sign in to your omg.lol account to see your pastes."
         case .wordwrap: "Sign in to your omg.lol account to see your Wordwrap entries."
+        case .charms: "Sign in to your omg.lol account to see your charms."
         }
     }
 
@@ -121,6 +125,7 @@ private extension ContentUnavailableViewFactory.Feature {
         case .somePics: "photo"
         case .pastebin: "clipboard"
         case .wordwrap: "text.word.spacing"
+        case .charms: "gift"
         }
     }
 }

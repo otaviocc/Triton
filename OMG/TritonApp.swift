@@ -26,7 +26,7 @@ import SwiftUI
 ///
 /// `TritonApp` configures and manages all scenes in the application, including:
 /// - Main window with primary navigation
-/// - Feature-specific composition scenes (Status, PURLs, Web Page, Now Page, Weblog, Pics, Pastebin, Wordwrap)
+/// - Feature-specific composition scenes (Status, PURLs, Web Page, Now Page, Weblog, Pics, Pastebin, Wordwrap, Charms)
 /// - Application settings
 ///
 /// All scenes share a single `TritonEnvironment` instance for dependency injection.
@@ -83,6 +83,10 @@ struct TritonApp: App {
 
         environment
             .wordwrapAppFactory
+            .makeScene()
+
+        environment
+            .charmsAppFactory
             .makeScene()
 
         // Settings

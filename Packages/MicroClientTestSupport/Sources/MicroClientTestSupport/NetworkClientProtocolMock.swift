@@ -75,17 +75,25 @@ public actor NetworkClientProtocolMock: NetworkClientProtocol {
     /// Every request run so far, in order.
     public private(set) var requests: [Request] = []
     private var responses: [Endpoint: Data]
-    private var failingEndpoints: Set<Endpoint>
+    private var failures: [Endpoint: any Error]
 
     // MARK: - Lifecycle
 
     /// Creates a mock that answers `{}` for any endpoint without a registered response.
+    ///
+    /// - Parameters:
+    ///   - responses: The data each endpoint returns.
+    ///   - failingEndpoints: The endpoints that throw `Failure`.
+    ///   - failures: The endpoints that throw an error of their own, which wins over `failingEndpoints`.
     public init(
         responses: [Endpoint: Data] = [:],
-        failingEndpoints: Set<Endpoint> = []
+        failingEndpoints: Set<Endpoint> = [],
+        failures: [Endpoint: any Error] = [:]
     ) {
         self.responses = responses
-        self.failingEndpoints = failingEndpoints
+        self.failures = failingEndpoints.reduce(into: failures) { failures, endpoint in
+            failures[endpoint] = failures[endpoint] ?? Failure()
+        }
     }
 
     // MARK: - Public
@@ -109,8 +117,8 @@ public actor NetworkClientProtocolMock: NetworkClientProtocol {
             )
         )
 
-        if failingEndpoints.contains(endpoint) {
-            throw Failure()
+        if let failure = failures[endpoint] {
+            throw failure
         }
 
         return try NetworkResponse(
@@ -130,15 +138,11 @@ public actor NetworkClientProtocolMock: NetworkClientProtocol {
         responses[endpoint] = data
     }
 
-    /// Makes the endpoint throw `Failure`, or stop throwing it.
+    /// Makes the endpoint throw `Failure`, or stop throwing any error.
     public func setFailing(
         _ isFailing: Bool,
         for endpoint: Endpoint
     ) {
-        if isFailing {
-            failingEndpoints.insert(endpoint)
-        } else {
-            failingEndpoints.remove(endpoint)
-        }
+        failures[endpoint] = isFailing ? Failure() : nil
     }
 }

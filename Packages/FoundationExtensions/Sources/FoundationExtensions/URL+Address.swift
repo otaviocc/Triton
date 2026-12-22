@@ -209,4 +209,40 @@ public extension URL {
             string: "https://wordwrap.lol/\(address)"
         )!
     }
+
+    /// Creates a URL for an OMG.LOL user's charm case, which displays the charms they received.
+    ///
+    /// - Parameter address: The OMG.LOL username
+    /// - Example: `URL(charmCaseFor: "alice")` → `https://charms.lol/@alice`
+    init(
+        charmCaseFor address: String
+    ) {
+        self.init(
+            string: "https://charms.lol/@\(address)"
+        )!
+    }
+
+    /// Creates a URL for the charms an OMG.LOL user has given.
+    ///
+    /// - Parameter address: The OMG.LOL username
+    /// - Example: `URL(sentCharmsFor: "alice")` → `https://charms.lol/@alice/sent`
+    init(
+        sentCharmsFor address: String
+    ) {
+        self.init(
+            string: "https://charms.lol/@\(address)/sent"
+        )!
+    }
+
+    /// Creates a URL for a charm's entry in the Charmodex, the catalog of every charm.
+    ///
+    /// - Parameter charmID: The unique identifier of the charm
+    /// - Example: `URL(charmodexFor: "coffee")` → `https://charms.lol/charmodex#coffee`
+    init(
+        charmodexFor charmID: String
+    ) {
+        self.init(
+            string: "https://charms.lol/charmodex#\(charmID)"
+        )!
+    }
 }

@@ -66,6 +66,7 @@
         { "path": "AccountUpdate" },
         { "path": "Auth" },
         { "path": "AuthSession" },
+        { "path": "Charms" },
         { "path": "DesignSystem" },
         { "path": "FoundationExtensions" },
         { "path": "GitHubAPI" },
@@ -219,6 +220,9 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "AuthSessionServiceInterface",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Charms",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "GitHubAPI",

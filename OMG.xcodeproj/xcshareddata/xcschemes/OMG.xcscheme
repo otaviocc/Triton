@@ -92,6 +92,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CharmsTests"
+               BuildableName = "CharmsTests"
+               BlueprintName = "CharmsTests"
+               ReferencedContainer = "container:Packages/Charms">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "DesignSystemTests"
                BuildableName = "DesignSystemTests"
                BlueprintName = "DesignSystemTests"

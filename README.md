@@ -24,6 +24,7 @@ If you find this project useful, consider [buying me a coffee](https://ko-fi.com
   - [Pics](#pics)
   - [Pastebin](#pastebin)
   - [Wordwrap](#wordwrap)
+  - [Charms](#charms)
   - [Multiple Addresses](#multiple-addresses)
 - [Install Triton](#install-triton)
 - [Thanks and Acknowledgments](#thanks-and-acknowledgments)
@@ -107,6 +108,20 @@ Short text entry management:
 - Copy entry text, URL, or Markdown link
 - Open in browser (published entries)
 - Share via native Share Sheet or directly to Statuslog (published entries only)
+
+### Charms
+
+Give, receive, and browse charms:
+
+- See the charms you received and the charms you sent, with their notes
+- Give a charm to any omg.lol address, with an optional public or private note
+- Give one back to whoever gave you a charm
+- Hide, show, or delete the notes you received
+- Browse and search the Charmodex, the catalog of every charm
+- Choose whether your Charm Case is public and shows the charms you sent
+- Copy charm URL or as Markdown link
+- Open in browser
+- Share via native Share Sheet or directly to Statuslog
 
 ### Multiple Addresses
 

@@ -52,6 +52,9 @@ public enum RouteFeature: Codable {
     /// Wordwrap for publishing short text entries.
     case wordwrap
 
+    /// Charms received from and given to other addresses.
+    case charms
+
     /// User account management and settings.
     case account
 

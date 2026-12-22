@@ -101,7 +101,7 @@ actor PURLsNetworkService: PURLsNetworkServiceProtocol {
 - **GitHubAPI package:** Contains GitHubAPIFactory, `ReleasesRequestFactory` and `LatestReleaseResponse` for the GitHub REST API
 - **NetworkService layer:** Each feature's NetworkService depends on OMGAPI and uses MicroClient. `UpdateCheckNetworkService` depends on GitHubAPI instead
 - **Repository coordination:** Repositories consume NetworkService protocols
-- **Error handling:** Network errors propagate as thrown errors through the repository to the view model. The exception is the refetch after a mutation the server accepted, which is best-effort and swallows its error (see ADR-013). `UpdateAvailableViewModel` drops a failed update check and shows nothing (see ADR-021). A 401 from omg.lol still propagates, and also logs the user out (see ADR-023)
+- **Error handling:** Network errors propagate as thrown errors through the repository to the view model. The exception is the refetch after a mutation the server accepted, which is best-effort and swallows its error (see ADR-013). `UpdateAvailableViewModel` drops a failed update check and shows nothing (see ADR-021). A 401 from omg.lol still propagates, and also logs the user out (see ADR-023). When the server refuses to give a charm with a message meant for the user, `CharmsNetworkService` turns the client's error into `CharmsNetworkServiceError.rejected(message:)`, `CharmsRepository` rethrows it as `CharmsRepositoryError.rejected(message:)`, and `GiveCharmViewModel` shows the message in the window
 
 **Related Decisions:**
 

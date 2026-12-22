@@ -56,13 +56,13 @@ Everything else in the feature target (views, including the root `…App` view, 
 Each feature has its own `Environment` struct that:
 - Owns a private `DependencyContainer` (from MicroContainer) for dependency resolution
 - Registers the injected services, the `ViewModelFactory`, and the NetworkService, PersistenceService and Repository built by their layer factories
-- Exposes `viewModelFactory`, and `modelContainer` in the eight features that store data in SwiftData
+- Exposes `viewModelFactory`, and `modelContainer` in the nine features that store data in SwiftData
 - Is passed to scenes, which use it to build their views and view models
 - Has a second initializer that takes the layer factories as protocols, in features that have layer targets (not Account or Sidebar)
 
 **Feature Categories:**
 
-- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Weblog, Pics, UpdateCheck
+- **Domain Features:** Auth, Account, Status, Now, PURLs, Webpage, Pastebin, Wordwrap, Charms, Weblog, Pics, UpdateCheck
 - **Infrastructure Packages:** OMGAPI, GitHubAPI, DesignSystem, SessionService, AuthSession, AccountUpdate, Shortcuts, Route, Sidebar, and MicroClientTestSupport, which only test targets use
 - **Utility Packages:** FoundationExtensions, Utilities (the `Archiver` and `ClipboardService` targets)
 - **TestSupport targets:** SessionService, AuthSession and Utilities also expose `SessionServiceTestSupport`, `AuthSessionServiceTestSupport` and `ClipboardServiceTestSupport`, each holding a Mock that several test targets share ([ADR-022](ADR-022-shared-test-doubles-in-test-support-targets.md))

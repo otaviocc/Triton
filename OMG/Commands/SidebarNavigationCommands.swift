@@ -58,6 +58,8 @@ struct SidebarNavigationCommands: Commands {
                 .keyboardShortcut("7", modifiers: .command)
             Button("Wordwrap") { selection = .wordwrap }
                 .keyboardShortcut("8", modifiers: .command)
+            Button("Charms") { selection = .charms }
+                .keyboardShortcut("9", modifiers: .command)
         }
     }
 }
