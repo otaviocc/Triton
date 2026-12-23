@@ -30,8 +30,7 @@ extension Charm {
         name: String = "Name",
         details: String = "Details",
         categoryName: String = "Category",
-        isGiveable: Bool = true,
-        timesGiven: Int = 0
+        isGiveable: Bool = true
     ) -> Charm {
         Charm(
             charmID: charmID,
@@ -41,7 +40,7 @@ extension Charm {
             categoryName: categoryName,
             isGiveable: isGiveable,
             isAutomatic: false,
-            timesGiven: timesGiven,
+            timesGiven: 0,
             url: URL(string: "https://charms.lol/charmodex#\(charmID)")!
         )
     }

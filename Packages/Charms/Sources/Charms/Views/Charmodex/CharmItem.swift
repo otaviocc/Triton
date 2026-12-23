@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import CharmsPersistenceService
+import Foundation
 import Route
 
 struct CharmItem: Equatable, Identifiable {
@@ -32,12 +33,13 @@ struct CharmItem: Equatable, Identifiable {
     let details: String
     let categoryName: String
     let isGiveable: Bool
-    let timesGiven: Int
 
-    var timesGivenDescription: String {
-        timesGiven == 1
-            ? "Given once"
-            : "Given \(timesGiven.formatted()) times"
+    var formattedDetails: AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+
+        return (try? AttributedString(markdown: details, options: options)) ?? AttributedString(details)
     }
 
     var giveRoute: GiveCharm? {
@@ -54,6 +56,5 @@ struct CharmItem: Equatable, Identifiable {
         details = charm.details
         categoryName = charm.categoryName
         isGiveable = charm.isGiveable
-        timesGiven = charm.timesGiven
     }
 }

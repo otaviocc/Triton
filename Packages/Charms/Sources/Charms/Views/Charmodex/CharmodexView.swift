@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import CharmsPersistenceService
+import DesignSystem
 import SwiftData
 import SwiftUI
 
@@ -56,22 +57,141 @@ struct CharmodexView: View {
                     description: Text("Every charm will appear here.")
                 )
             } else {
-                SearchableCharmsGrid(
+                CharmodexContent(
                     charms: charms.map(CharmItem.init),
                     refreshCount: refreshCount,
                     viewModel: viewModel
-                ) { charm, svg in
-                    CharmodexCell(
-                        charm: charm,
-                        svg: svg
-                    )
-                }
+                )
             }
         }
         .scrollContentBackground(.hidden)
         .task {
             await viewModel.fetchCatalogue()
         }
+    }
+}
+
+// MARK: - CharmodexContent
+
+private struct CharmodexContent: View {
+
+    // MARK: - Properties
+
+    let charms: [CharmItem]
+    let refreshCount: Int
+    let viewModel: CharmodexViewModel
+
+    @State private var searchText = ""
+    @State private var sections: [CharmsSection] = []
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TextField("Search charms", text: $searchText)
+                .search(searchTerm: $searchText)
+                .padding(8)
+
+            if sections.isEmpty, !searchText.isEmpty {
+                ContentUnavailableView.search(text: searchText)
+                    .frame(maxHeight: .infinity)
+            } else {
+                CharmodexList(
+                    sections: sections,
+                    refreshCount: refreshCount,
+                    viewModel: viewModel
+                )
+            }
+        }
+        .onChange(of: charms, initial: true) {
+            updateSections()
+        }
+        .onChange(of: searchText) {
+            updateSections()
+        }
+    }
+
+    // MARK: - Private
+
+    private func updateSections() {
+        sections = CharmsSection.makeSections(
+            of: charms,
+            matching: searchText
+        )
+    }
+}
+
+// MARK: - CharmodexList
+
+private struct CharmodexList: View {
+
+    // MARK: - Properties
+
+    @Query private var artworks: [CharmArtwork]
+    @State private var svgs: [String: String] = [:]
+
+    private let sections: [CharmsSection]
+    private let refreshCount: Int
+    private let viewModel: CharmodexViewModel
+
+    // MARK: - Lifecycle
+
+    init(
+        sections: [CharmsSection],
+        refreshCount: Int,
+        viewModel: CharmodexViewModel
+    ) {
+        self.sections = sections
+        self.refreshCount = refreshCount
+        self.viewModel = viewModel
+
+        _artworks = .init(.makeDefault())
+    }
+
+    // MARK: - Public
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.charms) { charm in
+                            CharmodexRow(
+                                charm: charm,
+                                svg: svgs[charm.id],
+                                refreshCount: refreshCount,
+                                viewModel: viewModel
+                            )
+                        }
+                    } header: {
+                        CharmodexHeader(title: section.title)
+                    }
+                }
+            }
+            .padding([.horizontal, .bottom], 8)
+        }
+        .onChange(of: artworks, initial: true) {
+            svgs = artworks.svgByCharmID
+        }
+    }
+}
+
+// MARK: - CharmodexHeader
+
+private struct CharmodexHeader: View {
+
+    // MARK: - Properties
+
+    let title: String
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

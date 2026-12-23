@@ -35,20 +35,22 @@ struct CharmItemTests {
 
     // MARK: - Tests
 
-    @Test(
-        arguments: [
-            (0, "Given 0 times"),
-            (1, "Given once"),
-            (12, "Given 12 times")
-        ]
-    )
-    func `It should describe how often a charm was given`(
-        timesGiven: Int,
-        expected: String
-    ) {
+    @Test
+    func `It should turn a Markdown link in the description into a link`() {
+        // Given
+        let charm = CharmItem(charm: .make("antisub", details: "For [Antisub](https://example.com) members."))
+
+        // When
+        let details = charm.formattedDetails
+
+        // Then
         #expect(
-            CharmItem(charm: .make("coffee", timesGiven: timesGiven)).timesGivenDescription == expected,
-            "It should count the times given"
+            String(details.characters) == "For Antisub members.",
+            "It should show the title of the link without its Markdown syntax"
+        )
+        #expect(
+            details.runs.compactMap(\.link) == [URL(string: "https://example.com")],
+            "It should keep the address of the link"
         )
     }
 
@@ -69,8 +71,7 @@ struct CharmItemTests {
             makeCharm(name: "New"),
             makeCharm(details: "New"),
             makeCharm(categoryName: "New"),
-            makeCharm(isGiveable: false),
-            makeCharm(timesGiven: 1)
+            makeCharm(isGiveable: false)
         ]
     )
     func `It should change when a refresh updates a stored charm`(
@@ -108,8 +109,7 @@ struct CharmItemTests {
         name: String = "Name",
         details: String = "Details",
         categoryName: String = "Category",
-        isGiveable: Bool = true,
-        timesGiven: Int = 0
+        isGiveable: Bool = true
     ) -> StorableCharm {
         StorableCharm(
             charmID: "coffee",
@@ -119,7 +119,7 @@ struct CharmItemTests {
             categoryName: categoryName,
             isGiveable: isGiveable,
             isAutomatic: false,
-            timesGiven: timesGiven,
+            timesGiven: 0,
             url: URL(string: "https://charms.lol/charmodex#coffee")!
         )
     }

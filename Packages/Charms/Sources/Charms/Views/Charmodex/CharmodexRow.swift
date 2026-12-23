@@ -25,97 +25,91 @@ import DesignSystem
 import Route
 import SwiftUI
 
-struct CharmodexCell: View {
+struct CharmodexRow: View {
 
     // MARK: - Properties
 
     let charm: CharmItem
     let svg: String?
-
-    @State private var isPopoverPresented = false
-
-    // MARK: - Public
-
-    var body: some View {
-        Button {
-            isPopoverPresented = true
-        } label: {
-            CharmTile(
-                name: charm.name,
-                svg: svg
-            )
-        }
-        .buttonStyle(.plain)
-        .popover(
-            isPresented: $isPopoverPresented,
-            arrowEdge: .bottom
-        ) {
-            CharmDetails(
-                charm: charm,
-                svg: svg
-            )
-        }
-    }
-}
-
-// MARK: - CharmDetails
-
-private struct CharmDetails: View {
-
-    // MARK: - Properties
-
-    let charm: CharmItem
-    let svg: String?
+    let refreshCount: Int
+    let viewModel: CharmodexViewModel
 
     // MARK: - Public
 
     var body: some View {
-        VStack(spacing: 8) {
+        HStack(spacing: 12) {
             CharmArtworkView(svg: svg)
-                .frame(height: 96)
+                .frame(width: 56, height: 56)
 
-            Text(charm.name)
-                .font(.headline)
-
-            Text(charm.details)
-
-            Text(charm.timesGivenDescription)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            CharmodexRowDescription(
+                name: charm.name,
+                details: charm.formattedDetails
+            )
 
             if let giveRoute = charm.giveRoute {
-                GiveButton(route: giveRoute)
+                SendCharmButton(
+                    name: charm.name,
+                    route: giveRoute
+                )
             }
         }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 220)
-        .padding()
+        .card(.omgBackground)
+        .task(id: ArtworkRequest(charmID: charm.id, refreshCount: refreshCount)) {
+            await viewModel.fetchArtwork(charmID: charm.id)
+        }
     }
 }
 
-// MARK: - GiveButton
+// MARK: - CharmodexRowDescription
 
-private struct GiveButton: View {
+private struct CharmodexRowDescription: View {
 
     // MARK: - Properties
 
+    let name: String
+    let details: AttributedString
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name)
+                .font(.headline)
+                .foregroundStyle(.primary)
+
+            Text(details)
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - SendCharmButton
+
+private struct SendCharmButton: View {
+
+    // MARK: - Properties
+
+    let name: String
     let route: GiveCharm
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
 
     // MARK: - Public
 
     var body: some View {
         Button {
-            dismiss()
             openWindow(id: GiveCharmWindow.id, value: route)
         } label: {
-            Label("Give", systemImage: "gift")
+            Text("Send")
+                .textCase(.uppercase)
+                .font(.subheadline)
         }
-        .help("Give this charm")
-        .padding(.top, 4)
+        .help("Send this charm")
+        .buttonStyle(.borderedProminent)
+        .accessibilityLabel("Send \(name)")
     }
 }
 
@@ -123,27 +117,24 @@ private struct GiveButton: View {
 
 #if DEBUG
 
-    #Preview("Cell") {
-        CharmodexCell(
+    #Preview("Giveable") {
+        CharmodexRow(
             charm: CharmItem(charm: .makeCharm()),
-            svg: CharmArtwork.makeSVG()
+            svg: CharmArtwork.makeSVG(),
+            refreshCount: 0,
+            viewModel: CharmodexViewModelMother.makeCharmodexViewModel()
         )
-        .frame(width: 96)
-        .padding()
-    }
-
-    #Preview("Details") {
-        CharmDetails(
-            charm: CharmItem(charm: .makeCharm()),
-            svg: CharmArtwork.makeSVG()
-        )
+        .frame(width: 420)
     }
 
     #Preview("Not Giveable") {
-        CharmDetails(
+        CharmodexRow(
             charm: CharmItem(charm: .makeCharm(isGiveable: false)),
-            svg: CharmArtwork.makeSVG()
+            svg: CharmArtwork.makeSVG(),
+            refreshCount: 0,
+            viewModel: CharmodexViewModelMother.makeCharmodexViewModel()
         )
+        .frame(width: 420)
     }
 
 #endif
