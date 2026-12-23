@@ -22,6 +22,7 @@
 
 import CharmsPersistenceService
 import DesignSystem
+import SwiftData
 import SwiftUI
 
 struct CharmPicker: View {
@@ -34,8 +35,6 @@ struct CharmPicker: View {
     // MARK: - Public
 
     var body: some View {
-        let chosenCharmID = viewModel.charm?.id
-
         if viewModel.charms.isEmpty {
             ContentUnavailableView(
                 "Nothing here yet",
@@ -46,24 +45,150 @@ struct CharmPicker: View {
                 viewModel.fetchMissingCatalogue()
             }
         } else {
-            SearchableCharmsGrid(
-                layout: .picker,
+            CharmPickerContent(
                 charms: viewModel.charms,
-                refreshCount: 0,
-                viewModel: charmodexViewModel
-            ) { charm, svg in
-                CharmPickerCell(
-                    charmID: charm.id,
-                    name: charm.name,
-                    details: charm.details,
-                    svg: svg,
-                    isSelected: charm.id == chosenCharmID,
-                    viewModel: viewModel
-                )
-            }
+                viewModel: viewModel,
+                charmodexViewModel: charmodexViewModel
+            )
             .padding()
             .background()
         }
+    }
+}
+
+// MARK: - CharmPickerContent
+
+private struct CharmPickerContent: View {
+
+    // MARK: - Properties
+
+    let charms: [CharmItem]
+    let viewModel: GiveCharmViewModel
+    let charmodexViewModel: CharmodexViewModel
+
+    @State private var searchText = ""
+    @State private var sections: [CharmsSection] = []
+
+    // MARK: - Public
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if sections.isEmpty, !searchText.isEmpty {
+                ContentUnavailableView.search(text: searchText)
+                    .frame(maxHeight: .infinity)
+            } else {
+                CharmPickerGrid(
+                    sections: sections,
+                    viewModel: viewModel,
+                    charmodexViewModel: charmodexViewModel
+                )
+            }
+
+            TextField("Search charms", text: $searchText)
+                .search(searchTerm: $searchText)
+        }
+        .onChange(of: charms, initial: true) {
+            updateSections()
+        }
+        .onChange(of: searchText) {
+            updateSections()
+        }
+    }
+
+    // MARK: - Private
+
+    private func updateSections() {
+        sections = CharmsSection.makeSections(
+            of: charms,
+            matching: searchText
+        )
+    }
+}
+
+// MARK: - CharmPickerGrid
+
+private struct CharmPickerGrid: View {
+
+    // MARK: - Properties
+
+    @Query private var artworks: [CharmArtwork]
+    @State private var svgs: [String: String] = [:]
+
+    private let sections: [CharmsSection]
+    private let viewModel: GiveCharmViewModel
+    private let charmodexViewModel: CharmodexViewModel
+
+    // MARK: - Lifecycle
+
+    init(
+        sections: [CharmsSection],
+        viewModel: GiveCharmViewModel,
+        charmodexViewModel: CharmodexViewModel
+    ) {
+        self.sections = sections
+        self.viewModel = viewModel
+        self.charmodexViewModel = charmodexViewModel
+
+        _artworks = .init(.makeDefault())
+    }
+
+    // MARK: - Public
+
+    var body: some View {
+        let chosenCharmID = viewModel.charm?.id
+
+        ScrollView {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .top)],
+                spacing: 12,
+                pinnedViews: .sectionHeaders
+            ) {
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.charms) { charm in
+                            CharmPickerCell(
+                                charmID: charm.id,
+                                name: charm.name,
+                                details: charm.details,
+                                svg: svgs[charm.id],
+                                isSelected: charm.id == chosenCharmID,
+                                viewModel: viewModel
+                            )
+                            .task(id: charm.id) {
+                                await charmodexViewModel.fetchArtwork(charmID: charm.id)
+                            }
+                        }
+                    } header: {
+                        CharmPickerHeader(title: section.title)
+                    }
+                }
+            }
+        }
+        .onChange(of: artworks, initial: true) {
+            svgs = artworks.svgByCharmID
+        }
+    }
+}
+
+// MARK: - CharmPickerHeader
+
+private struct CharmPickerHeader: View {
+
+    // MARK: - Properties
+
+    let title: String
+
+    // MARK: - Public
+
+    var body: some View {
+        Text(title)
+            .textCase(.uppercase)
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+            .background()
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
