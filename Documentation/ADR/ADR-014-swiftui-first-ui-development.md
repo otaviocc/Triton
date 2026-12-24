@@ -146,7 +146,7 @@ private struct PURLsList: View {
 **Composition Patterns:**
 
 - **View structs, not `make…` methods:** A private `make…()` method that returns a section is inlined into the parent's `body` and re-runs with it. A struct re-runs only when its own inputs change. No feature view or app-target view uses `make…` view methods. The seven edit and compose scenes still have one `make…View(...)` helper each, which builds the window's view and its view model.
-- **Private structs in the same file:** A section struct is `private` next to its parent. It moves to its own file only when a second view needs it.
+- **Private structs in the same file:** A section struct is `private` next to its parent. It moves to its own file only when a second view needs it, or when keeping it would push the parent's file over SwiftLint's 400-line `file_length` limit, as with `GiveCharmSidebar` in Charms.
 - **Narrow inputs:** Pass the values a struct renders (`name: String`), not a whole model, when it only needs a few fields.
 - **Actions through the view model:** A struct takes the view model and calls its method. It does not take a closure, because a closure cannot be compared and forces a re-run.
 - **One list view model per feature:** A row takes its SwiftData model and the feature's shared list view model. There is no view model per row.

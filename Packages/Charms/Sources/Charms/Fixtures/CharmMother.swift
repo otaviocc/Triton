@@ -37,8 +37,7 @@
             details: String = "For those who run on caffeine.",
             category: String = "character",
             categoryName: String = "Character",
-            isGiveable: Bool = true,
-            timesGiven: Int = 12
+            isGiveable: Bool = true
         ) -> Charm {
             Charm(
                 charmID: charmID,
@@ -48,7 +47,7 @@
                 categoryName: categoryName,
                 isGiveable: isGiveable,
                 isAutomatic: false,
-                timesGiven: timesGiven,
+                timesGiven: 0,
                 url: URL(string: "https://charms.lol/charmodex#\(charmID)")!
             )
         }
@@ -68,16 +67,14 @@
                     name: "The Brass & Woodwind Charm",
                     details: "For those who play with a lot of breath.",
                     category: "music-audio",
-                    categoryName: "Music & Audio",
-                    timesGiven: 1
+                    categoryName: "Music & Audio"
                 ),
                 makeCharm(
                     charmID: "old-web",
                     name: "The Old Web Charm",
                     details: "For those who still miss guestbooks.",
                     category: "web",
-                    categoryName: "The Web",
-                    timesGiven: 0
+                    categoryName: "The Web"
                 )
             ]
 

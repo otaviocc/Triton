@@ -80,6 +80,35 @@ struct CharmsSectionTests {
             "It should ignore case, accents and surrounding spaces, and leave out empty categories"
         )
     }
+
+    @Test(
+        arguments: [
+            ("antisub", ["badge"]),
+            ("Antisub lifetime", ["badge"]),
+            ("neatnik", []),
+            ("https", []),
+            ("](", [])
+        ]
+    )
+    func `It should search the visible text of a description with a Markdown link`(
+        searchText: String,
+        expected: [String]
+    ) {
+        // Given
+        let charm = Charm.make(
+            "badge",
+            details: "For [Antisub](https://www.neatnik.net/antisub) lifetime members."
+        )
+
+        // When
+        let sections = CharmsSection.makeSections(of: [CharmItem(charm: charm)], matching: searchText)
+
+        // Then
+        #expect(
+            sections.flatMap(\.charms).map(\.id) == expected,
+            "It should find the words of the link, but not its address or its Markdown syntax"
+        )
+    }
 }
 
 // swiftlint:enable identifier_name

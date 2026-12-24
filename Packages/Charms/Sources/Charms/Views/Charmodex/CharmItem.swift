@@ -31,15 +31,12 @@ struct CharmItem: Equatable, Identifiable {
     let id: String
     let name: String
     let details: String
+    let visibleDetails: String
     let categoryName: String
     let isGiveable: Bool
 
     var formattedDetails: AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(
-            interpretedSyntax: .inlineOnlyPreservingWhitespace
-        )
-
-        return (try? AttributedString(markdown: details, options: options)) ?? AttributedString(details)
+        Self.makeFormattedDetails(from: details)
     }
 
     var giveRoute: GiveCharm? {
@@ -54,7 +51,20 @@ struct CharmItem: Equatable, Identifiable {
         id = charm.charmID
         name = charm.name
         details = charm.details
+        visibleDetails = String(Self.makeFormattedDetails(from: charm.details).characters)
         categoryName = charm.categoryName
         isGiveable = charm.isGiveable
+    }
+
+    // MARK: - Private
+
+    private static func makeFormattedDetails(
+        from details: String
+    ) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+
+        return (try? AttributedString(markdown: details, options: options)) ?? AttributedString(details)
     }
 }
