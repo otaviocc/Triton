@@ -30,7 +30,6 @@ struct GiveCharmView: View {
     // MARK: - Properties
 
     @State private var viewModel: GiveCharmViewModel
-    @FocusState private var isNoteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     private let charmodexViewModel: CharmodexViewModel
@@ -48,42 +47,18 @@ struct GiveCharmView: View {
     // MARK: - Public
 
     var body: some View {
-        VStack(spacing: 0) {
-            GiveCharmHeader(
+        HStack(alignment: .top, spacing: 0) {
+            GiveCharmSidebar(
                 viewModel: viewModel,
                 charmodexViewModel: charmodexViewModel
             )
+            .frame(width: 180)
+            .padding()
             .disabled(viewModel.isSubmitting)
 
             Divider()
 
-            ComposerRow("To") {
-                TextField("Recipient", text: $viewModel.recipient, prompt: Text(verbatim: "address"))
-                    .textFieldStyle(.plain)
-                    .lineLimit(1)
-                    .autocorrectionDisabled()
-                    .font(.body.monospaced())
-                    .help("The omg.lol address that receives the charm")
-                    .onSubmit {
-                        isNoteFocused = true
-                    }
-            }
-
-            Divider()
-
-            ComposerTextEditor(
-                "Note",
-                text: $viewModel.note,
-                prompt: "Add a note (optional)"
-            )
-            .font(.body.monospaced())
-            .focused($isNoteFocused)
-            .frame(minHeight: 120)
-            .disabled(viewModel.isSubmitting)
-
-            if let errorMessage = viewModel.errorMessage {
-                GiveCharmErrorRow(message: errorMessage)
-            }
+            GiveCharmEditor(viewModel: viewModel)
         }
         .composerOptionsBar {
             Toggle(isOn: $viewModel.isNotePrivate) {
@@ -133,130 +108,46 @@ struct GiveCharmView: View {
     }
 }
 
-// MARK: - GiveCharmHeader
+// MARK: - GiveCharmEditor
 
-private struct GiveCharmHeader: View {
+private struct GiveCharmEditor: View {
 
     // MARK: - Properties
 
-    let viewModel: GiveCharmViewModel
-    let charmodexViewModel: CharmodexViewModel
+    @Bindable var viewModel: GiveCharmViewModel
+    @FocusState private var isNoteFocused: Bool
 
     // MARK: - Public
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let charm = viewModel.charm {
-                ChosenCharmArtwork(
-                    charmID: charm.id,
-                    viewModel: charmodexViewModel
-                )
-
-                ChosenCharmDescription(
-                    name: charm.name,
-                    details: charm.details
-                )
+        VStack(spacing: 0) {
+            ComposerRow("To") {
+                TextField("Recipient", text: $viewModel.recipient, prompt: Text(verbatim: "address"))
+                    .textFieldStyle(.plain)
+                    .lineLimit(1)
+                    .autocorrectionDisabled()
+                    .font(.body.monospaced())
+                    .help("The omg.lol address that receives the charm")
+                    .onSubmit {
+                        isNoteFocused = true
+                    }
             }
 
-            ChooseCharmButton(
-                hasCharm: viewModel.charm != nil,
-                viewModel: viewModel,
-                charmodexViewModel: charmodexViewModel
+            Divider()
+
+            ComposerTextEditor(
+                "Note",
+                text: $viewModel.note,
+                prompt: "Add a note (optional)"
             )
-        }
-        .frame(maxWidth: .infinity, minHeight: 72)
-        .padding(.horizontal, 17)
-        .padding(.vertical, 12)
-    }
-}
+            .font(.body.monospaced())
+            .focused($isNoteFocused)
+            .frame(minHeight: 120)
+            .disabled(viewModel.isSubmitting)
 
-// MARK: - ChosenCharmArtwork
-
-private struct ChosenCharmArtwork: View {
-
-    // MARK: - Properties
-
-    @Query private var artworks: [CharmArtwork]
-
-    private let charmID: String
-    private let viewModel: CharmodexViewModel
-
-    // MARK: - Lifecycle
-
-    init(
-        charmID: String,
-        viewModel: CharmodexViewModel
-    ) {
-        self.charmID = charmID
-        self.viewModel = viewModel
-
-        _artworks = .init(.make(for: charmID))
-    }
-
-    // MARK: - Public
-
-    var body: some View {
-        CharmArtworkView(svg: artworks.first?.svg)
-            .frame(height: 72)
-            .task(id: charmID) {
-                await viewModel.fetchArtwork(charmID: charmID)
+            if let errorMessage = viewModel.errorMessage {
+                GiveCharmErrorRow(message: errorMessage)
             }
-    }
-}
-
-// MARK: - ChosenCharmDescription
-
-private struct ChosenCharmDescription: View {
-
-    // MARK: - Properties
-
-    let name: String
-    let details: String
-
-    // MARK: - Public
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name)
-                .font(.headline)
-
-            Text(details)
-                .foregroundStyle(.secondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - ChooseCharmButton
-
-private struct ChooseCharmButton: View {
-
-    // MARK: - Properties
-
-    let hasCharm: Bool
-    let viewModel: GiveCharmViewModel
-    let charmodexViewModel: CharmodexViewModel
-
-    @State private var isPopoverPresented = false
-
-    // MARK: - Public
-
-    var body: some View {
-        Button(hasCharm ? "Change…" : "Choose a Charm…") {
-            isPopoverPresented = true
-        }
-        .help("Choose the charm to give")
-        .popover(
-            isPresented: $isPopoverPresented,
-            arrowEdge: .bottom
-        ) {
-            CharmPicker(
-                viewModel: viewModel,
-                charmodexViewModel: charmodexViewModel
-            )
-            .frame(width: 380, height: 420)
         }
     }
 }
@@ -349,7 +240,7 @@ private struct GiveCharmCatalogueModifier: ViewModifier {
             charmodexViewModel: CharmodexViewModelMother.makeCharmodexViewModel()
         )
         .modelContainer(CharmsRepositoryMother.makeCharmsRepository().charmsContainer)
-        .frame(width: 420)
+        .frame(width: 560)
     }
 
     #Preview("Prefilled") {
@@ -361,7 +252,7 @@ private struct GiveCharmCatalogueModifier: ViewModifier {
             charmodexViewModel: CharmodexViewModelMother.makeCharmodexViewModel()
         )
         .modelContainer(CharmsRepositoryMother.makeCharmsRepository().charmsContainer)
-        .frame(width: 420)
+        .frame(width: 560)
     }
 
     #Preview("Error") {
@@ -376,7 +267,7 @@ private struct GiveCharmCatalogueModifier: ViewModifier {
             charmodexViewModel: CharmodexViewModelMother.makeCharmodexViewModel()
         )
         .modelContainer(CharmsRepositoryMother.makeCharmsRepository().charmsContainer)
-        .frame(width: 420)
+        .frame(width: 560)
         .task(id: viewModel.charm) {
             viewModel.giveCharm()
         }
