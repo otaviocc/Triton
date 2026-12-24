@@ -44,7 +44,7 @@ struct CharmsSection: Equatable, Identifiable {
             ? charms
             : charms.filter { charm in
                 charm.name.localizedStandardContains(searchTerm)
-                    || charm.details.localizedStandardContains(searchTerm)
+                    || charm.visibleDetails.localizedStandardContains(searchTerm)
             }
 
         return Dictionary(grouping: matches, by: \.categoryName)

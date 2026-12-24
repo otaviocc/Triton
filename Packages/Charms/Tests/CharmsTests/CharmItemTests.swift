@@ -52,6 +52,10 @@ struct CharmItemTests {
             details.runs.compactMap(\.link) == [URL(string: "https://example.com")],
             "It should keep the address of the link"
         )
+        #expect(
+            charm.visibleDetails == "For Antisub members.",
+            "It should offer the text to search without the address of the link"
+        )
     }
 
     @Test
