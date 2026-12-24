@@ -52,7 +52,7 @@ struct GiveCharmScene: Scene {
                 ),
                 charmodexViewModel: environment.viewModelFactory.makeCharmodexViewModel()
             )
-            .frame(minWidth: 420, idealWidth: 420, maxWidth: 640)
+            .frame(minWidth: 560, idealWidth: 560, maxWidth: 800)
             .modelContainer(environment.modelContainer)
         }
         .windowResizability(.contentSize)
