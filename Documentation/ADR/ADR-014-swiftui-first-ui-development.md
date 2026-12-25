@@ -153,6 +153,7 @@ private struct PURLsList: View {
 - **Derived values on the model:** Values a row shows or shares, such as `PURL.permanentURL`, live in an extension on the model in the feature target.
 - **No filtering or sorting in `body`:** A filtered list is cached in `@State` and recomputed with `onChange` when an input changes, as `StatusListView` does for muted statuses. A cheap `map` over an already prepared array, such as the tag titles passed to `ComposerTagsRow`, stays inline.
 - **View models are built once:** The feature's `AppFactory` builds them and the root view holds them in `@State` (see ADR-010).
+- **Spinner replaces the address picker:** While a composer is submitting, `ProgressToolbarItem` takes the place of `AddressPickerToolbarItem` in its toolbar, because a 420 pt compose window has no room for both, as in `AddPURLView`.
 - **Modifiers:** Chain modifiers from DesignSystem
 
 **Consequences:**

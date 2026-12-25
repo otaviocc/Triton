@@ -52,7 +52,14 @@ struct PostStatusView: View {
             PostStatusCharacterCount(viewModel: viewModel)
         }
         .toolbar(id: "status.post") {
-            if viewModel.showAddressesPicker {
+            if viewModel.isSubmitting {
+                ToolbarItem(
+                    id: "status.post.progress",
+                    placement: .automatic
+                ) {
+                    ProgressToolbarItem()
+                }
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "status.post.address",
                     placement: .automatic

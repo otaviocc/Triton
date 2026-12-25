@@ -76,9 +76,7 @@ struct GiveCharmView: View {
                 ) {
                     ProgressToolbarItem()
                 }
-            }
-
-            if viewModel.showAddressesPicker {
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "charms.give.address",
                     placement: .automatic
