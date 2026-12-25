@@ -69,9 +69,7 @@ struct AddPURLView: View {
                 ) {
                     ProgressToolbarItem()
                 }
-            }
-
-            if viewModel.showAddressesPicker {
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "purls.add.address",
                     placement: .automatic

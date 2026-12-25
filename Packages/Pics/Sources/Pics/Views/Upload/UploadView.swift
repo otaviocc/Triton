@@ -69,9 +69,7 @@ struct UploadView: View {
                 ) {
                     ProgressToolbarItem()
                 }
-            }
-
-            if viewModel.showAddressesPicker {
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "pics.upload.address",
                     placement: .automatic

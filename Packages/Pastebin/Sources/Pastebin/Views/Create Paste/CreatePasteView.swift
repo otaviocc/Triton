@@ -75,9 +75,7 @@ struct CreatePasteView: View {
                 ) {
                     ProgressToolbarItem()
                 }
-            }
-
-            if viewModel.showAddressesPicker {
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "pastebin.create.address",
                     placement: .automatic

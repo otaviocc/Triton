@@ -56,9 +56,7 @@ struct CreateEntryView: View {
                 ) {
                     ProgressToolbarItem()
                 }
-            }
-
-            if viewModel.showAddressesPicker {
+            } else if viewModel.showAddressesPicker {
                 ToolbarItem(
                     id: "wordwrap.create.address",
                     placement: .automatic

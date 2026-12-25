@@ -25,7 +25,8 @@ import SwiftUI
 /// A toolbar item that displays an address picker dropdown menu.
 ///
 /// `AddressPickerToolbarItem` provides a consistent address selection interface for toolbars
-/// across the application. It uses a person.circle icon and displays a dropdown menu of available addresses.
+/// across the application. It shows the selected address, truncated when it is too long for a compose window's
+/// toolbar, and displays a dropdown menu of available addresses.
 ///
 /// ## Usage
 ///
@@ -73,13 +74,73 @@ public struct AddressPickerToolbarItem<Address: Hashable>: View {
     // MARK: - Public
 
     public var body: some View {
-        DropdownMenuView(
-            options: addresses,
-            selection: selection
-        ) {
-            Label("Address", systemImage: "person.circle")
-                .help(helpText)
+        MaximumWidthLayout(maximumWidth: 105) {
+            DropdownMenuView(
+                options: addresses,
+                selection: selection,
+                itemLabel: title(for:)
+            ) {
+                Label {
+                    Text("Address")
+                } icon: {
+                    Text(verbatim: selectedTitle)
+                }
+                .labelStyle(.iconOnly)
+            }
+            .help(helpText)
+            .accessibilityLabel("Address")
+            .accessibilityValue(selectedTitle)
         }
+    }
+
+    // MARK: - Private
+
+    private var selectedTitle: String {
+        title(for: selection.wrappedValue)
+    }
+
+    private func title(for address: Address) -> String {
+        "@\(address)"
+    }
+}
+
+// MARK: - MaximumWidthLayout
+
+private struct MaximumWidthLayout: Layout {
+
+    // MARK: - Properties
+
+    let maximumWidth: CGFloat
+
+    // MARK: - Public
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+
+        let idealWidth = subview.sizeThatFits(.unspecified).width
+
+        return subview.sizeThatFits(
+            ProposedViewSize(
+                width: min(idealWidth, maximumWidth),
+                height: proposal.height
+            )
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: bounds.origin,
+            proposal: ProposedViewSize(bounds.size)
+        )
     }
 }
 
@@ -87,10 +148,18 @@ public struct AddressPickerToolbarItem<Address: Hashable>: View {
 
 #if DEBUG
 
-    #Preview {
+    #Preview("Short address") {
         AddressPickerToolbarItem(
             addresses: ["alice", "bob", "charlie"],
             selection: .constant("alice"),
+            helpText: "Select posting address"
+        )
+    }
+
+    #Preview("Long address") {
+        AddressPickerToolbarItem(
+            addresses: ["alice", "a-very-long-address-that-needs-truncation"],
+            selection: .constant("a-very-long-address-that-needs-truncation"),
             helpText: "Select posting address"
         )
     }
