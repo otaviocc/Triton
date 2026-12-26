@@ -29,6 +29,8 @@ Each layer is tested through its public protocol and factory, with hand-written 
 ```
 PURLs/Tests/PURLsTests/
 ├── AddPURLViewModelTests.swift
+├── AddPURLViewModelTests+Session.swift
+├── AddPURLViewModelTests+Submit.swift
 ├── PURLsAppViewModelTests.swift
 ├── PURLsListViewModelTests.swift
 ├── PURLsNetworkServiceTests.swift

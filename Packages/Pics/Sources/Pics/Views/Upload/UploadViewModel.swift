@@ -53,7 +53,6 @@ final class UploadViewModel {
     }
 
     private(set) var previewImage: CGImage?
-    var selectedAddress = ""
     var isDragging = false
     var shouldDismiss = false
     private(set) var addresses: [String] = []
@@ -64,6 +63,8 @@ final class UploadViewModel {
         didSet { updateSubmitDisabled() }
     }
 
+    private var sessionAddress = ""
+    private var pickedAddress: String?
     private let repository: any PicsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
     private let altTextService: any PicsAltTextServiceProtocol
@@ -71,6 +72,11 @@ final class UploadViewModel {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var altTextTask: Task<Void, Never>?
+
+    var selectedAddress: String {
+        get { pickedAddress ?? sessionAddress }
+        set { pickedAddress = newValue }
+    }
 
     var canGenerateAltText: Bool {
         altTextService.isAvailable
@@ -258,7 +264,8 @@ final class UploadViewModel {
 
     private func handleMissingAddresses() {
         addresses = []
-        selectedAddress = ""
+        pickedAddress = nil
+        sessionAddress = ""
     }
 
     private func handleAddresses(
@@ -270,6 +277,10 @@ final class UploadViewModel {
         }
 
         addresses = account.addresses.map(\.address)
-        selectedAddress = selection
+        sessionAddress = selection
+
+        if let pickedAddress, !addresses.contains(pickedAddress) {
+            self.pickedAddress = nil
+        }
     }
 }

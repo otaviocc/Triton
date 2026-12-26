@@ -225,21 +225,25 @@ extension AddPURLViewModelTests {
         selectedAddress: String
     ) -> SessionServiceProtocolMock {
         SessionServiceProtocolMock(
-            account: .account(
-                current: CurrentAccount(
-                    name: "Alice",
-                    email: "alice@example.com",
-                    creation: Date(timeIntervalSince1970: 0),
-                    addresses: addresses.map { address in
-                        CurrentAccount.Address(
-                            address: address,
-                            creation: Date(timeIntervalSince1970: 0),
-                            expire: nil
-                        )
-                    }
-                )
-            ),
+            account: .account(current: makeAccount(addresses: addresses)),
             address: .address(current: selectedAddress)
+        )
+    }
+
+    func makeAccount(
+        addresses: [String]
+    ) -> CurrentAccount {
+        CurrentAccount(
+            name: "Alice",
+            email: "alice@example.com",
+            creation: Date(timeIntervalSince1970: 0),
+            addresses: addresses.map { address in
+                CurrentAccount.Address(
+                    address: address,
+                    creation: Date(timeIntervalSince1970: 0),
+                    expire: nil
+                )
+            }
         )
     }
 }

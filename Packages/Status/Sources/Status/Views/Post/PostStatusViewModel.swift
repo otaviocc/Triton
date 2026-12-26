@@ -36,7 +36,6 @@ final class PostStatusViewModel {
     }
 
     var emoji: String
-    var selectedAddress = ""
     var shouldDismiss = false
     private(set) var addresses: [String] = []
     private(set) var isSubmitDisabled = true
@@ -45,12 +44,19 @@ final class PostStatusViewModel {
         didSet { updateSubmitDisabled() }
     }
 
+    private var sessionAddress = ""
+    private var pickedAddress: String?
     private let repository: StatusRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
+
+    var selectedAddress: String {
+        get { pickedAddress ?? sessionAddress }
+        set { pickedAddress = newValue }
+    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -128,7 +134,8 @@ final class PostStatusViewModel {
 
     private func handleMissingAddresses() {
         addresses = []
-        selectedAddress = ""
+        pickedAddress = nil
+        sessionAddress = ""
     }
 
     private func handleAddresses(
@@ -140,6 +147,10 @@ final class PostStatusViewModel {
         }
 
         addresses = account.addresses.map(\.address)
-        selectedAddress = selection
+        sessionAddress = selection
+
+        if let pickedAddress, !addresses.contains(pickedAddress) {
+            self.pickedAddress = nil
+        }
     }
 }

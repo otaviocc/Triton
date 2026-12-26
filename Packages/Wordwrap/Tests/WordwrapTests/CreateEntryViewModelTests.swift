@@ -268,10 +268,11 @@ extension CreateEntryViewModelTests {
     }
 
     func makeCreateCall(
+        address: String = "alice",
         text: String
     ) -> WordwrapRepositoryProtocolMock.Call {
         .createEntry(
-            address: "alice",
+            address: address,
             text: text,
             isPublished: true,
             allowsReplies: false,

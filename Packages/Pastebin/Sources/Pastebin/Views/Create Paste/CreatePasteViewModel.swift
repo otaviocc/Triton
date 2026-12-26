@@ -39,7 +39,6 @@ final class CreatePasteViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    var selectedAddress = ""
     var isListed = false
     var shouldDismiss = false
     private(set) var addresses: [String] = []
@@ -49,12 +48,19 @@ final class CreatePasteViewModel {
         didSet { updateSubmitDisabled() }
     }
 
+    private var sessionAddress = ""
+    private var pickedAddress: String?
     private let repository: any PastebinRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
+
+    var selectedAddress: String {
+        get { pickedAddress ?? sessionAddress }
+        set { pickedAddress = newValue }
+    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -132,7 +138,8 @@ final class CreatePasteViewModel {
 
     private func handleMissingAddresses() {
         addresses = []
-        selectedAddress = ""
+        pickedAddress = nil
+        sessionAddress = ""
     }
 
     private func handleAddresses(
@@ -144,6 +151,10 @@ final class CreatePasteViewModel {
         }
 
         addresses = account.addresses.map(\.address)
-        selectedAddress = selection
+        sessionAddress = selection
+
+        if let pickedAddress, !addresses.contains(pickedAddress) {
+            self.pickedAddress = nil
+        }
     }
 }
