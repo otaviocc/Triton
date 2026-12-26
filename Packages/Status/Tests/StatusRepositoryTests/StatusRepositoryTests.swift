@@ -326,17 +326,19 @@ struct StatusRepositoryTests {
     }
 }
 
-// MARK: - Private
+// MARK: - Builders
 
-private extension StatusRepositoryTests {
+extension StatusRepositoryTests {
 
     func makeRepository(
         networkService: StatusNetworkServiceProtocolMock,
-        persistenceService: (any StatusPersistenceServiceProtocol)? = nil
+        persistenceService: (any StatusPersistenceServiceProtocol)? = nil,
+        authSessionService: AuthSessionServiceProtocolMock = AuthSessionServiceProtocolMock()
     ) -> any StatusRepositoryProtocol {
         StatusRepositoryFactory().makeStatusRepository(
             networkService: networkService,
-            persistenceService: persistenceService ?? makePersistenceService()
+            persistenceService: persistenceService ?? makePersistenceService(),
+            authSessionService: authSessionService
         )
     }
 

@@ -46,7 +46,10 @@ final class CreateEntryViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private var sessionAddress = ""
+    private var sessionAddress = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     private var pickedAddress: String?
     private let repository: any WordwrapRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -92,6 +95,8 @@ final class CreateEntryViewModel {
     func postEntry() {
         guard !isSubmitting, !shouldDismiss else { return }
 
+        let address = selectedAddress
+
         isSubmitting = true
 
         Task {
@@ -99,7 +104,7 @@ final class CreateEntryViewModel {
 
             do {
                 try await repository.createEntry(
-                    address: selectedAddress,
+                    address: address,
                     text: text,
                     isPublished: isPublished,
                     allowsReplies: allowsReplies,
@@ -113,7 +118,9 @@ final class CreateEntryViewModel {
     // MARK: - Private
 
     private func updateSubmitDisabled() {
-        isSubmitDisabled = isSubmitting || text.allSatisfy(\.isWhitespace)
+        isSubmitDisabled = isSubmitting
+            || text.allSatisfy(\.isWhitespace)
+            || selectedAddress.isEmpty
     }
 
     private func setUpObservers() {

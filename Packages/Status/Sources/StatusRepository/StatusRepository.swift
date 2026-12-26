@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 import AsyncAlgorithms
+import AuthSessionServiceInterface
 import Foundation
 import StatusNetworkService
 import StatusPersistenceService
@@ -49,8 +50,9 @@ public protocol StatusRepositoryProtocol: Sendable {
     /// Posts a new status update to the network.
     ///
     /// This method coordinates the posting of a new status update by:
-    /// 1. Sending the status update to the remote server via the network service
-    /// 2. The new status will eventually appear in the timeline through the automatic
+    /// 1. Verifying the user is authenticated
+    /// 2. Sending the status update to the remote server via the network service
+    /// 3. The new status will eventually appear in the timeline through the automatic
     ///    streaming mechanism that runs every 30 seconds
     ///
     /// The method only handles the posting operation; the timeline refresh happens
@@ -60,7 +62,8 @@ public protocol StatusRepositoryProtocol: Sendable {
     ///   - address: The user address posting the status update.
     ///   - emoji: The emoji icon to associate with the status for visual representation.
     ///   - content: The markdown-formatted content of the status update.
-    /// - Throws: Network errors, authentication errors, or API validation errors if the post fails.
+    /// - Throws: `StatusRepositoryError.notLoggedIn` if the user is not authenticated,
+    ///   or network, authentication, or API validation errors if the post fails.
     func postStatus(
         address: String,
         emoji: String,
@@ -135,16 +138,19 @@ actor StatusRepository: StatusRepositoryProtocol {
 
     private let networkService: any StatusNetworkServiceProtocol
     private let persistenceService: any StatusPersistenceServiceProtocol
+    private let authSessionService: any AuthSessionServiceProtocol
     private var streamTask: Task<Void, Never>?
 
     // MARK: - Lifecycle
 
     init(
         networkService: StatusNetworkServiceProtocol,
-        persistenceService: StatusPersistenceServiceProtocol
+        persistenceService: StatusPersistenceServiceProtocol,
+        authSessionService: any AuthSessionServiceProtocol
     ) {
         self.networkService = networkService
         self.persistenceService = persistenceService
+        self.authSessionService = authSessionService
 
         Task { await startStatusSync() }
     }
@@ -160,6 +166,10 @@ actor StatusRepository: StatusRepositoryProtocol {
         emoji: String,
         content: String
     ) async throws {
+        guard await authSessionService.isLoggedIn else {
+            throw StatusRepositoryError.notLoggedIn
+        }
+
         try await networkService.postStatus(
             address: address,
             emoji: emoji,

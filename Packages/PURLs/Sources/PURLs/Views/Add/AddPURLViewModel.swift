@@ -47,7 +47,10 @@ final class AddPURLViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private var sessionAddress = ""
+    private var sessionAddress = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     private var pickedAddress: String?
     private let repository: any PURLsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -95,6 +98,8 @@ final class AddPURLViewModel {
     func addPURL() {
         guard !isSubmitting, !shouldDismiss else { return }
 
+        let address = selectedAddress
+
         isSubmitting = true
 
         Task {
@@ -102,7 +107,7 @@ final class AddPURLViewModel {
 
             do {
                 try await repository.addPURL(
-                    address: selectedAddress,
+                    address: address,
                     name: name,
                     url: urlString
                 )
@@ -118,7 +123,7 @@ final class AddPURLViewModel {
         let hasScheme = urlString.hasPrefix("http://") || urlString.hasPrefix("https://")
         let isURLInvalid = !hasScheme || URL(string: urlString) == nil
 
-        isSubmitDisabled = isNameEmpty || isURLInvalid || isSubmitting
+        isSubmitDisabled = isNameEmpty || isURLInvalid || isSubmitting || selectedAddress.isEmpty
     }
 
     private func observeSessionChanges() {

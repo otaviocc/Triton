@@ -48,7 +48,10 @@ final class CreatePasteViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private var sessionAddress = ""
+    private var sessionAddress = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     private var pickedAddress: String?
     private let repository: any PastebinRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -91,6 +94,8 @@ final class CreatePasteViewModel {
     func postPaste() {
         guard !isSubmitting, !shouldDismiss else { return }
 
+        let address = selectedAddress
+
         isSubmitting = true
 
         Task {
@@ -98,7 +103,7 @@ final class CreatePasteViewModel {
 
             do {
                 try await repository.createOrUpdatePaste(
-                    address: selectedAddress,
+                    address: address,
                     title: title,
                     content: content,
                     isListed: isListed
@@ -134,6 +139,7 @@ final class CreatePasteViewModel {
         isSubmitDisabled = isSubmitting
             || title.allSatisfy(\.isWhitespace)
             || content.allSatisfy(\.isWhitespace)
+            || selectedAddress.isEmpty
     }
 
     private func handleMissingAddresses() {

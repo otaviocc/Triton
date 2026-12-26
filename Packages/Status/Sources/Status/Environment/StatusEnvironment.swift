@@ -130,7 +130,8 @@ struct StatusEnvironment {
             repositoryFactory
                 .makeStatusRepository(
                     networkService: container.resolve(),
-                    persistenceService: container.resolve()
+                    persistenceService: container.resolve(),
+                    authSessionService: container.resolve()
                 )
         }
 

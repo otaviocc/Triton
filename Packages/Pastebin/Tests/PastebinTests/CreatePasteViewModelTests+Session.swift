@@ -176,6 +176,71 @@ extension CreatePasteViewModelTests {
             "It should post the paste with the picked address, not the one of the session"
         )
     }
+
+    @Test
+    func `It should disable submitting while there is no address`() async {
+        // Given
+        let sessionService = SessionServiceProtocolMock()
+        let viewModel = makeViewModel(sessionService: sessionService)
+
+        viewModel.title = "notes"
+        viewModel.content = "Notes"
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        #expect(
+            viewModel.isSubmitDisabled,
+            "It should disable submitting a complete form without a session"
+        )
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob"]))
+        await sessionService.setSelectedAddress("alice")
+        await wait { !viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            !viewModel.isSubmitDisabled,
+            "It should enable submitting after signing in"
+        )
+
+        // When
+        viewModel.selectedAddress = "bob"
+        await sessionService.clearSession()
+        await wait { viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            viewModel.isSubmitDisabled,
+            "It should disable submitting after signing out, even with a picked address"
+        )
+    }
+
+    @Test
+    func `It should submit to the address selected when submitting`() async {
+        // Given
+        let repository = PastebinRepositoryProtocolMock()
+        let viewModel = makeViewModel(
+            repository: repository,
+            sessionService: makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        )
+
+        viewModel.title = "notes"
+        viewModel.content = "Notes"
+
+        // When
+        viewModel.postPaste()
+        viewModel.selectedAddress = "bob"
+        await wait { viewModel.shouldDismiss }
+
+        // Then
+        #expect(
+            repository.calls == [
+                .createOrUpdatePaste(address: "alice", title: "notes", content: "Notes", isListed: false)
+            ],
+            "It should ignore an address picked after submitting"
+        )
+    }
 }
 
 // swiftlint:enable identifier_name
