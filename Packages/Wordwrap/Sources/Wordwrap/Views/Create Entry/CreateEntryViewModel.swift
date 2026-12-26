@@ -35,7 +35,6 @@ final class CreateEntryViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    var selectedAddress = ""
     var isPublished = true
     var allowsReplies = false
     var crossPostsToMastodon = false
@@ -47,12 +46,19 @@ final class CreateEntryViewModel {
         didSet { updateSubmitDisabled() }
     }
 
+    private var sessionAddress = ""
+    private var pickedAddress: String?
     private let repository: any WordwrapRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     // MARK: - Computed Properties
+
+    var selectedAddress: String {
+        get { pickedAddress ?? sessionAddress }
+        set { pickedAddress = newValue }
+    }
 
     var showAddressesPicker: Bool {
         !addresses.isEmpty && !selectedAddress.isEmpty
@@ -132,7 +138,8 @@ final class CreateEntryViewModel {
 
     private func handleMissingAddresses() {
         addresses = []
-        selectedAddress = ""
+        pickedAddress = nil
+        sessionAddress = ""
     }
 
     private func handleAddresses(
@@ -144,6 +151,10 @@ final class CreateEntryViewModel {
         }
 
         addresses = account.addresses.map(\.address)
-        selectedAddress = selection
+        sessionAddress = selection
+
+        if let pickedAddress, !addresses.contains(pickedAddress) {
+            self.pickedAddress = nil
+        }
     }
 }

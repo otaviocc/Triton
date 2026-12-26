@@ -141,6 +141,154 @@ extension CreateEntryViewModelTests {
             "It should clear the selected address"
         )
     }
+
+    @Test
+    func `It should keep the picked address when the session is broadcast again`() async {
+        // Given
+        let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        viewModel.selectedAddress = "bob"
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob"]))
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob", "carol"]))
+        await wait { viewModel.addresses.count == 3 }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "bob",
+            "It should not return to the address of the session"
+        )
+    }
+
+    @Test
+    func `It should keep the picked address when the address of the main window changes`() async {
+        // Given
+        let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        viewModel.selectedAddress = "bob"
+
+        // When
+        await sessionService.setSelectedAddress("carol")
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob", "carol"]))
+        await wait { viewModel.addresses.count == 3 }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "bob",
+            "It should ignore the address selected in the main window"
+        )
+    }
+
+    @Test
+    func `It should follow the session again once the account no longer lists the picked address`() async {
+        // Given
+        let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        viewModel.selectedAddress = "bob"
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "carol"]))
+        await wait { viewModel.addresses == ["alice", "carol"] }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "alice",
+            "It should select the address of the session"
+        )
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob", "carol"]))
+        await wait { viewModel.addresses.count == 3 }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "alice",
+            "It should not return to the address it stopped using"
+        )
+
+        // When
+        await sessionService.setSelectedAddress("carol")
+        await wait { viewModel.selectedAddress == "carol" }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "carol",
+            "It should follow the address of the main window"
+        )
+    }
+
+    @Test
+    func `It should drop the picked address when signing out`() async {
+        // Given
+        let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        let viewModel = makeViewModel(sessionService: sessionService)
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        viewModel.selectedAddress = "bob"
+
+        // When
+        await sessionService.clearSession()
+        await wait { viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress.isEmpty,
+            "It should have no selected address"
+        )
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob"]))
+        await sessionService.setSelectedAddress("alice")
+        await wait { !viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            viewModel.selectedAddress == "alice",
+            "It should select the address of the new session"
+        )
+    }
+
+    @Test
+    func `It should create the entry on the picked address after the session is broadcast again`() async {
+        // Given
+        let repository = WordwrapRepositoryProtocolMock()
+        let sessionService = makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        let viewModel = makeViewModel(
+            text: "Hello, Wordwrap!",
+            repository: repository,
+            sessionService: sessionService
+        )
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        viewModel.selectedAddress = "bob"
+
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob", "carol"]))
+        await wait { viewModel.addresses.count == 3 }
+
+        // When
+        viewModel.postEntry()
+        await wait { viewModel.shouldDismiss }
+
+        // Then
+        #expect(
+            repository.calls == [
+                makeCreateCall(address: "bob", text: "Hello, Wordwrap!")
+            ],
+            "It should create the entry with the picked address, not the one of the session"
+        )
+    }
 }
 
 // swiftlint:enable identifier_name
