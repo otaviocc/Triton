@@ -97,6 +97,7 @@ let package = Package(
             name: "StatusRepository",
             dependencies: [
                 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
+                .product(name: "AuthSessionServiceInterface", package: "AuthSession"),
                 "StatusNetworkService",
                 "StatusPersistenceService"
             ]

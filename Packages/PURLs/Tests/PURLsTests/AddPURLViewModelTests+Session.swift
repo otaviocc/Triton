@@ -176,6 +176,71 @@ extension AddPURLViewModelTests {
             "It should add the PURL with the picked address, not the one of the session"
         )
     }
+
+    @Test
+    func `It should disable submitting while there is no address`() async {
+        // Given
+        let sessionService = SessionServiceProtocolMock()
+        let viewModel = makeViewModel(
+            name: "blog",
+            urlString: "https://example.com/blog",
+            sessionService: sessionService
+        )
+
+        await wait { sessionService.sessionObserverCount == 1 }
+
+        #expect(
+            viewModel.isSubmitDisabled,
+            "It should disable submitting a complete form without a session"
+        )
+
+        // When
+        await sessionService.setCurrentAccount(makeAccount(addresses: ["alice", "bob"]))
+        await sessionService.setSelectedAddress("alice")
+        await wait { !viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            !viewModel.isSubmitDisabled,
+            "It should enable submitting after signing in"
+        )
+
+        // When
+        viewModel.selectedAddress = "bob"
+        await sessionService.clearSession()
+        await wait { viewModel.addresses.isEmpty }
+
+        // Then
+        #expect(
+            viewModel.isSubmitDisabled,
+            "It should disable submitting after signing out, even with a picked address"
+        )
+    }
+
+    @Test
+    func `It should submit to the address selected when submitting`() async {
+        // Given
+        let repository = PURLsRepositoryProtocolMock()
+        let viewModel = makeViewModel(
+            name: "blog",
+            urlString: "https://example.com/blog",
+            repository: repository,
+            sessionService: makeSessionService(addresses: ["alice", "bob"], selectedAddress: "alice")
+        )
+
+        // When
+        viewModel.addPURL()
+        viewModel.selectedAddress = "bob"
+        await wait { viewModel.shouldDismiss }
+
+        // Then
+        #expect(
+            repository.calls == [
+                .addPURL(address: "alice", name: "blog", url: "https://example.com/blog")
+            ],
+            "It should ignore an address picked after submitting"
+        )
+    }
 }
 
 // swiftlint:enable identifier_name

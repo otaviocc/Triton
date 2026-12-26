@@ -63,7 +63,10 @@ final class UploadViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private var sessionAddress = ""
+    private var sessionAddress = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     private var pickedAddress: String?
     private let repository: any PicsRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -148,12 +151,12 @@ final class UploadViewModel {
     func uploadPicture() {
         guard !isSubmitting, !shouldDismiss, let data = imageData else { return }
 
+        let address = selectedAddress
+
         isSubmitting = true
 
         Task {
             defer { isSubmitting = false }
-
-            let address = selectedAddress
 
             do {
                 try await repository.uploadPicture(
@@ -196,6 +199,7 @@ final class UploadViewModel {
         isSubmitDisabled = isSubmitting
             || imageData == nil
             || caption.allSatisfy(\.isWhitespace)
+            || selectedAddress.isEmpty
     }
 
     private func cancelAltTextGeneration() {

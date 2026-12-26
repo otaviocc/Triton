@@ -44,7 +44,10 @@ final class PostStatusViewModel {
         didSet { updateSubmitDisabled() }
     }
 
-    private var sessionAddress = ""
+    private var sessionAddress = "" {
+        didSet { updateSubmitDisabled() }
+    }
+
     private var pickedAddress: String?
     private let repository: StatusRepositoryProtocol
     private let sessionService: any SessionServiceProtocol
@@ -92,6 +95,8 @@ final class PostStatusViewModel {
     func postStatus() {
         guard !isSubmitting, !shouldDismiss else { return }
 
+        let address = selectedAddress
+
         isSubmitting = true
 
         Task {
@@ -99,7 +104,7 @@ final class PostStatusViewModel {
 
             do {
                 try await repository.postStatus(
-                    address: selectedAddress,
+                    address: address,
                     emoji: emoji,
                     content: content
                 )
@@ -112,7 +117,9 @@ final class PostStatusViewModel {
     // MARK: - Private
 
     private func updateSubmitDisabled() {
-        isSubmitDisabled = isSubmitting || content.allSatisfy(\.isWhitespace)
+        isSubmitDisabled = isSubmitting
+            || content.allSatisfy(\.isWhitespace)
+            || selectedAddress.isEmpty
     }
 
     private func observeSessionChanges() {

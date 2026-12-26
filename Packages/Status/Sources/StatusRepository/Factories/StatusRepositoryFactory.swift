@@ -20,14 +20,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import AuthSessionServiceInterface
 import StatusNetworkService
 import StatusPersistenceService
 
 /// A protocol for creating status repository instances.
 ///
 /// This protocol defines the factory interface for creating properly configured
-/// status repositories with their required network and persistence service dependencies.
-/// The factory pattern abstracts the complex initialization of repositories and enables
+/// status repositories with their required network, persistence, and authentication
+/// session service dependencies. The factory pattern abstracts the complex initialization of repositories and enables
 /// dependency injection of different service implementations.
 ///
 /// Status repositories coordinate between network and persistence layers to provide
@@ -40,7 +41,8 @@ import StatusPersistenceService
 /// let factory: StatusRepositoryFactoryProtocol = StatusRepositoryFactory()
 /// let repository = factory.makeStatusRepository(
 ///     networkService: networkService,
-///     persistenceService: persistenceService
+///     persistenceService: persistenceService,
+///     authSessionService: authSessionService
 /// )
 /// ```
 public protocol StatusRepositoryFactoryProtocol {
@@ -48,8 +50,8 @@ public protocol StatusRepositoryFactoryProtocol {
     /// Creates a new status repository instance.
     ///
     /// This method constructs a fully configured status repository with the provided
-    /// network and persistence services. The repository coordinates between these
-    /// services to provide comprehensive status management capabilities including
+    /// network, persistence, and authentication session services. The repository coordinates
+    /// between these services to provide comprehensive status management capabilities including
     /// data synchronization, offline support, and caching strategies.
     ///
     /// The created repository provides:
@@ -63,10 +65,12 @@ public protocol StatusRepositoryFactoryProtocol {
     /// - Parameters:
     ///   - networkService: The network service for remote status operations.
     ///   - persistenceService: The persistence service for local status storage.
+    ///   - authSessionService: The authentication session service for user context.
     /// - Returns: A configured `StatusRepositoryProtocol` instance ready for use.
     func makeStatusRepository(
         networkService: StatusNetworkServiceProtocol,
-        persistenceService: StatusPersistenceServiceProtocol
+        persistenceService: StatusPersistenceServiceProtocol,
+        authSessionService: any AuthSessionServiceProtocol
     ) -> StatusRepositoryProtocol
 }
 
@@ -80,11 +84,13 @@ public struct StatusRepositoryFactory: StatusRepositoryFactoryProtocol {
 
     public func makeStatusRepository(
         networkService: StatusNetworkServiceProtocol,
-        persistenceService: StatusPersistenceServiceProtocol
+        persistenceService: StatusPersistenceServiceProtocol,
+        authSessionService: any AuthSessionServiceProtocol
     ) -> StatusRepositoryProtocol {
         StatusRepository(
             networkService: networkService,
-            persistenceService: persistenceService
+            persistenceService: persistenceService,
+            authSessionService: authSessionService
         )
     }
 }

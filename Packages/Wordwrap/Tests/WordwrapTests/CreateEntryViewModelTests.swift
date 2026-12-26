@@ -37,7 +37,7 @@ struct CreateEntryViewModelTests {
         let viewModel = CreateEntryViewModel(
             text: "Hello, Wordwrap!",
             repository: WordwrapRepositoryMother.makeWordwrapRepository(count: 0),
-            sessionService: SessionServiceProtocolMock()
+            sessionService: makeSessionService(addresses: ["alice"], selectedAddress: "alice")
         )
 
         // Then
@@ -56,7 +56,7 @@ struct CreateEntryViewModelTests {
         // When
         let viewModel = CreateEntryViewModel(
             repository: WordwrapRepositoryMother.makeWordwrapRepository(count: 0),
-            sessionService: SessionServiceProtocolMock()
+            sessionService: makeSessionService(addresses: ["alice"], selectedAddress: "alice")
         )
 
         // Then

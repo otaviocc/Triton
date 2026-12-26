@@ -63,7 +63,7 @@ Use of Swift actors for services and repositories to ensure thread safety and pr
 Use of Data Transfer Objects (DTOs) in the OMGAPI and GitHubAPI packages to represent API contracts. Network services map DTOs to their own response models, repositories map those to storable values, and persistence services create the SwiftData models.
 
 ### [ADR-013: Repository Caching and Streaming Patterns](ADR-013-repository-caching-and-streaming-patterns.md)
-Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, under the address the fetch was for, and views read only from SwiftData. Mutations refetch the mutated address best-effort and, where the repository checks login, throw `notLoggedIn` when signed out. The update check repository is outside it (ADR-021).
+Caching pattern where repositories write every network fetch into SwiftData, through an AsyncStream in most features, under the address the fetch was for, and views read only from SwiftData. Mutations refetch the mutated address best-effort and throw `notLoggedIn` when signed out. The update check repository is outside it (ADR-021).
 
 ## UI/UX Patterns
 
