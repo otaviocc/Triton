@@ -148,11 +148,32 @@ struct GivenCharmPresentationTests {
         )
     }
 
+    @Test(arguments: [
+        ("The Coffee Charm", "https://charms.lol/charmodex?q=coffee"),
+        ("The Night Owl Charm", "https://charms.lol/charmodex?q=night%20owl"),
+        ("The Brass & Woodwind Charm", "https://charms.lol/charmodex?q=brass%20%26%20woodwind"),
+        ("The Caught 'em All Charm", "https://charms.lol/charmodex?q=caught%20'em%20all"),
+        ("Early Bird", "https://charms.lol/charmodex?q=early%20bird")
+    ])
+    func `It should link to the Charmodex filtered by name`(
+        name: String,
+        expectedURL: String
+    ) {
+        // Given
+        let charm = GivenCharm.make(name: name)
+
+        // Then
+        #expect(
+            charm.charmodexURL.absoluteString == expectedURL,
+            "It should search for the name without The and Charm"
+        )
+    }
+
     @Test
     func `It should share the charm without its note`() {
         #expect(
             GivenCharm.make(note: "Thanks!").statuslogMessage
-                == "Check out this: [The Coffee Charm](https://charms.lol/charmodex#coffee)",
+                == "Check out this: [The Coffee Charm](https://charms.lol/charmodex?q=coffee)",
             "It should link to the Charmodex and leave the note out"
         )
     }

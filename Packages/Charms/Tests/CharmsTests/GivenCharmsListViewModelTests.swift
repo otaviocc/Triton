@@ -64,8 +64,8 @@ struct GivenCharmsListViewModelTests {
         // Then
         #expect(
             clipboardService.copiedStrings == [
-                "https://charms.lol/charmodex#coffee",
-                "[The Coffee Charm](https://charms.lol/charmodex#coffee)"
+                "https://charms.lol/charmodex?q=coffee",
+                "[The Coffee Charm](https://charms.lol/charmodex?q=coffee)"
             ],
             "It should copy the Charmodex URL, plain and as a Markdown link"
         )

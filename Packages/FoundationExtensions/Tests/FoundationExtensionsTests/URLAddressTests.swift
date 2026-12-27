@@ -335,18 +335,32 @@ struct URLAddressTests {
         )
     }
 
-    @Test
-    func `It should create Charmodex URL`() {
-        // Given
-        let charmID = "bug-hunter"
-
+    @Test(arguments: [
+        ("coffee", "https://charms.lol/charmodex?q=coffee"),
+        ("night owl", "https://charms.lol/charmodex?q=night%20owl"),
+        ("brass & woodwind", "https://charms.lol/charmodex?q=brass%20%26%20woodwind"),
+        ("caught 'em all", "https://charms.lol/charmodex?q=caught%20'em%20all"),
+        ("c++", "https://charms.lol/charmodex?q=c%2B%2B"),
+        ("smile :)", "https://charms.lol/charmodex?q=smile%20:%29"),
+        ("(100%28)", "https://charms.lol/charmodex?q=%28100%2528%29")
+    ])
+    func `It should create Charmodex URL`(
+        searchText: String,
+        expectedURL: String
+    ) {
         // When
-        let url = URL(charmodexFor: charmID)
+        let url = URL(charmodexFor: searchText)
+        let browserQuery = url.query(percentEncoded: true)?.replacingOccurrences(of: "+", with: "%20")
+        let decodedQuery = browserQuery?.removingPercentEncoding
 
         // Then
         #expect(
-            url.absoluteString == "https://charms.lol/charmodex#bug-hunter",
+            url.absoluteString == expectedURL,
             "It should create Charmodex URL"
+        )
+        #expect(
+            decodedQuery == "q=\(searchText)",
+            "It should give back the search text when a browser decodes it"
         )
     }
 }

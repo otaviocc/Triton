@@ -32,7 +32,7 @@ extension GivenCharm {
     }
 
     var charmodexURL: URL {
-        URL(charmodexFor: charmID)
+        URL(charmodexFor: charmodexSearchText)
     }
 
     var isReceived: Bool {
@@ -75,5 +75,21 @@ extension GivenCharm {
 
     var statuslogMessage: String {
         "Check out this: \(charmodexURL.markdownFormatted(title: name))"
+    }
+
+    private var charmodexSearchText: String {
+        let prefix = "The "
+        let suffix = " Charm"
+        var searchText = name[...]
+
+        if searchText.hasPrefix(prefix) {
+            searchText = searchText.dropFirst(prefix.count)
+        }
+
+        if searchText.hasSuffix(suffix) {
+            searchText = searchText.dropLast(suffix.count)
+        }
+
+        return searchText.lowercased()
     }
 }
