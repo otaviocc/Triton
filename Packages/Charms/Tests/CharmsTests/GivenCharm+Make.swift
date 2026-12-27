@@ -26,6 +26,7 @@ extension GivenCharm {
 
     static func make(
         direction: CharmDirection = .received,
+        name: String = "The Coffee Charm",
         sender: String? = "bob",
         recipient: String? = "carol",
         isSenderFormerMember: Bool = false,
@@ -39,7 +40,7 @@ extension GivenCharm {
             direction: direction,
             giftID: 117,
             charmID: "coffee",
-            name: "The Coffee Charm",
+            name: name,
             sender: sender,
             recipient: recipient,
             isSenderFormerMember: isSenderFormerMember,

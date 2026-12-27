@@ -234,15 +234,22 @@ public extension URL {
         )!
     }
 
-    /// Creates a URL for a charm's entry in the Charmodex, the catalog of every charm.
+    /// Creates a URL for the Charmodex, the catalog of every charm, filtered by a search.
     ///
-    /// - Parameter charmID: The unique identifier of the charm
-    /// - Example: `URL(charmodexFor: "coffee")` → `https://charms.lol/charmodex#coffee`
+    /// - Parameter searchText: The words to find in the names and descriptions of the charms
+    /// - Example: `URL(charmodexFor: "coffee")` → `https://charms.lol/charmodex?q=coffee`
     init(
-        charmodexFor charmID: String
+        charmodexFor searchText: String
     ) {
-        self.init(
-            string: "https://charms.lol/charmodex#\(charmID)"
-        )!
+        var components = URLComponents(string: "https://charms.lol/charmodex")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: searchText)
+        ]
+        components.percentEncodedQuery = components.percentEncodedQuery?
+            .replacingOccurrences(of: "+", with: "%2B")
+            .replacingOccurrences(of: "(", with: "%28")
+            .replacingOccurrences(of: ")", with: "%29")
+
+        self = components.url!
     }
 }
