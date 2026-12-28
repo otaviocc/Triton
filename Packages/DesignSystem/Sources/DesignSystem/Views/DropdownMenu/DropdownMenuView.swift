@@ -90,6 +90,7 @@ public struct DropdownMenuView<Item: Hashable, MenuLabel: View>: View {
                 } label: {
                     if selection.wrappedValue == option {
                         Label(itemLabel(option), systemImage: "checkmark")
+                            .labelStyle(.titleAndIcon)
                     } else {
                         Text(itemLabel(option))
                     }
