@@ -62,7 +62,7 @@ final class PostStatusViewModel {
     }
 
     var showAddressesPicker: Bool {
-        !addresses.isEmpty && !selectedAddress.isEmpty
+        !selectedAddress.isEmpty && addresses.contains { $0 != selectedAddress }
     }
 
     // MARK: - Lifecycle
