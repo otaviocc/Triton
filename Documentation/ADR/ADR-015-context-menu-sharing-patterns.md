@@ -163,7 +163,7 @@ private struct PURLContextMenu: View {
 2. **System services:** Access to Mail, Messages, AirDrop, etc.
 3. **User familiarity:** Standard macOS sharing experience
 4. **No custom code:** SwiftUI provides implementation
-5. **Consistent icon:** `square.and.arrow.up` system symbol
+5. **Consistent icon:** `square.and.arrow.up` system symbol, where the system shows menu icons
 
 **Internal Sharing Pattern:**
 
@@ -204,8 +204,8 @@ private struct PURLContextMenu: View {
 
 **Accessibility:**
 
-- Every item is a `Label` whose text describes the action
-- System icons provide visual recognition
+- Every item is a `Label` with a system image and follows the system's choice to show or hide it, so the title alone must describe the action
+- System icons provide visual recognition where the system shows them. Apple's macOS 27 release notes say most menu item symbol images are hidden by default. `DropdownMenuView` keeps its checkmark visible with `.labelStyle(.titleAndIcon)`, because the checkmark shows state
 - VoiceOver reads the label text
 
 **Related Decisions:**
