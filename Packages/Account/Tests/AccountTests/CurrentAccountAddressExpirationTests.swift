@@ -35,52 +35,29 @@ struct CurrentAccountAddressExpirationTests {
 
     // MARK: - Tests
 
-    @Test
-    func `It should have expired when the expiration date is in the past`() {
+    @Test(
+        arguments: [
+            (now.addingTimeInterval(-1), true),
+            (now, true),
+            (now.addingTimeInterval(1), false),
+            (nil, false)
+        ] as [(Date?, Bool)]
+    )
+    func `It should have expired only when the expiration date is now or in the past`(
+        expire: Date?,
+        expected: Bool
+    ) {
         // Given
-        let address = Self.makeAddress(expire: Self.now.addingTimeInterval(-1))
+        let address = Self.makeAddress(expire: expire)
 
         // When
         let hasExpired = address.hasExpired(at: Self.now)
 
         // Then
-        #expect(hasExpired, "It should count a past date as expired")
-    }
-
-    @Test
-    func `It should have expired when the expiration date is exactly now`() {
-        // Given
-        let address = Self.makeAddress(expire: Self.now)
-
-        // When
-        let hasExpired = address.hasExpired(at: Self.now)
-
-        // Then
-        #expect(hasExpired, "It should count the exact moment as expired")
-    }
-
-    @Test
-    func `It should not have expired when the expiration date is in the future`() {
-        // Given
-        let address = Self.makeAddress(expire: Self.now.addingTimeInterval(1))
-
-        // When
-        let hasExpired = address.hasExpired(at: Self.now)
-
-        // Then
-        #expect(!hasExpired, "It should not count a future date as expired")
-    }
-
-    @Test
-    func `It should not have expired when there is no expiration date`() {
-        // Given
-        let address = Self.makeAddress(expire: nil)
-
-        // When
-        let hasExpired = address.hasExpired(at: Self.now)
-
-        // Then
-        #expect(!hasExpired, "It should never expire a lifetime address")
+        #expect(
+            hasExpired == expected,
+            "It should expire at the expiration date, and never without one"
+        )
     }
 
     // MARK: - Private
