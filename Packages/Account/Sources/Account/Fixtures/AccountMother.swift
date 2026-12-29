@@ -44,6 +44,11 @@
                         address: "otavio",
                         creation: Date(),
                         expire: .distantFuture
+                    ),
+                    .init(
+                        address: "expired",
+                        creation: .distantPast,
+                        expire: Date(timeIntervalSinceNow: -14 * 86400)
                     )
                 ]
             )

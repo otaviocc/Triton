@@ -139,8 +139,17 @@ private struct AccountAddressRow: View {
                 )
             )
 
-        let formattedExpire = if let expire = address.expire {
-            "Expires \(expire.formatted(.relative(presentation: .named, unitsStyle: .wide)))"
+        let expirationDate = address
+            .expire?
+            .formatted(
+                .relative(
+                    presentation: .named,
+                    unitsStyle: .wide
+                )
+            )
+
+        let formattedExpire = if let expirationDate {
+            address.hasExpired() ? "Expired \(expirationDate)" : "Expires \(expirationDate)"
         } else {
             "🌟 Lifetime address"
         }
